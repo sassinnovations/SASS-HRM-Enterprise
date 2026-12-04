@@ -1,0 +1,2 @@
+PASS: Browser API expectation uses package.json and matches backend version 4.8.0
+Note: live Docker, browser cache and network status require Windows deployment verification.

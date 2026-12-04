@@ -1,0 +1,2 @@
+Administrator created successfully with developer diagnostics access. Sign in with the supplied work email.
+PASS static GET audit: 362 role-scoped calls across 181 endpoints (any expected 403 is permitted)

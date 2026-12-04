@@ -1,0 +1,2 @@
+Administrator created successfully. Sign in with the supplied work email.
+PASS: v2.5 account creation, invite activation, admin/manager RBAC, role change, developer grant, JWT revocation, reset single-use, logout, audit, password protection

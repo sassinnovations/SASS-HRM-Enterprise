@@ -1,0 +1,1 @@
+PASS: one visible Refresh data control; 21 module files subscribe to in-page data refresh; only the error boundary retains crash recovery.

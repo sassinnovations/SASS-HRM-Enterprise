@@ -1,0 +1,1 @@
+PASS: employee enrollment progress, scoped authorization, wrong-course rejection, persisted updates, completion gating, audit and legacy compatibility (SQLite only).

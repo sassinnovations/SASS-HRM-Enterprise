@@ -1,0 +1,2 @@
+HRM database health check failed (RuntimeError)
+PASS: liveness independent of DB, health is safe and unavailable returns 503

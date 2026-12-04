@@ -1,0 +1,6 @@
+PASS: 380 tables, 2968 columns, 492 named indexes and 650 foreign-key relationships
+PASS: fresh-install DDL, backend schema, manual schema, inventory and all additive migrations agree
+PASS: no seeded candidate/payroll/employee records in fresh-install SQL
+PASS: original 243 table definitions preserved apart from additive leave and sign-in settings (SHA-256), +20 add-only DDLs
+PASS: 380 tables, 2968 columns, 492 indexes, 650 total FKs; 50 new FK types verified
+PASS: JD deletion preserved, no seed/data writes, no secret/biometric/resume columns

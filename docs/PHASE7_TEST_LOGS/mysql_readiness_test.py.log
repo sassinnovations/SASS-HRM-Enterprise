@@ -1,0 +1,1 @@
+PASS: readiness checks actual tables, returns 503 on failure, and status requires login

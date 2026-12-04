@@ -1,0 +1,2 @@
+PASS: 76 unique URLs and mounted screens, grouped sidebar, restricted-route/404 feedback, nginx direct-link fallback
+NOTE: static verification is not an end-to-end production browser/MySQL test

@@ -1,0 +1,1 @@
+PASS: 4 extension CRUD workflows, 75 representative routes, 380 table inventory, ownership, authorization, validation, audit and protected deletes (SQLite only).

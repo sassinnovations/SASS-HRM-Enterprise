@@ -149,6 +149,7 @@ class PayrollDeleteRequest(BaseModel):
     expected_updated_at: str|None = Field(default=None,max_length=191)
 
     expected_review_token: str|None = Field(default=None,pattern=r"^[0-9a-f]{64}$")
+    preserve_adjustments: bool = False
 
     @model_validator(mode='after')
     def meaningful_reason(self):
@@ -170,14 +171,18 @@ def delete_salary_package(employee_id: int, body: PayrollDeleteRequest, user=Dep
             raise HTTPException(404, 'Salary package not found')
         if body.expected_updated_at is not None and body.expected_updated_at != package['updated_at']:
             raise HTTPException(409,'Salary package changed. Refresh before deleting it.')
-        if c.execute('SELECT 1 FROM pay_adjustments_v2 WHERE employee_id=? LIMIT 1'+lock_clause(DB_ENGINE),
-                     (employee_id,)).fetchone():
-            raise HTTPException(409, 'Delete this employee\'s monthly adjustments before removing the salary package. Existing payroll snapshots remain protected.')
+        # Adjustments reference employees, not salary_packages. Retaining them is safe
+        # and avoids forcing deletion of adjustments belonging to published payroll.
+        # Older callers must explicitly opt in before removing a package with adjustments.
+        retained = len(c.execute('SELECT id FROM pay_adjustments_v2 WHERE employee_id=?'+lock_clause(DB_ENGINE),
+                                 (employee_id,)).fetchall())
+        if retained and not body.preserve_adjustments:
+            raise HTTPException(409, 'This employee has monthly adjustments. Confirm removal of the salary package while retaining those adjustments and historical snapshots.')
         c.execute('DELETE FROM salary_packages WHERE employee_id=?', (employee_id,))
         audit(c, user['id'], 'payroll.salary_package_deleted', f'employee:{employee_id}',
-              f'Administrator deletion; reason={body.reason}; historical payroll snapshots retained')
-    return {'deleted': True, 'employee_id': employee_id,
-            'message': 'Salary package removed. Previous payroll snapshots and employee records remain unchanged.'}
+              f'Administrator deletion; reason={body.reason}; retained adjustments={retained}; historical payroll snapshots retained')
+    return {'deleted': True, 'employee_id': employee_id, 'retained_adjustments': retained,
+            'message': 'Salary package removed. Monthly adjustments, previous payroll snapshots and employee records remain unchanged.'}
 
 
 class PayrollAdjustmentIn(BaseModel):

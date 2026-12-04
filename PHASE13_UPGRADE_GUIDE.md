@@ -1,0 +1,19 @@
+# Phase 13 — policy revision and verification upgrade
+
+This release builds on Phase 12 and changes policy management, acknowledgement safety, feature inventories and verification tooling. It does not rewrite all modules. Existing 380 MySQL table definitions and all 40 SQL files are byte-identical to Phase 12. No production data was accessed or modified.
+
+## Policy workflow
+- New policy publication and edits record SHA-256 fingerprints of the text in `policy_revision_versions`, in the same transaction as the policy change and audit event.
+- Existing policies without a fingerprint are recorded at their current revision on the next edit; earlier unknown content is not reconstructed. Legacy publication dates remain unknown.
+- Administrators can view revision fingerprints in Policies & handbook. Fingerprints are not archived copies of historical content, nor proof of legal approval or tamper-proof signatures.
+- The updated web client passes the displayed revision when editing or acknowledging. A stale revision returns HTTP 409; refresh and reopen the form. Legacy API callers may omit the revision for compatibility; their acknowledgement still targets the current version rather than guaranteeing that it was displayed. Duplicate acknowledgements no longer add duplicate audit events. MySQL row locks and SQLite immediate transactions serialize writes; real MySQL behavior is not tested here.
+
+## Verification
+22 targeted backend checks (21 test scripts and the Phase 12 concurrency probe) passed in isolated SQLite/static test environments. All 71 frontend TypeScript files transpiled without syntax diagnostics. 76 frontend URLs and 75 representative feature API contracts are registered; 536 API method/path registrations were inventoried. 207/380 tables have detectable source SQL references, 47 table extensions are implemented, and 174 foundation tables require review. Source references do not certify end-to-end functionality. Earlier Phase 12 logs are historical evidence only: its 116-script full regression pass is not a full regression pass for Phase 13. The new full suite contains 117 scripts and was not rerun in full. Inventory count assertions in older tests were updated to reflect the additional implemented extension, with workflow assertions retained. Docker is unavailable; npm offline restore failed due to uncached Vite. Live AI, SMTP and physical biometric integrations remain unverified, as do the inherited historical schema hash mismatches. See `verification_phase13` for current test results and logs.
+
+## Safe staging upgrade
+1. Back up your existing deployment and keep the existing MySQL volume. Do not run `docker compose down -v`.
+2. Extract a clean copy; install Python requirements and run `VERIFY_ALL_BACKEND_REGRESSIONS.bat` before copying deployment configuration. The runner writes new results under verification_phase13. The clean test copy must not have server/.env.
+3. With Docker Desktop running, use `TEST_PHASE13_ISOLATED_MYSQL.bat` in the clean test copy. The launcher runs previous Phase 11 and Phase 12 tests plus the new policy test against a disposable MySQL container, not a production database. This launcher is unexecuted beyond its Docker availability check here.
+4. In a separate staging deployment, restore existing configuration with `RESTORE_EXISTING_CONFIG.bat "path-to-old-project"`, check required schema, install missing schema only as necessary using the existing installer, and verify the build with `VERIFY_FRONTEND_BUILD.bat`. Start the staging application and use `VERIFY_BUILD_AND_LIVE_STACK.bat` and `CHECK_ALL_DATABASE_CONNECTIONS.bat`.
+5. Follow PHASE12_VERIFICATION_GUIDE.md for live browser, external AI, SMTP, and physical biometric device tests. Manually validate policy publication, stale edits, old and new acknowledgements, role restrictions, and persistence after browser reload on staging. Do not certify any live gate without its actual evidence.

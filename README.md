@@ -1,3 +1,7 @@
+> **Upload audit:** Use **Administration settings → Company setup, HRIS import & upload readiness** to see file types, limits and prerequisites. See [Upload audit release notes](UPLOAD_AUDIT_RELEASE_NOTES.md).
+
+**30 November 2026:** See the [current consolidation and regression audit](CONSOLIDATION_AUDIT_2026-11-30.md) for the unified controls, verification and deployment safeguards.
+
 ## Full checked White and Blue release
 
 Start with [the release and update guide](FULL_RELEASE_NOTES.md) for the borderless signup, first-admin launcher, and safe upgrade steps.

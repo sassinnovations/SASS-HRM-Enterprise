@@ -1,0 +1,3 @@
+PASS: fresh database starts at zero; synthetic workbook import, dedupe, roles, filtering, sorting, search and Excel recovery.
+PASS: HR-only bulk deletion requires reason and exact confirmation; blocks linked activity; clears profiles, archives and stage history.
+PASS: employees remain intact and a new workbook can be imported after clearing.

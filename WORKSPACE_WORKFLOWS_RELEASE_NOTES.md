@@ -15,7 +15,7 @@ Open **Settings → Workspace settings by page** for links to all five modules. 
 1. Stop the running app. Back up the project folder and MySQL database.
 2. Extract the new ZIP separately and merge into the configured installation. Keep its `.env` files and existing database volume. **Do not rerun setup** or apply the fresh-install SQL to a populated schema.
 3. On restart the normal backend installer creates the missing tables. When a DBA handles schema changes, use `database/29_WORKSPACE_VIEW_DEFAULTS_ADD_ONLY.sql` on the intended schema. It adds only the two view preference tables. If starting from a release older than the previous workspace version, apply any missing earlier additive migrations first (see `WORKSPACE_PERSISTENT_SETTINGS_RELEASE_NOTES.md`).
-4. Start the appropriate launcher for the existing installation, then check `http://localhost:8000/api/ready`. Run `CHECK_WORKSPACE_MYSQL.bat` for a read-only check of the 38 distinct MySQL dependencies of the five pages.
+4. Start the appropriate launcher for the existing installation, then check `http://localhost:8000/api/ready`. Run `CHECK_WORKSPACE_MYSQL.bat` for a read-only check of the 39 distinct MySQL dependencies of the five pages.
 
 For a new empty database, the bundled fresh-install definition contains **288 tables**. No production data, keys, or credentials are included.
 

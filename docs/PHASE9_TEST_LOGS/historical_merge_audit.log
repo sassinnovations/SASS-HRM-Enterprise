@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/mnt/data/phase9_work/SASS-HRM-Enterprise-main/scripts/verify-saritha-merge.py", line 50, in <module>
+    assert sha256(ddl_by_table[row['table']].encode()).hexdigest()==row['original_ddl_sha256'], 'Uploaded baseline table changed: '+row['table']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Uploaded baseline table changed: documents

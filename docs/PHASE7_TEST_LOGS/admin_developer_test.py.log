@@ -1,0 +1,2 @@
+Administrator created successfully with developer diagnostics access. Sign in with the supplied work email.
+PASS: one admin + separate developer grant, authenticated status, employee forbidden, revocation effective, no secrets

@@ -168,6 +168,8 @@ export function PayrollWorkbench({isHR}:{isHR:boolean}){
  const detailRequest=useRef(0);const readinessRequest=useRef(0);const refreshRequest=useRef(0);const [detailLoading,setDetailLoading]=useState(false);const [readinessLoading,setReadinessLoading]=useState(false);
  const [packageSearch,setPackageSearch]=useState('');const [adjustmentSearch,setAdjustmentSearch]=useState('');const [runStatus,setRunStatus]=useState('all');
  const [form,setForm]=useState<Item>(fresh);const [period,setPeriod]=useState(currentPeriod);const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');const [error,setError]=useState('');
+ const [packageToDelete,setPackageToDelete]=useState<Item|null>(null);const [packageDeleteReason,setPackageDeleteReason]=useState('');const [packageDeleteError,setPackageDeleteError]=useState('');const [packageDeleteMessage,setPackageDeleteMessage]=useState('');
+ useEffect(()=>{if(packageToDelete){const panel=document.getElementById('payroll-package-delete-panel');panel?.scrollIntoView({block:'nearest'});panel?.querySelector('input')?.focus({preventScroll:true});}},[packageToDelete]);
  const [manualMode,setManualMode]=useState(false);
  const [requireAll,setRequireAll]=useState(true);
  const [preflight,setPreflight]=useState<Item|null>(null);const [preflightError,setPreflightError]=useState('');const [runHistory,setRunHistory]=useState<Item[]>([]);const [runHistoryError,setRunHistoryError]=useState('');const [runHistoryLoading,setRunHistoryLoading]=useState(false);
@@ -230,8 +232,26 @@ export function PayrollWorkbench({isHR}:{isHR:boolean}){
   setAdjust(adjustmentFor([record],record.employee_id,record.month));
   setMessage(`Editing adjustment for ${record.employee_name} / ${record.month}. Save before generating a draft.`);setError('');
  }
+ async function confirmPackageDeletion(e:React.FormEvent){
+  e.preventDefault();if(busy||!packageToDelete)return;
+  const record=packageToDelete,reason=packageDeleteReason.trim();
+  if(reason.length<8){setPackageDeleteError('Enter a reason with at least 8 characters.');return;}
+  setBusy(true);setPackageDeleteError('');setPackageDeleteMessage('');setError('');setMessage('');
+  try{
+   const result=await api<Item>(`/payroll-v2/salary-packages/${record.employee_id}`,'DELETE',{confirm:'DELETE',reason,expected_updated_at:record.updated_at,preserve_adjustments:true});
+   setPackages(current=>current.filter(p=>Number(p.employee_id)!==Number(record.employee_id)));
+   if(Number(form.employee_id)===Number(record.employee_id))setForm(fresh);
+   if(Number(adjust.employee_id)===Number(record.employee_id))setAdjust(adjustmentFor([], '',period));
+   setPackageToDelete(null);setPackageDeleteReason('');
+   setPackageDeleteMessage(`Salary package removed for ${record.employee_name}. ${result.retained_adjustments??0} monthly adjustment(s) retained. Existing payslips are unchanged.`);
+   await refresh();await refreshPreflight();
+   if(selected&&selected.run.status!=='Published')await runDetail(selected.run.id);
+  }catch(err){setPackageDeleteError((err as Error).message)}finally{setBusy(false)}
+ }
   async function deletePayrollItem(kind:'package'|'adjustment'|'run',record:Item){
-  const name=kind==='package'?`${record.employee_name} (${record.code})`:kind==='adjustment'?`${record.employee_name} / ${record.month}`:`${record.month} (${record.status})`;
+  if(busy)return;
+  if(kind==='package'){setPackageToDelete(record);setPackageDeleteReason('');setPackageDeleteError('');setPackageDeleteMessage('');return;}
+  const name=kind==='adjustment'?`${record.employee_name} / ${record.month}`:`${record.month} (${record.status})`;
   if(kind==='run'&&record.status==='Published')return setError('Published payroll statements are protected and cannot be deleted.');
   // Bind confirmation to the exact snapshot (including edits), not only the run status.
   let runToken:string|undefined;
@@ -239,18 +259,17 @@ export function PayrollWorkbench({isHR}:{isHR:boolean}){
    try{const detail=selected?.run.id===record.id?selected:await api<Item>(`/payroll-v2/runs/${record.id}`);if(detail.run.status!==record.status||!detail.review_token)throw Error('Payroll run changed. Refresh and inspect it before deleting.');runToken=detail.review_token;}
    catch(e){return setError((e as Error).message)}
   }
-  const what=kind==='package'?'salary package':kind==='adjustment'?'monthly adjustment':'unpublished payroll run';
-  const consequences=kind==='package'?'Existing payroll snapshots and employee profiles will stay intact. Remove any monthly adjustments for this employee first.':kind==='adjustment'?'Reviewed and published runs are protected. Recalculate any existing draft after removing the adjustment.':'All snapshot items in this unpublished payroll run will be removed. Salary packages and monthly adjustments will stay intact.';
+  const what=kind==='adjustment'?'monthly adjustment':'unpublished payroll run';
+  const consequences=kind==='adjustment'?'Reviewed and published runs are protected. Recalculate any existing draft after removing the adjustment.':'All snapshot items in this unpublished payroll run will be removed. Salary packages and monthly adjustments will stay intact.';
   const reason=window.prompt(`DELETE ${what} for ${name}?\n${consequences}\n\nEnter a reason (at least 8 characters):`);
   if(reason===null)return;
   if(reason.trim().length<8)return setError('Deletion cancelled: enter a reason with at least 8 characters.');
   const confirm=window.prompt(`Final confirmation: type DELETE to permanently remove ${what} for ${name}.`);
   if(confirm!=='DELETE')return setError('Deletion cancelled: confirmation did not match DELETE.');
-  const path=kind==='package'?`/payroll-v2/salary-packages/${record.employee_id}`:kind==='adjustment'?`/payroll-v2/adjustments/${record.employee_id}/${record.month}`:`/payroll-v2/runs/${record.id}`;
+  const path=kind==='adjustment'?`/payroll-v2/adjustments/${record.employee_id}/${record.month}`:`/payroll-v2/runs/${record.id}`;
   const deleted=await go(()=>api(path,'DELETE',{confirm:'DELETE',reason:reason.trim(),...(kind!=='run'?{expected_updated_at:record.updated_at}:{expected_review_token:runToken})}),`${what} deleted successfully; payroll audit event recorded.`);
   if(!deleted)return;
   if(kind==='run'&&selection===String(record.id)){detailRequest.current++;activeRun.current=null;setSelected(null);setSelection('');setDetailLoading(false);}
-  if(kind==='package'&&Number(form.employee_id)===record.employee_id)setForm(fresh);
   if(kind==='adjustment'&&Number(adjust.employee_id)===record.employee_id&&period===record.month)setAdjust(adjustmentFor([], '',period));
   if(kind!=='run'&&selected&&selected.run.status!=='Published')await runDetail(selected.run.id);
  }
@@ -330,7 +349,15 @@ export function PayrollWorkbench({isHR}:{isHR:boolean}){
    {form.esi_enabled?<button type="button" className="pay-secondary" disabled={busy} onClick={markEsiPendingReview}>Turn ESI off pending assessment (form only)</button>:<span>ESI is unchecked in this form. Save the salary package only after confirming the correct treatment for this employee.</span>}
   </div>}
   <button type="submit" className="pay-primary" disabled={busy||!form.employee_id}>Save salary package</button><button type="button" className="pay-secondary" disabled={busy||!form.employee_id} onClick={()=>void reloadPackage()}>Reload saved salary package</button></form>
-  <h3 id="payroll-packages-section">Configured salary packages</h3><label className="pay-filter"><Search size={17}/><input type="search" placeholder="Search salary packages by employee name or code" value={packageSearch} onChange={e=>setPackageSearch(e.target.value)}/></label><p className="pay-hint">Showing {displayedPackages.length} of {packages.length} salary packages.</p><p className="pay-hint">Delete removes only the active package, never historical payroll snapshots. Remove this employee's adjustments first.</p>
+  <h3 id="payroll-packages-section">Configured salary packages</h3><label className="pay-filter"><Search size={17}/><input type="search" placeholder="Search salary packages by employee name or code" value={packageSearch} onChange={e=>setPackageSearch(e.target.value)}/></label><p className="pay-hint">Showing {displayedPackages.length} of {packages.length} salary packages.</p><p className="pay-hint">Delete removes only the current salary package. Monthly adjustments and historical payroll snapshots are retained. If you recreate the package, review the retained adjustments before generating payroll.</p>
+  {packageDeleteMessage&&<div className="pay-msg pay-good" role="status">{packageDeleteMessage}</div>}
+  {packageToDelete&&<form id="payroll-package-delete-panel" className="pay-review-panel" aria-label="Confirm salary package deletion" onSubmit={confirmPackageDeletion}>
+   <h3>Delete salary package · {packageToDelete.employee_name} ({packageToDelete.code})</h3>
+   <p className="pay-hint">Only the current salary package is removed. All monthly adjustments, employee records and saved payslips are retained. New payroll runs will require a new package or an explicitly permitted exclusion. Review retained adjustments before recreating the package.</p>
+   <div className="pay-fields"><label>Deletion reason<input required minLength={8} maxLength={300} value={packageDeleteReason} onChange={e=>setPackageDeleteReason(e.target.value)} disabled={busy}/></label></div>
+   {packageDeleteError&&<div className="pay-msg pay-error" role="alert">{packageDeleteError} If the package changed, cancel, refresh the salary package list and try again.</div>}
+   <div className="pay-row-actions"><button type="submit" className="pay-danger" disabled={busy||packageDeleteReason.trim().length<8}><Trash2 size={15}/> {busy?'Please wait…':'Confirm delete salary package'}</button><button type="button" className="pay-secondary" disabled={busy} onClick={()=>{setPackageToDelete(null);setPackageDeleteError('');setPackageDeleteReason('')}}>Cancel</button></div>
+  </form>}
   <div className="pay-table" tabIndex={0} role="region" aria-label="Payroll records — scroll horizontally for all columns"><table><thead><tr>{['employee_name','basic','hra','allowance','tax_regime','tds_mode','pf_enabled','esi_enabled'].map(k=><th key={k}>{label(k)}</th>)}<th>Actions</th></tr></thead><tbody>{displayedPackages.map(p=><tr key={p.employee_id}>{['employee_name','basic','hra','allowance','tax_regime','tds_mode','pf_enabled','esi_enabled'].map(k=><td key={k}>{['basic','hra','allowance'].includes(k)?money(p[k]):String(p[k]??'—')}</td>)}<td><button type="button" className="pay-secondary" disabled={busy||Number(p.active)!==1} onClick={()=>{loadPackage(p.employee_id);setMessage(`Editing salary package for ${p.employee_name}. Save to apply changes.`);jump("payroll-salary-section")}}>Edit</button> <button type="button" className="pay-danger" disabled={busy} onClick={()=>deletePayrollItem('package',p)} aria-label={`Delete salary package for ${p.employee_name}`}><Trash2 size={15}/> Delete</button></td></tr>)}</tbody></table>{!displayedPackages.length&&<div className="pay-empty">{packages.length?'No matching salary packages.':'No salary packages yet.'}</div>}</div></section>
  <section className="pay-card" id="payroll-adjustment-section"><h2>2 · Monthly adjustments &amp; attendance corrections <span className="pay-period">{period||"Choose month"}</span></h2><p className="pay-hint">Bonuses, expense reimbursements, pay-day proration and manual withholding overrides for an employee in the selected month. If a Draft exists, save changes and then click Recalculate draft before review.</p>
   <p className="pay-hint">Changing employee or month loads that specific saved adjustment, or a blank form. Unsaved changes are discarded. Manual-only payroll uses the individual draft payslip editor instead.</p>

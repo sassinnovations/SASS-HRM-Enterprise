@@ -1,0 +1,4 @@
+PASS: 380 tables, 2968 columns, 492 named indexes and 650 foreign-key relationships
+PASS: fresh-install DDL, backend schema, manual schema, inventory and all additive migrations agree
+PASS: no seeded candidate/payroll/employee records in fresh-install SQL
+PASS: HR data import adds exactly two safe MySQL tables, one index, two employee FK constraints; no existing data writes
