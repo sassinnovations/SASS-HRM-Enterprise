@@ -1,8 +1,10 @@
+import {FullIntegrationAudit} from './FullIntegrationAudit';
 import {ScreenDatabaseHealth} from './ScreenDatabaseHealth';
-import {FEATURE_GROUPS} from './featureCatalog';
+import {ModuleSettingsDirectory} from './ModuleSettingsNavigation';
+import {useModuleSettings,displaySettingNumber,parseSettingNumber} from './useModuleSettings';
 import {hrmFetch} from './apiTransport';
 import {useRefreshData} from './useRefreshData';
-import {useCallback,useEffect,useMemo,useState} from 'react';
+import {useCallback,useEffect,useState} from 'react';
 import {AlertCircle,ArrowRight,Building2,CalendarDays,CheckCircle2,ClipboardCheck,FileText,RotateCcw,Save,Settings2,ShieldCheck,UploadCloud,SlidersHorizontal,UsersRound,WalletCards} from 'lucide-react';
 import './admin-settings-center.css';
 
@@ -85,7 +87,7 @@ async function api<T>(path:string,method='GET',body?:unknown):Promise<T>{
 const pages:{key:string;name:string;description:string;icon:typeof Settings2;checks:string[]}[]=[
  {key:'orgsettings',name:'Organization settings',description:'Workspace identity, offices, timezone and reporting preferences.',icon:Building2,checks:['organization_preferences','office_directory']},
  {key:'vault',name:'Secure file uploads & vault',description:'Open the private employee file vault and check whether encryption and malware scanning are ready.',icon:UploadCloud,checks:[]},
- {key:'companysetup',name:'Company setup & import',description:'Company profile, departments, leave entitlements and HR policies.',icon:ClipboardCheck,checks:['company_identity','department_structure','leave_entitlements','published_policies']},
+ {key:'companysetup',name:'Company setup, HRIS import & upload readiness',description:'Check upload formats, limits and readiness, or configure company and employee import settings.',icon:ClipboardCheck,checks:['company_identity','department_structure','leave_entitlements','published_policies']},
  {key:'workflowsettings',name:'Workflow settings',description:'HR helpdesk response and task/onboarding warning guidance.',icon:SlidersHorizontal,checks:['workflow_guidance']},
  {key:'coverage',name:'Team leave & coverage planner',description:'View approved team leave, office holidays, and set advisory coverage warning thresholds.',icon:CalendarDays,checks:[]},
  {key:'excelcenter',name:'Excel & module data center',description:'Download approved Excel database sheets, export module data, preview master record imports and open safe edit/delete/settings workflows.',icon:UploadCloud,checks:[]},
@@ -93,49 +95,52 @@ const pages:{key:string;name:string;description:string;icon:typeof Settings2;che
  {key:'tasktemplates',name:'Reusable HR task templates',description:'Create standard tasks, assign them securely to employees and track completion.',icon:ClipboardCheck,checks:[]},
  {key:'compensationsettings',name:'Compensation settings',description:'Attendance, payroll cutoff, timesheet and expense review targets.',icon:WalletCards,checks:['compensation_guidance']},
  {key:'talentsettings',name:'Talent & Employee Services settings',description:'Recruitment, onboarding, service cases, asset and document review targets.',icon:UsersRound,checks:['talent_service_guidance']},
- {key:'accounts',name:'Account provisioning',description:'Create and suspend accounts, manage roles and JWT session revocation.',icon:ShieldCheck,checks:['account_bootstrap']},
+ {key:'accounts',name:'Account provisioning',description:'Create, suspend or permanently delete sign-in accounts, manage roles and revoke sessions.',icon:ShieldCheck,checks:['account_bootstrap']},
  {key:'profilemgmt',name:'Profile management',description:'Oversee employee professional profile completion and correction requests.',icon:UsersRound,checks:[]},
  {key:'audit',name:'Audit trail',description:'Review account, settings and workflow change records.',icon:FileText,checks:[]},
 ];
 
-export function AdminSettingsCenter({mode,navigate}:{mode:'center'|'talent';navigate:(page:string)=>void}){
+export function AdminSettingsCenter({mode,navigate,canOpen}:{mode:'center'|'talent';navigate:(page:string)=>void;canOpen:(key:string)=>boolean}){
   const [overview,setOverview]=useState<Overview|null>(null);
   const [vaultReady,setVaultReady]=useState<boolean|null>(null);
-  const [saved,setSaved]=useState<Entry|null>(null);
-  const [editing,setEditing]=useState<Settings>(defaults);
-  const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('');
+  const [centerError,setCenterError]=useState('');
   const load=useCallback(async()=>{
-    setBusy(true);setError('');
-    try{
-      if(mode==='center'){const [overview,status]=await Promise.all([api<Overview>('/admin/settings/overview'),api<{enabled:boolean}>('/vault/status')]);setOverview(overview);setVaultReady(status.enabled)}
-      else{const result=await api<Entry>('/admin/settings/talent');setSaved(result);setEditing(result.settings)}
-    }catch(e){setError((e as Error).message)}finally{setBusy(false)}
+    if(mode!=='center')return;
+    setCenterError('');
+    const [status, vault]=await Promise.allSettled([api<Overview>('/admin/settings/overview'),api<{enabled:boolean}>('/vault/status')]);
+    setOverview(status.status==='fulfilled'?status.value:null);
+    setVaultReady(vault.status==='fulfilled'?vault.value.enabled:null);
+    if(status.status==='rejected'||vault.status==='rejected')setCenterError('Some readiness checks could not load. You can still open the settings and modules below.');
   },[mode]);
   useEffect(()=>{void load()},[load]);
   useRefreshData(load);
-  const dirty=useMemo(()=>saved?JSON.stringify(editing)!==JSON.stringify(saved.settings):false,[saved,editing]);
-  const invalid=groups.some(g=>g.numbers.some(f=>!Number.isInteger(editing[f.key])||editing[f.key]<f.min||editing[f.key]>f.max));
-  const save=async()=>{
-    setBusy(true);setError('');setNotice('');
-    try{const result=await api<Entry>('/admin/settings/talent','PUT',editing);setSaved(result);setEditing(result.settings);setNotice('Settings saved to MySQL and recorded in the audit trail.');}
-    catch(e){setError((e as Error).message)}finally{setBusy(false)}
-  };
+  const editor=useModuleSettings({
+   enabled:mode==='talent',defaults,read:()=>api<Entry>('/admin/settings/talent'),write:body=>api<Entry>('/admin/settings/talent','PUT',body),
+   validate:value=>!groups.some(g=>g.numbers.some(f=>!Number.isInteger(value[f.key])||value[f.key]<f.min||value[f.key]>f.max)),
+   success:'Talent and service guidance saved.'
+  });
+  const {saved,form:editing,loading,saving,dirty,invalid,conflicts,blocked,notice,error}=editor;
+  const busy=saving||loading;
+  const disabled=!saved||busy;
+  const pageError=mode==='center'?centerError:error;
   return <section className="asc-page">
     <header className="asc-heading"><div><span className="asc-eyebrow">SASS HRM / SECURE ADMINISTRATION</span><h1>{mode==='center'?'Administration settings center':'Talent & employee services settings'}</h1><p>{mode==='center'?'Find every organization-wide settings page, check setup progress and open the correct administration workflow.':'Configure validated operational guidance for the employee lifecycle. These values do not automate decisions or override approved policies.'}</p></div><div className="asc-buttons">{mode==='talent'&&<button type="button" onClick={()=>navigate('settingscenter')}><ArrowRight size={15}/> Settings center</button>}</div></header>
-    {error&&<div className="asc-alert error" role="alert"><AlertCircle size={18}/>{error}</div>}
+    {pageError&&<div className="asc-alert error" role="alert"><AlertCircle size={18}/>{pageError}</div>}
     {notice&&<div className="asc-alert success" role="status"><CheckCircle2 size={18}/>{notice}</div>}
     {mode==='center'?<>
       <div className="asc-summary"><div className="asc-summary-icon"><Settings2 size={23}/></div><div><h2>Workspace configuration</h2><p>{overview?`${overview.configured} of ${overview.total} setup indicators contain saved records.`:'Checking saved organization settings...'}</p><small>These indicators measure setup records, not legal compliance, security approval or production readiness.</small></div></div>
-      <div className="asc-grid">{pages.map(item=>{const Icon=item.icon;const isVault=item.key==='vault';const hasStatus=isVault?vaultReady!==null:Boolean(item.checks.length&&overview);const configured=isVault?vaultReady===true:item.checks.length?item.checks.every(k=>overview?.sections[k]):false;return <button key={item.key} type="button" className="asc-navigation" onClick={()=>navigate(item.key)}><span className="asc-icon"><Icon size={21}/></span><span className="asc-nav-body"><strong>{item.name}</strong><small>{item.description}</small>{hasStatus&&<em className={configured?'ok':'pending'}>{isVault?(configured?'Vault upload ready':'Vault configuration needed'):(configured?'Settings present':'Setup remaining')}</em>}</span><ArrowRight size={17}/></button>})}</div>
+      <div className="asc-grid">{pages.filter(item=>canOpen(item.key)).map(item=>{const Icon=item.icon;const isVault=item.key==='vault';const hasStatus=isVault?vaultReady!==null:Boolean(item.checks.length&&overview);const configured=isVault?vaultReady===true:item.checks.length?item.checks.every(k=>overview?.sections[k]):false;return <button key={item.key} type="button" className="asc-navigation" onClick={()=>navigate(item.key)}><span className="asc-icon"><Icon size={21}/></span><span className="asc-nav-body"><strong>{item.name}</strong><small>{item.description}</small>{hasStatus&&<em className={configured?'ok':'pending'}>{isVault?(configured?'Vault upload ready':'Vault configuration needed'):(configured?'Settings present':'Setup remaining')}</em>}</span><ArrowRight size={17}/></button>})}</div>
+      <ModuleSettingsDirectory navigate={navigate} canOpen={canOpen}/>
       <ScreenDatabaseHealth navigate={navigate}/>
-      <div className="asc-catalog-intro"><h2>Combined feature management directory</h2><p>Similar settings are reached through one canonical configuration screen. Record editors remain in their owning HR module so that permissions, history and related data are preserved.</p></div>
-      <div className="asc-catalog">{FEATURE_GROUPS.map(group=><details className="asc-feature-group" key={group.title}><summary><span><strong>{group.title}</strong><small>{group.description}</small></span><em>{group.pages.length} pages</em></summary><div className="asc-feature-links">{group.settingsKey&&<button className="asc-settings-shortcut" type="button" onClick={()=>navigate(group.settingsKey!)}><Settings2 size={14}/>{group.settingsLabel}</button>}{group.pages.map(feature=><button key={feature.key} type="button" onClick={()=>navigate(feature.key)}>{feature.label}<ArrowRight size={14}/></button>)}</div></details>)}</div>
+      <FullIntegrationAudit api={api}/>
       <div className="asc-info"><ShieldCheck size={20}/><span>Administrator-only access is checked by the API. Only changed setting names are recorded in the audit log; passwords, JWT signing keys and employee records are not displayed here.</span></div>
     </>:<>
       <div className="asc-info"><ShieldCheck size={20}/><span><strong>Operational guidance only.</strong> Saving these settings changes the values shown to HR for planning; it does not send mail, activate escalations, delete records, grant permissions or execute payroll. Use the existing HRM workflows for those actions.</span></div>
       <div className="asc-meta"><div><strong>Configuration source</strong><span>{saved?.source==='organization'?'Saved organization settings':'Default guidance values'}</span></div><div><strong>Last updated</strong><span>{saved?.updated_at?new Date(saved.updated_at).toLocaleString():'No saved changes yet'}</span></div><div><strong>Unsaved changes</strong><span>{dirty?'Yes — review and save':'None'}</span></div></div>
-      <div className="asc-group-grid">{groups.map(group=><section className="asc-section" key={group.title}><div className="asc-section-head"><h2>{group.title}</h2><p>{group.detail}</p></div><div className="asc-fields">{group.numbers.map(f=><label className="asc-field" key={f.key}><span>{f.label}</span><div className="asc-unit"><input type="number" min={f.min} max={f.max} step="1" value={editing[f.key]} onChange={e=>setEditing(prev=>({...prev,[f.key]:e.target.value===''?NaN:Number(e.target.value)}))}/><small>{f.unit}</small></div><small>Allowed: {f.min}–{f.max} {f.unit}</small></label>)}{group.texts.map(f=><label className="asc-field asc-full" key={f.key}><span>{f.label}</span><textarea rows={3} maxLength={350} value={editing[f.key]} onChange={e=>setEditing(prev=>({...prev,[f.key]:e.target.value}))}/><small>{editing[f.key].length}/350 characters</small></label>)}</div></section>)}</div>
-      <div className="asc-savebar"><div><strong>Save talent and service guidance</strong><p>Review your changes before saving them to the HRM database.</p></div><div className="asc-buttons"><button type="button" disabled={busy||!dirty} onClick={()=>{setEditing(saved?.settings??defaults);setNotice('');setError('')}}><RotateCcw size={15}/> Discard changes</button><button type="button" disabled={busy||!dirty||invalid} className="asc-primary" onClick={()=>void save()}><Save size={15}/>{busy?'Saving...':'Save settings'}</button></div></div>
+      <div className="asc-group-grid">{groups.map(group=><section className="asc-section" key={group.title}><div className="asc-section-head"><h2>{group.title}</h2><p>{group.detail}</p></div><div className="asc-fields">{group.numbers.map(f=><label className="asc-field" key={f.key}><span>{f.label}</span><div className="asc-unit"><input type="number" min={f.min} max={f.max} step="1" disabled={disabled} value={displaySettingNumber(editing[f.key])} onChange={e=>editor.setField(f.key,parseSettingNumber(e.target.value))}/><small>{f.unit}</small></div><small>Allowed: {f.min}–{f.max} {f.unit}</small></label>)}{group.texts.map(f=><label className="asc-field asc-full" key={f.key}><span>{f.label}</span><textarea rows={3} maxLength={350} disabled={disabled} value={editing[f.key]} onChange={e=>editor.setField(f.key,e.target.value)}/><small>{editing[f.key].length}/350 characters</small></label>)}</div></section>)}</div>
+      {conflicts.length>0&&<p role="alert" className="asc-alert error">These settings changed while you were editing. Discard your draft to load the latest values, then apply your changes again.</p>}
+      {dirty&&invalid&&<p role="alert" className="asc-alert error">Enter a whole number within the shown range for each setting.</p>}
+      <div className="asc-savebar"><div><strong>Save talent and service guidance</strong><p>Review your changes before saving them to the HRM database.</p></div><div className="asc-buttons"><button type="button" disabled={busy||!dirty} onClick={editor.discard}><RotateCcw size={15}/> Discard changes</button><button type="button" disabled={disabled||!dirty||invalid||blocked||!!conflicts.length} className="asc-primary" onClick={()=>void editor.submit()}><Save size={15}/>{saving?'Saving…':'Save settings'}</button></div></div>
     </>}
   </section>
 }

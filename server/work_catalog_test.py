@@ -57,7 +57,11 @@ with TemporaryDirectory(prefix='hrm-work-catalog-test-') as tmp:
         assert request('GET', 'products/settings')['categories'] == ['Software', 'Services']
         request('PUT', 'products/settings', {'default_status': 'Planned', 'categories': []}, 422)
         request('PUT', 'products/settings', {'default_status': 'Active', 'categories': ['Software','software']}, 422)
-        request('PUT', 'projects/settings', {'default_status': 'On Hold', 'categories': ['Operations']})
+        request('PUT', 'projects/settings', {'default_status': 'On Hold', 'categories': ['Operations'],
+                                            'expected': {'default_status': 'Planned', 'categories': []}})
+        request('PUT', 'projects/settings', {'default_status': 'Completed', 'categories': [],
+                                            'expected': {'default_status': 'Planned', 'categories': []}}, 409)
+        assert request('GET', 'projects/settings') == {'default_status': 'On Hold', 'categories': ['Operations']}
 
         product = {'code': 'work-001', 'name': 'Test product', 'category': 'software'}
         first = request('POST', 'products', product, 201)

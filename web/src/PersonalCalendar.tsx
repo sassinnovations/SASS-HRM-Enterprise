@@ -1,5 +1,6 @@
 import {hrmFetch} from './apiTransport';
 import {useRefreshData} from './useRefreshData';
+import {calendarToday,civilDate,isoCivilDate as isoDate,moveCivilDays as shiftDays,calendarExportRows,calendarRangeMatches} from './calendarDates';
 import {useEffect,useMemo,useState} from 'react';
 import {CalendarDays,ChevronLeft,ChevronRight,Clock3,Copy,Download,Edit3,List,Plus,Settings2,Tag,Trash2,X} from 'lucide-react';
 import './personal-calendar.css';
@@ -16,13 +17,7 @@ type AgendaDays=7|14|30;
 type Preferences={preferred_view:CalendarView;agenda_days:AgendaDays;week_start:'monday'|'sunday';visibility:'all'|'official'|'personal';default_start_time:string;include_private_export:boolean};
 const defaults:Preferences={preferred_view:'month',agenda_days:14,week_start:'monday',visibility:'all',default_start_time:'',include_private_export:false};
 const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-const isoDate=(d:Date)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const monthOf=(day:string)=>new Date(day.slice(0,7)+'-01T12:00:00');
-function shiftDays(day:string,count:number){
- const date=new Date(day+'T12:00:00');
- date.setDate(date.getDate()+count);
- return isoDate(date);
-}
+const monthOf=(day:string)=>civilDate(day.slice(0,7)+'-01');
 const supportedDate=(day:string)=>/^\d{4}-\d{2}-\d{2}$/.test(day)&&day>='1901-01-01'&&day<='9998-12-31';
 const API=(import.meta.env.VITE_API_URL||'').replace(/\/$/,'')+'/api';
 async function api<T>(path:string,method='GET',body?:unknown,signal?:AbortSignal):Promise<T>{
@@ -32,28 +27,40 @@ async function api<T>(path:string,method='GET',body?:unknown,signal?:AbortSignal
  if(!response.ok)throw new Error(typeof data.detail==='string'?data.detail:`Calendar request failed (${response.status})`);
  return data as T;
 }
-const readable=(day:string)=>new Date(day+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const readable=(day:string)=>civilDate(day).toLocaleDateString('en-IN',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short',year:'numeric'});
 function icsEscape(value:string){return value.replace(/\\/g,'\\\\').replace(/\r\n?|\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');}
-function downloadIcs(events:Event[]){
+export function serializeCalendar(events:Event[], now=new Date()){
  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SASS HRM//Personal Workspace//EN','CALSCALE:GREGORIAN'];
  for(const [index,item] of events.entries()){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(item.day))continue;
   const dt=item.day.replaceAll('-','');
   const timestamp=item.start_time&&/^\d{2}:\d{2}$/.test(item.start_time)?dt+'T'+item.start_time.replace(':','')+'00':dt;
-  lines.push('BEGIN:VEVENT',`UID:${item.personal?'personal':'work'}-${item.personal&&item.id?item.id:`${dt}-${index}`}@sass-hrm.local`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}`, `DTSTART${item.start_time?':':';VALUE=DATE:'}${timestamp}`,`SUMMARY:${icsEscape(item.title)}`,`DESCRIPTION:${icsEscape(item.personal?item.notes||'Personal event':`${item.kind} · ${item.status}`)}`);
+  lines.push('BEGIN:VEVENT',`UID:${item.personal?'personal':'work'}-${item.personal&&item.id?item.id:`${dt}-${index}`}@sass-hrm.local`, `DTSTAMP:${now.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}`, `DTSTART${item.start_time?':':';VALUE=DATE:'}${timestamp}`,`SUMMARY:${icsEscape(item.title)}`,`DESCRIPTION:${icsEscape(item.personal?item.notes||'Personal event':`${item.kind} · ${item.status}`)}`);
   if(item.personal&&item.category_name)lines.push(`CATEGORIES:${icsEscape(item.category_name)}`);
   lines.push('END:VEVENT');
  }
  lines.push('END:VCALENDAR');
- const ics=lines.join('\r\n')+'\r\n';const blob=new Blob([ics],{type:'text/calendar;charset=utf-8'});const link=document.createElement('a');const uri=URL.createObjectURL(blob);
+ return lines.join('\r\n')+'\r\n';
+}
+function downloadIcs(events:Event[]){
+ const blob=new Blob([serializeCalendar(events)],{type:'text/calendar;charset=utf-8'});const link=document.createElement('a');const uri=URL.createObjectURL(blob);
  try{link.href=uri;link.download='sass-my-calendar.ics';link.click()}finally{window.setTimeout(()=>URL.revokeObjectURL(uri),1500)}
 }
-export function PersonalCalendar({official}:{official:Event[]}){
- const today=isoDate(new Date());
- const [month,setMonth]=useState(()=>monthOf(today));
- const [selected,setSelected]=useState(today);
- const [personal,setPersonal]=useState<Event[]>([]);
- const [officialRange,setOfficialRange]=useState<{start:string;end:string;events:Event[]}|null>(null);
+type RangeSnapshot={start:string;end:string;revision:number;events:Event[]};
+export function PersonalCalendar({official,zone='UTC'}:{official:Event[];zone?:string}){
+ const [now,setNow]=useState(()=>new Date());
+ useEffect(()=>{
+  const sync=()=>setNow(new Date());
+  const timer=window.setInterval(sync,30000);
+  window.addEventListener('focus',sync);
+  return ()=>{window.clearInterval(timer);window.removeEventListener('focus',sync)};
+ },[]);
+ const today=calendarToday(zone,now);
+ const [chosenDay,setChosenDay]=useState<string|null>(null);
+ const selected=chosenDay??today;
+ const month=monthOf(selected);
+ const [personalRange,setPersonalRange]=useState<RangeSnapshot|null>(null);
+ const [officialRange,setOfficialRange]=useState<RangeSnapshot|null>(null);
  const [officialLoading,setOfficialLoading]=useState(false);
  const [officialError,setOfficialError]=useState('');
  const [categories,setCategories]=useState<Category[]>([]);
@@ -85,18 +92,18 @@ export function PersonalCalendar({official}:{official:Event[]}){
  const [loading,setLoading]=useState(false);
  const [revision,setRevision]=useState(0);
  const monthStart=preferences.week_start==='sunday'?0:1;
- const offset=(month.getDay()-monthStart+7)%7;
- const monthLength=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
+ const offset=(month.getUTCDay()-monthStart+7)%7;
+ const monthLength=new Date(Date.UTC(month.getUTCFullYear(),month.getUTCMonth()+1,0)).getUTCDate();
  const gridLength=Math.ceil((monthLength+offset)/7)*7;
  const agendaEnd=shiftDays(selected,agendaDays-1);
- const rangeStart=view==='agenda'?selected:isoDate(new Date(month.getFullYear(),month.getMonth(),1-offset));
- const rangeEnd=view==='agenda'?agendaEnd:isoDate(new Date(month.getFullYear(),month.getMonth(),gridLength-offset));
+ const rangeStart=view==='agenda'?selected:isoDate(new Date(Date.UTC(month.getUTCFullYear(),month.getUTCMonth(),1-offset)));
+ const rangeEnd=view==='agenda'?agendaEnd:isoDate(new Date(Date.UTC(month.getUTCFullYear(),month.getUTCMonth(),gridLength-offset)));
  useEffect(()=>{
   const controller=new AbortController();
   setLoading(true);setLoadError('');
   api<Event[]>(`/calendar/personal?start=${rangeStart}&end=${rangeEnd}`,'GET',undefined,controller.signal)
-   .then(items=>{if(!controller.signal.aborted)setPersonal(items.map(v=>({...v,kind:'Personal',status:'Private',personal:true})))})
-   .catch(e=>{if(!controller.signal.aborted){setPersonal([]);setLoadError(e.message)}})
+   .then(items=>{if(!controller.signal.aborted)setPersonalRange({start:rangeStart,end:rangeEnd,revision,events:items.map(v=>({...v,kind:'Personal',status:'Private',personal:true}))})})
+   .catch(e=>{if(!controller.signal.aborted){setPersonalRange(null);setLoadError(e.message)}})
    .finally(()=>{if(!controller.signal.aborted)setLoading(false)});
   return ()=>controller.abort();
  },[rangeStart,rangeEnd,revision]);
@@ -104,7 +111,7 @@ export function PersonalCalendar({official}:{official:Event[]}){
   const controller=new AbortController();
   setOfficialLoading(true);setOfficialError('');
   api<Event[]>(`/calendar/me?start=${rangeStart}&end=${rangeEnd}`,'GET',undefined,controller.signal)
-   .then(events=>{if(!controller.signal.aborted)setOfficialRange({start:rangeStart,end:rangeEnd,events})})
+   .then(events=>{if(!controller.signal.aborted)setOfficialRange({start:rangeStart,end:rangeEnd,revision,events})})
    .catch(()=>{if(!controller.signal.aborted){setOfficialRange(null);setOfficialError('Could not refresh HR dates. Some dates may be missing.')}})
    .finally(()=>{if(!controller.signal.aborted)setOfficialLoading(false)});
   return ()=>controller.abort();
@@ -131,13 +138,16 @@ export function PersonalCalendar({official}:{official:Event[]}){
  },[revision]);
  const reload=()=>setRevision(r=>r+1);
  useRefreshData(reload);
- const officialEvents=officialRange?.start===rangeStart&&officialRange.end===rangeEnd?officialRange.events:official;
- const pending=loading||officialLoading;
+ const officialReady=calendarRangeMatches(officialRange,rangeStart,rangeEnd,revision);
+ const personalReady=calendarRangeMatches(personalRange,rangeStart,rangeEnd,revision);
+ const officialEvents=officialReady&&officialRange?officialRange.events:official;
+ const personal=personalReady?personalRange?.events:undefined;
+ const pending=loading||officialLoading||(!officialReady&&!officialError)||(!personalReady&&!loadError);
  const searchEvents=useMemo(()=>{
   const query=filter.trim().toLowerCase();
   return [
    ...(visibility==='personal'?[]:officialEvents),
-   ...(visibility==='official'?[]:personal),
+   ...(visibility==='official'?[]:(personal??[])),
   ].filter(event=>/^\d{4}-\d{2}-\d{2}$/.test(event.day) &&
    (visibility==='official'||categoryScope==='all'||(event.personal&&(categoryScope==='none'?!event.category_id:String(event.category_id)===categoryScope))) &&
    [event.day,event.title,event.kind,event.status,event.category_name,event.notes].some(value=>String(value??'').toLowerCase().includes(query)))
@@ -148,17 +158,21 @@ export function PersonalCalendar({official}:{official:Event[]}){
  const agendaGroups=agendaEvents.reduce((groups,item)=>{
   const group=groups.get(item.day)??[];group.push(item);groups.set(item.day,group);return groups;
  },new Map<string,Event[]>());
- const exportEvents=(view==='agenda'?agendaEvents:monthEvents).filter(x=>!x.personal||preferences.include_private_export);
+ const rangeForExport=view==='agenda'?[selected,agendaEnd]:[isoDate(month),shiftDays(isoDate(month),monthLength-1)];
+ const exportEvents=calendarExportRows(searchEvents,rangeForExport[0],rangeForExport[1],preferences.include_private_export);
+ const exportReady=prefsReady
+  &&(visibility==='personal'||officialReady)
+  &&(!preferences.include_private_export||visibility==='official'||personalReady);
  const hasFilters=!!filter.trim()||visibility!=='all'||categoryScope!=='all';
  const selectedEvents=searchEvents.filter(x=>x.day===selected);
  const days=Array.from({length:gridLength},(_,index)=>index-offset+1);
  const headings=weekdays.map((_,index)=>weekdays[(index+monthStart)%7]);
  function jump(day:string){
   if(!supportedDate(day))return;
-  setSelected(day);setMonth(monthOf(day));
+  setChosenDay(day);
  }
  function shift(offsetMonths:number){
-  const target=new Date(month.getFullYear(),month.getMonth()+offsetMonths,1);
+  const target=new Date(Date.UTC(month.getUTCFullYear(),month.getUTCMonth()+offsetMonths,1));
   jump(isoDate(target));
  }
  function clearFilters(){
@@ -189,7 +203,6 @@ export function PersonalCalendar({official}:{official:Event[]}){
   setRemoving(event.id);setLoadError('');setNotice('');
   try{
    await api(`/calendar/personal/${event.id}`,'DELETE');
-   setPersonal(items=>items.filter(x=>x.id!==event.id));
    setNotice('Personal event removed.');reload();
   }catch(e){setLoadError((e as Error).message)}
   finally{setRemoving(null)}
@@ -256,11 +269,11 @@ export function PersonalCalendar({official}:{official:Event[]}){
  }
  return <div className="v27-calendar" aria-busy={pending}>
   <div className="v27-cal-intro">
-   <div><div className="eyebrow">TIME / PERSONAL PLANNER</div><h1>My calendar</h1><p>View read-only HR dates alongside your private plans. Only your signed-in account can open personal entries.</p></div>
+   <div><div className="eyebrow">TIME / PERSONAL PLANNER</div><h1>My calendar</h1><p>View read-only HR dates alongside your private plans. Only your signed-in account can open personal entries.</p><p>Today uses the organization time zone ({zone}). Saved event dates and personal start times do not shift.</p></div>
    <div className="v27-cal-actions">
     <button type="button" className="btn outline" onClick={()=>{setPrefsError('');setSettings(preferences)}} disabled={!prefsReady}><Settings2 size={16}/> Calendar settings</button>
     <button type="button" className="btn outline" onClick={showCategories}><Tag size={16}/> Manage categories</button>
-    <button type="button" title={preferences.include_private_export?'Export matching events, including private notes':'Export matching HR events only; private entries are excluded'} className="btn outline" onClick={()=>downloadIcs(exportEvents)} disabled={!exportEvents.length||pending}><Download size={16}/> {view==='agenda'?'Export this period':'Export this month'}</button>
+    <button type="button" title={preferences.include_private_export?'Export matching events, including private notes':'Export matching HR events only; private entries are excluded'} className="btn outline" onClick={()=>{if(exportReady)downloadIcs(exportEvents)}} disabled={!exportEvents.length||!exportReady}><Download size={16}/> {view==='agenda'?'Export this period':'Export this month'}</button>
     <button className="btn primary" type="button" onClick={()=>startEntry()}><Plus size={16}/> Add personal event</button>
    </div>
   </div>
@@ -278,20 +291,20 @@ export function PersonalCalendar({official}:{official:Event[]}){
    <label className="v27-view-scope">Event filter<select value={visibility} onChange={e=>setEventScope(e.target.value as Preferences['visibility'])}><option value="all">All events</option><option value="official">HR events</option><option value="personal">Personal events</option></select></label>
    <label className="v27-view-scope">Category filter<select value={categoryScope} disabled={visibility==='official'} onChange={e=>setCategoryScope(e.target.value)}><option value="all">All categories</option><option value="none">Uncategorized</option>{categories.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
    <label className="v27-date-jump">{view==='agenda'?'Agenda start':'Go to date'}<input type="date" min="1901-01-01" max="9998-12-31" value={selected} onChange={e=>jump(e.target.value)}/></label>
-   <button type="button" className="btn subtle" onClick={()=>jump(today)}>Today</button>
+   <button type="button" className="btn subtle" onClick={()=>{setNow(new Date());setChosenDay(null)}}>Today</button>
   </div>
   {view==='month'?<div className="v27-calendar-layout">
    <section className="v27-month section-card">
     <div className="v27-month-head">
-     <div><h2>{month.toLocaleDateString('en-IN',{month:'long',year:'numeric'})}</h2><p>{monthEvents.length} event{monthEvents.length!==1?'s':''} this month</p></div>
+     <div><h2>{month.toLocaleDateString('en-IN',{timeZone:'UTC',month:'long',year:'numeric'})}</h2><p>{monthEvents.length} event{monthEvents.length!==1?'s':''} this month</p></div>
      <div className="v27-month-arrows"><button type="button" aria-label="Previous month" onClick={()=>shift(-1)}><ChevronLeft size={19}/></button><button type="button" aria-label="Next month" onClick={()=>shift(1)}><ChevronRight size={19}/></button></div>
     </div>
     <div className="v27-day-grid">
      {headings.map(d=><div key={d} className="v27-weekday">{d}</div>)}
      {days.map(day=>{
-      const actual=new Date(month.getFullYear(),month.getMonth(),day),iso=isoDate(actual),isCurrent=day>0&&day<=monthLength;
+      const actual=new Date(Date.UTC(month.getUTCFullYear(),month.getUTCMonth(),day)),iso=isoDate(actual),isCurrent=day>0&&day<=monthLength;
       const onDay=searchEvents.filter(x=>x.day===iso);
-      return <button type="button" key={iso} onClick={()=>jump(iso)} className={`v27-day ${isCurrent?'':'v27-other'} ${selected===iso?'v27-selected':''} ${today===iso?'v27-today':''}`} aria-label={`${readable(iso)}, ${onDay.length} events`} aria-pressed={selected===iso}><span>{actual.getDate()}</span><div className="v27-dots">{onDay.slice(0,3).map((e,j)=><i key={j} className={e.personal?`v27-personal ${e.category_color?`v27-tint-${e.category_color}`:''}`:'v27-official'}/>)}</div></button>;
+      return <button type="button" key={iso} onClick={()=>jump(iso)} className={`v27-day ${isCurrent?'':'v27-other'} ${selected===iso?'v27-selected':''} ${today===iso?'v27-today':''}`} aria-label={`${readable(iso)}, ${onDay.length} events`} aria-pressed={selected===iso}><span>{actual.getUTCDate()}</span><div className="v27-dots">{onDay.slice(0,3).map((e,j)=><i key={j} className={e.personal?`v27-personal ${e.category_color?`v27-tint-${e.category_color}`:''}`:'v27-official'}/>)}</div></button>;
      })}
     </div>
     <div className="v27-cal-legend"><span><i className="v27-official"/> Organization / HR (read-only)</span><span><i className="v27-personal"/> Private entry</span></div>

@@ -8,8 +8,9 @@ from typing import Literal
 from fastapi import Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 
-from main import app, db, rows, current_user, require_hr, require_manager, audit, hash_password, valid_password
+from main import app, db, rows, current_user, require_hr, require_manager, audit, hash_password, valid_password, DB_ENGINE
 from enterprise import now, inform, access_employee, needs, record
+from leave_rules import write_lock, lock_clause
 
 
 def exists_employee(c, emp: int):
@@ -36,6 +37,14 @@ def init_advanced():
         CREATE TABLE IF NOT EXISTS surveys (
             id INTEGER PRIMARY KEY, title TEXT NOT NULL, question TEXT NOT NULL,
             choices TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Open', created_at TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS employee_pulse_question_bank (
+            id INTEGER PRIMARY KEY, survey_id INTEGER NOT NULL REFERENCES surveys(id),
+            question_order INTEGER NOT NULL, prompt TEXT NOT NULL, response_type TEXT NOT NULL,
+            options_json TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(survey_id,question_order));
+        CREATE TABLE IF NOT EXISTS employee_pulse_question_options (
+            id INTEGER PRIMARY KEY, question_id INTEGER REFERENCES employee_pulse_question_bank(id) ON DELETE SET NULL,
+            option_order INTEGER NOT NULL, option_label TEXT NOT NULL, numeric_value NUMERIC,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(question_id,option_order));
         CREATE TABLE IF NOT EXISTS survey_responses (
             id INTEGER PRIMARY KEY, survey_id INTEGER NOT NULL, employee_id INTEGER NOT NULL,
             answer_index INTEGER NOT NULL, created_at TEXT NOT NULL,
@@ -52,6 +61,10 @@ def init_advanced():
             created_by INTEGER NOT NULL, due_date TEXT NOT NULL,
             priority TEXT NOT NULL DEFAULT 'Normal',status TEXT NOT NULL DEFAULT 'Open',
             created_at TEXT NOT NULL, FOREIGN KEY(assignee_id) REFERENCES employees(id));
+        CREATE TABLE IF NOT EXISTS benefit_enrollment_change_events (
+            id INTEGER PRIMARY KEY, enrollment_id INTEGER REFERENCES benefit_enrollments(id) ON DELETE SET NULL,
+            changed_by INTEGER REFERENCES employees(id) ON DELETE SET NULL, effective_date TEXT NOT NULL,
+            change_type TEXT NOT NULL, review_status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
         CREATE INDEX IF NOT EXISTS idx_benefit_emp ON benefit_enrollments(employee_id);
         CREATE INDEX IF NOT EXISTS idx_recipient_recognition ON recognitions(recipient_id);
         CREATE TABLE IF NOT EXISTS timesheet_entries (
@@ -59,6 +72,11 @@ def init_advanced():
             project TEXT NOT NULL, hours REAL NOT NULL, notes TEXT NOT NULL DEFAULT '',
             status TEXT NOT NULL DEFAULT 'Draft', decided_by INTEGER, created_at TEXT NOT NULL,
             FOREIGN KEY(employee_id) REFERENCES employees(id));
+        CREATE TABLE IF NOT EXISTS timesheet_entry_revision_history (
+            id INTEGER PRIMARY KEY, entry_id INTEGER REFERENCES timesheet_entries(id) ON DELETE SET NULL,
+            changed_by INTEGER REFERENCES employees(id) ON DELETE SET NULL, revision_no INTEGER NOT NULL,
+            hours_before NUMERIC NOT NULL, hours_after NUMERIC NOT NULL, change_reason TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(entry_id,revision_no));
         CREATE INDEX IF NOT EXISTS idx_timesheet_emp_date ON timesheet_entries(employee_id,work_day);
         CREATE INDEX IF NOT EXISTS idx_task_assignee ON hr_tasks(assignee_id);
         ''')
@@ -79,16 +97,20 @@ def change_password(body: ChangePassword, user=Depends(current_user)):
         saved=c.execute('SELECT password_hash FROM employees WHERE id=?',(user['id'],)).fetchone()
         if not saved or not valid_password(body.current_password,saved['password_hash']):
             raise HTTPException(403,'Current password is incorrect')
-        c.execute('UPDATE employees SET password_hash=?,session_version=session_version+1 WHERE id=?',
-                  (hash_password(body.new_password),user['id']))
+        result=c.execute('UPDATE employees SET password_hash=?,session_version=session_version+1 '
+                         'WHERE id=? AND account_active=1 AND account_deleted_at IS NULL AND session_version=?',
+                         (hash_password(body.new_password),user['id'],user['session_version']))
+        if result.rowcount != 1:
+            raise HTTPException(401,'Account unavailable or session revoked')
         audit(c,user['id'],'auth.password_changed',f'employee:{user["id"]}')
     return {'message':'Password updated; all existing sessions must sign in again.'}
 
 
 @app.post('/api/leave/{leave_id}/cancel')
 def cancel_leave(leave_id:int,user=Depends(current_user)):
+    from leave_rules import request_for_write
     with db() as c:
-        r=record(c,'leave_requests',leave_id)
+        r, _ = request_for_write(c, DB_ENGINE, leave_id)
         needs(r['employee_id']==user['id'],'You can only cancel your own leave')
         needs(r['status']=='Pending','Only pending leave can be cancelled',409)
         c.execute("UPDATE leave_requests SET status='Cancelled' WHERE id=?",(leave_id,))
@@ -136,8 +158,10 @@ class BenefitEnrollIn(BaseModel):
 @app.post('/api/benefits/enrollments',status_code=201)
 def enroll_benefit(body:BenefitEnrollIn,user=Depends(current_user)):
     with db() as c:
+        write_lock(c, DB_ENGINE)
+        c.execute('SELECT id FROM employees WHERE id=?'+lock_clause(DB_ENGINE),(user['id'],)).fetchone()
         needs(c.execute('SELECT 1 FROM benefit_plans WHERE id=? AND active=1',(body.plan_id,)).fetchone() is not None,'Active plan not found',404)
-        existing=c.execute('SELECT * FROM benefit_enrollments WHERE plan_id=? AND employee_id=?',(body.plan_id,user['id'])).fetchone()
+        existing=c.execute('SELECT * FROM benefit_enrollments WHERE plan_id=? AND employee_id=?'+lock_clause(DB_ENGINE),(body.plan_id,user['id'])).fetchone()
         if existing:
             needs(existing['status']=='Cancelled','Already enrolled',409)
             c.execute("UPDATE benefit_enrollments SET status='Active',enrolled_at=? WHERE id=?",(now(),existing['id']))
@@ -145,6 +169,7 @@ def enroll_benefit(body:BenefitEnrollIn,user=Depends(current_user)):
         else:
             r=c.execute('INSERT INTO benefit_enrollments(employee_id,plan_id,enrolled_at) VALUES(?,?,?)',(user['id'],body.plan_id,now()))
             entry_id=r.lastrowid
+        record_benefit_change(c,entry_id,user['id'],'enroll','pending')
         audit(c,user['id'],'benefit.enrolled',f'enrollment:{entry_id}')
         return {'id':entry_id,'status':'Active','notice':'Enrollment recorded; benefit eligibility must be confirmed by HR.'}
 
@@ -152,12 +177,28 @@ def enroll_benefit(body:BenefitEnrollIn,user=Depends(current_user)):
 @app.post('/api/benefits/enrollments/{enrollment_id}/cancel')
 def cancel_benefit(enrollment_id:int,user=Depends(current_user)):
     with db() as c:
-        r=record(c,'benefit_enrollments',enrollment_id)
+        write_lock(c,DB_ENGINE)
+        r=c.execute('SELECT * FROM benefit_enrollments WHERE id=?'+lock_clause(DB_ENGINE),(enrollment_id,)).fetchone()
+        needs(r is not None,'Enrollment not found',404)
         needs(r['employee_id']==user['id'],'Only your enrollment can be cancelled')
         needs(r['status']=='Active','Enrollment is not active',409)
         c.execute("UPDATE benefit_enrollments SET status='Cancelled' WHERE id=?",(enrollment_id,))
+        record_benefit_change(c,enrollment_id,user['id'],'cancel','approved')
         audit(c,user['id'],'benefit.cancelled',f'enrollment:{enrollment_id}')
     return {'status':'Cancelled'}
+
+
+def record_benefit_change(c,enrollment_id,actor,kind,review):
+    c.execute("INSERT INTO benefit_enrollment_change_events(enrollment_id,changed_by,effective_date,change_type,review_status,created_at) VALUES(?,?,?,?,?,?)",
+              (enrollment_id,actor,datetime.now(timezone.utc).date().isoformat(),kind,review,now()))
+
+
+@app.get('/api/benefits/enrollments/{enrollment_id}/history')
+def benefit_change_history(enrollment_id:int,user=Depends(current_user)):
+    with db() as c:
+        r=record(c,'benefit_enrollments',enrollment_id)
+        needs(user['role']=='admin' or r['employee_id']==user['id'],'Enrollment history is outside your permitted scope')
+        return rows(c.execute('SELECT id,effective_date,change_type,review_status,created_at FROM benefit_enrollment_change_events WHERE enrollment_id=? ORDER BY id DESC LIMIT 500',(enrollment_id,)))
 
 
 class RecognitionIn(BaseModel):
@@ -192,6 +233,21 @@ class SurveyIn(BaseModel):
     choices:list[str]=Field(min_length=2,max_length=6)
 
 
+def pulse_choices(c,survey):
+    """Use normalized choices when compatible with the original answer-index contract.
+    Older and incompatible structures retain the original choices to prevent reinterpreting votes.
+    """
+    import json
+    legacy=json.loads(survey['choices'])
+    questions=rows(c.execute('SELECT id,question_order,prompt,response_type FROM employee_pulse_question_bank WHERE survey_id=? ORDER BY question_order LIMIT 2',(survey['id'],)))
+    if len(questions)!=1: return legacy
+    q=questions[0]
+    if q['question_order']!=1 or q['prompt']!=survey['question'] or q['response_type']!='choice': return legacy
+    options=rows(c.execute('SELECT option_order,option_label FROM employee_pulse_question_options WHERE question_id=? ORDER BY option_order LIMIT 7',(q['id'],)))
+    labels=[o['option_label'] for o in options]
+    return labels if labels==legacy and [o['option_order'] for o in options]==list(range(1,len(legacy)+1)) else legacy
+
+
 @app.get('/api/surveys')
 def surveys(user=Depends(current_user)):
     import json
@@ -199,7 +255,7 @@ def surveys(user=Depends(current_user)):
         result=rows(c.execute('SELECT * FROM surveys ORDER BY id DESC LIMIT 50'))
         mine={r['survey_id']:r['answer_index'] for r in rows(c.execute('SELECT survey_id,answer_index FROM survey_responses WHERE employee_id=?',(user['id'],)))}
         for survey in result:
-            survey['choices']=json.loads(survey['choices'])
+            survey['choices']=pulse_choices(c,survey)
             survey['my_answer_index']=mine.get(survey['id'])
         return result
 
@@ -211,7 +267,9 @@ def create_survey(body:SurveyIn,user=Depends(require_hr)):
     needs(all(2<=len(x)<=100 for x in options) and len(set(options))==len(options), 'Use distinct options of 2–100 characters',422)
     with db() as c:
         r=c.execute('INSERT INTO surveys(title,question,choices,created_at) VALUES(?,?,?,?)',
-                    (body.title,body.question,json.dumps(options),now()))
+                    (body.title,body.question,json.dumps(options,ensure_ascii=False),now()))
+        q=c.execute('INSERT INTO employee_pulse_question_bank(survey_id,question_order,prompt,response_type) VALUES(?,?,?,?)',(r.lastrowid,1,body.question,'choice'))
+        c.executemany('INSERT INTO employee_pulse_question_options(question_id,option_order,option_label) VALUES(?,?,?)',[(q.lastrowid,i,label) for i,label in enumerate(options,1)])
         audit(c,user['id'],'survey.created',f'survey:{r.lastrowid}')
         return {'id':r.lastrowid}
 
@@ -224,9 +282,11 @@ class AnswerIn(BaseModel):
 def respond_survey(survey_id:int,body:AnswerIn,user=Depends(current_user)):
     import json
     with db() as c:
-        survey=record(c,'surveys',survey_id)
+        write_lock(c,DB_ENGINE)
+        survey=c.execute('SELECT * FROM surveys WHERE id=?'+lock_clause(DB_ENGINE),(survey_id,)).fetchone()
+        needs(survey is not None,'Survey not found',404)
         needs(survey['status']=='Open','Survey is closed',409)
-        needs(body.answer_index<len(json.loads(survey['choices'])),'Invalid answer option',422)
+        needs(body.answer_index<len(pulse_choices(c,survey)),'Invalid answer option',422)
         try:
             c.execute('INSERT INTO survey_responses(survey_id,employee_id,answer_index,created_at) VALUES(?,?,?,?)',
                       (survey_id,user['id'],body.answer_index,now()))
@@ -245,7 +305,7 @@ def survey_results(survey_id:int,user=Depends(require_hr)):
         return {'survey_id':survey_id,'participants':participants,
                 'threshold_met':participants>=3,
                 'results':[{ 'choice':label,'count':next((v['total'] for v in tally if v['answer_index']==i),0)}
-                    for i,label in enumerate(json.loads(survey['choices']))] if participants>=3 else None,
+                    for i,label in enumerate(pulse_choices(c,survey))] if participants>=3 else None,
                 'privacy_note':'Results stay hidden until at least three responses; individual answers are never returned.'}
 
 
@@ -256,7 +316,8 @@ class SurveyState(BaseModel):
 @app.patch('/api/surveys/{survey_id}')
 def change_survey(survey_id:int,body:SurveyState,user=Depends(require_hr)):
     with db() as c:
-        record(c,'surveys',survey_id)
+        write_lock(c,DB_ENGINE)
+        needs(c.execute('SELECT id FROM surveys WHERE id=?'+lock_clause(DB_ENGINE),(survey_id,)).fetchone() is not None,'Survey not found',404)
         c.execute('UPDATE surveys SET status=? WHERE id=?',(body.status,survey_id))
         audit(c,user['id'],'survey.status_changed',f'survey:{survey_id}',body.status)
         return {'status':body.status}
@@ -355,8 +416,12 @@ class TaskState(BaseModel):
 @app.patch('/api/tasks/{task_id}')
 def task_state(task_id:int,body:TaskState,user=Depends(current_user)):
     with db() as c:
+        write_lock(c,DB_ENGINE)
+        c.execute('SELECT id FROM hr_tasks ORDER BY id'+lock_clause(DB_ENGINE)).fetchall()
         r=record(c,'hr_tasks',task_id)
         needs(user['role']=='admin' or user['id'] in (r['assignee_id'],r['created_by']),'Task outside your scope')
+        if body.status!='Open' and c.execute("SELECT d.id FROM hr_task_dependency_links d JOIN hr_tasks t ON t.id=d.depends_on_id WHERE d.task_id=? AND ((d.relationship='finish_to_start' AND t.status<>'Completed') OR (d.relationship='start_to_start' AND t.status='Open')) LIMIT 1"+lock_clause(DB_ENGINE),(task_id,)).fetchone(): raise HTTPException(409,'A predecessor task is not ready')
+        if body.status!='Completed' and c.execute("SELECT d.id FROM hr_task_dependency_links d JOIN hr_tasks t ON t.id=d.task_id WHERE d.depends_on_id=? AND t.status<>'Open' AND (d.relationship='finish_to_start' OR ?='Open') LIMIT 1"+lock_clause(DB_ENGINE),(task_id,body.status)).fetchone(): raise HTTPException(409,'An active dependent task requires the current status')
         c.execute('UPDATE hr_tasks SET status=? WHERE id=?',(body.status,task_id))
         audit(c,user['id'],'task.updated',f'task:{task_id}',body.status)
         return {'status':body.status}
@@ -366,11 +431,11 @@ def task_state(task_id:int,body:TaskState,user=Depends(current_user)):
 def approval_inbox(user=Depends(require_manager)):
     with db() as c:
         if user['role']=='admin':
-            leave_rows=rows(c.execute("SELECT l.id,e.name AS employee_name,l.start_date,l.leave_type AS label FROM leave_requests l JOIN employees e ON e.id=l.employee_id WHERE l.status='Pending' ORDER BY l.id DESC LIMIT 40"))
-            expenses=rows(c.execute("SELECT x.id,e.name AS employee_name,x.created_at AS start_date,x.title AS label FROM expenses x JOIN employees e ON e.id=x.employee_id WHERE x.status='Pending' ORDER BY x.id DESC LIMIT 40"))
-            exits=rows(c.execute("SELECT o.id,e.name AS employee_name,o.last_working_day AS start_date,o.reason AS label FROM offboarding o JOIN employees e ON e.id=o.employee_id WHERE o.status IN ('Requested','Under Review') ORDER BY o.id DESC LIMIT 40"))
+            leave_rows=rows(c.execute("SELECT l.id,e.name AS employee_name,l.start_date,l.leave_type AS label FROM leave_requests l JOIN employees e ON e.id=l.employee_id WHERE l.status='Pending' AND l.employee_id!=? ORDER BY l.id DESC LIMIT 40",(user['id'],)))
+            expenses=rows(c.execute("SELECT x.id,e.name AS employee_name,x.created_at AS start_date,x.title AS label FROM expenses x JOIN employees e ON e.id=x.employee_id WHERE x.status='Pending' AND x.employee_id!=? ORDER BY x.id DESC LIMIT 40",(user['id'],)))
+            exits=rows(c.execute("SELECT o.id,e.name AS employee_name,o.last_working_day AS start_date,o.reason AS label,o.status FROM offboarding o JOIN employees e ON e.id=o.employee_id WHERE o.status IN ('Requested','Under Review') ORDER BY o.id DESC LIMIT 40"))
         else:
-            leave_rows=rows(c.execute("SELECT l.id,e.name AS employee_name,l.start_date,l.leave_type AS label FROM leave_requests l JOIN employees e ON e.id=l.employee_id WHERE l.status='Pending' AND e.manager_id=? ORDER BY l.id DESC LIMIT 40",(user['id'],)))
+            leave_rows=rows(c.execute("SELECT l.id,e.name AS employee_name,l.start_date,l.leave_type AS label FROM leave_requests l JOIN employees e ON e.id=l.employee_id WHERE l.status='Pending' AND e.manager_id=? AND l.employee_id!=? ORDER BY l.id DESC LIMIT 40",(user['id'],user['id'])))
             expenses=[];exits=[]
         if user['role']=='admin':
             work_modes=rows(c.execute('''SELECT w.id,e.name AS employee_name,w.effective_date AS start_date,w.requested_mode AS label
@@ -480,21 +545,71 @@ def add_timesheet(body:TimeEntryIn,user=Depends(current_user)):
           'Time entries must be dated within the past 60 days',422)
     needs(round(body.hours*4)==body.hours*4,'Use increments of 15 minutes (0.25 hours)',422)
     with db() as c:
+        write_lock(c,DB_ENGINE)
+        c.execute("SELECT id FROM employees WHERE id=?"+lock_clause(DB_ENGINE),(user['id'],)).fetchone()
         total=c.execute("SELECT coalesce(sum(hours),0) FROM timesheet_entries WHERE employee_id=? AND work_day=? AND status!='Rejected'",(user['id'],body.work_day.isoformat())).fetchone()[0]
-        needs(total+body.hours<=16,'A day cannot exceed 16 recorded hours',422)
+        needs(float(total)+body.hours<=16,'A day cannot exceed 16 recorded hours',422)
         r=c.execute("INSERT INTO timesheet_entries(employee_id,work_day,project,hours,notes,created_at) VALUES(?,?,?,?,?,?)",
                     (user['id'],body.work_day.isoformat(),body.project,body.hours,body.notes,now()))
+        record_time_revision(c,r.lastrowid,user['id'],0,body.hours,'Created')
         audit(c,user['id'],'timesheet.created',f'timesheet:{r.lastrowid}')
         return {'id':r.lastrowid,'status':'Draft'}
+
+
+def locked_timesheet(c,entry_id):
+    r=c.execute('SELECT * FROM timesheet_entries WHERE id=?'+lock_clause(DB_ENGINE),(entry_id,)).fetchone()
+    needs(r is not None,'Time entry not found',404)
+    return r
+
+
+def record_time_revision(c,entry_id,actor,before,after,reason):
+    revision=c.execute('SELECT COALESCE(MAX(revision_no),0)+1 FROM timesheet_entry_revision_history WHERE entry_id=?',(entry_id,)).fetchone()[0]
+    c.execute('INSERT INTO timesheet_entry_revision_history(entry_id,changed_by,revision_no,hours_before,hours_after,change_reason,created_at) VALUES(?,?,?,?,?,?,?)',
+              (entry_id,actor,revision,before,after,reason,now()))
+
+
+class TimeEntryEdit(BaseModel):
+    hours:float=Field(gt=0,le=12)
+    reason:str=Field(min_length=3,max_length=200)
+
+
+@app.put('/api/timesheets/{entry_id}')
+def edit_timesheet(entry_id:int,body:TimeEntryEdit,user=Depends(current_user)):
+    needs(round(body.hours*4)==body.hours*4,'Use increments of 15 minutes (0.25 hours)',422)
+    needs(len(body.reason.strip())>=3,'Enter a change reason',422)
+    with db() as c:
+        write_lock(c,DB_ENGINE)
+        c.execute('SELECT id FROM employees WHERE id=?'+lock_clause(DB_ENGINE),(user['id'],)).fetchone()
+        r=locked_timesheet(c,entry_id)
+        needs(r['employee_id']==user['id'],'Only the owner can edit their timesheet')
+        needs(r['status']=='Draft','Only draft timesheets may be edited',409)
+        needs(date.today()-timedelta(days=60)<=date.fromisoformat(str(r['work_day']))<=date.today(),'Time entry is outside the 60-day editing window',422)
+        total=c.execute("SELECT COALESCE(SUM(hours),0) FROM timesheet_entries WHERE employee_id=? AND work_day=? AND id<>? AND status!='Rejected'",(user['id'],r['work_day'],entry_id)).fetchone()[0]
+        needs(float(total)+body.hours<=16,'A day cannot exceed 16 recorded hours',422)
+        c.execute('UPDATE timesheet_entries SET hours=? WHERE id=?',(body.hours,entry_id))
+        record_time_revision(c,entry_id,user['id'],r['hours'],body.hours,'Edited: '+body.reason.strip())
+        audit(c,user['id'],'timesheet.edited',f'timesheet:{entry_id}')
+        return {'id':entry_id,'status':'Draft','hours':body.hours}
+
+
+@app.get('/api/timesheets/{entry_id}/history')
+def timesheet_history(entry_id:int,user=Depends(current_user)):
+    with db() as c:
+        r=record(c,'timesheet_entries',entry_id)
+        allowed=user['role']=='admin' or r['employee_id']==user['id'] or (user['role']=='manager' and c.execute('SELECT 1 FROM employees WHERE id=? AND manager_id=?',(r['employee_id'],user['id'])).fetchone() is not None)
+        needs(allowed,'Timesheet history is outside your permitted scope')
+        return rows(c.execute('SELECT revision_no,hours_before,hours_after,change_reason,created_at FROM timesheet_entry_revision_history WHERE entry_id=? ORDER BY revision_no DESC LIMIT 500',(entry_id,)))
 
 
 @app.post('/api/timesheets/{entry_id}/submit')
 def submit_timesheet(entry_id:int,user=Depends(current_user)):
     with db() as c:
-        r=record(c,'timesheet_entries',entry_id)
+        write_lock(c,DB_ENGINE)
+        r=locked_timesheet(c,entry_id)
         needs(r['employee_id']==user['id'],'Only the owner can submit their timesheet')
         needs(r['status']=='Draft','Only draft timesheets can be submitted',409)
         c.execute("UPDATE timesheet_entries SET status='Submitted' WHERE id=?",(entry_id,))
+        record_time_revision(c,entry_id,user['id'],r['hours'],r['hours'],'Submitted')
         audit(c,user['id'],'timesheet.submitted',f'timesheet:{entry_id}')
         return {'status':'Submitted'}
 
@@ -506,12 +621,14 @@ class TimeDecision(BaseModel):
 @app.post('/api/timesheets/{entry_id}/decision')
 def decide_timesheet(entry_id:int,body:TimeDecision,user=Depends(require_manager)):
     with db() as c:
-        r=record(c,'timesheet_entries',entry_id)
+        write_lock(c,DB_ENGINE)
+        r=locked_timesheet(c,entry_id)
         needs(r['employee_id']!=user['id'],'You cannot approve your own timesheet')
         if user['role']=='manager':
             needs(c.execute('SELECT 1 FROM employees WHERE id=? AND manager_id=?',(r['employee_id'],user['id'])).fetchone() is not None,'Not your direct report')
         needs(r['status']=='Submitted','Only submitted entries can be decided',409)
         c.execute('UPDATE timesheet_entries SET status=?,decided_by=? WHERE id=?',(body.decision,user['id'],entry_id))
         inform(c,r['employee_id'],'Timesheet reviewed',f'Your entry was {body.decision.lower()}.')
+        record_time_revision(c,entry_id,user['id'],r['hours'],r['hours'],body.decision)
         audit(c,user['id'],'timesheet.decided',f'timesheet:{entry_id}',body.decision)
         return {'status':body.decision}

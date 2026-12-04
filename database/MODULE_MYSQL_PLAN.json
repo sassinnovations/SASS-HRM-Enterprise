@@ -1,0 +1,1173 @@
+{
+  "table_count": 380,
+  "column_count": 2968,
+  "feature_count": 75,
+  "direct_sql_reference_count": 214,
+  "foundation_count": 167,
+  "mapped_table_count": 210,
+  "live_verified": false,
+  "schema_complete": null,
+  "features": [
+    {
+      "feature": "dashboard",
+      "name": "Overview",
+      "domain": "Workspace & personal tools",
+      "tables": [
+        "employee_dashboard_widgets",
+        "employees"
+      ],
+      "columns": 24,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "workcenter",
+      "name": "Action center",
+      "domain": "Workspace & personal tools",
+      "tables": [
+        "employee_action_snoozes",
+        "notifications"
+      ],
+      "columns": 12,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "globalsearch",
+      "name": "Global HR search",
+      "domain": "Workspace & personal tools",
+      "tables": [
+        "employee_search_alert_subscriptions",
+        "employees"
+      ],
+      "columns": 24,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "dataquality",
+      "name": "HR data quality center",
+      "domain": "People & organization",
+      "tables": [
+        "employees",
+        "hr_data_quality_rule_executions"
+      ],
+      "columns": 25,
+      "foundation_tables": [
+        "hr_data_quality_rule_executions"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "excelcenter",
+      "name": "Excel & module data center",
+      "domain": "People & organization",
+      "tables": [
+        "employees",
+        "module_data_export_jobs",
+        "module_import_column_mappings"
+      ],
+      "columns": 32,
+      "foundation_tables": [
+        "module_data_export_jobs",
+        "module_import_column_mappings"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "reminders",
+      "name": "Workflow reminders",
+      "domain": "Attendance & workforce scheduling",
+      "tables": [
+        "notification_delivery_attempts",
+        "notifications",
+        "workflow_reminder_dispatches",
+        "workflow_reminder_retry_jobs",
+        "workspace_workflow_settings"
+      ],
+      "columns": 35,
+      "foundation_tables": [
+        "workflow_reminder_retry_jobs"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "coverage",
+      "name": "Team leave planner",
+      "domain": "Attendance & workforce scheduling",
+      "tables": [
+        "holidays",
+        "leave_coverage_handover_tasks",
+        "leave_coverage_manual_plans",
+        "leave_coverage_personal_preferences",
+        "leave_coverage_settings",
+        "leave_coverage_warning_options",
+        "leave_requests",
+        "organization_profile"
+      ],
+      "columns": 51,
+      "foundation_tables": [
+        "leave_coverage_handover_tasks"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "selfservice",
+      "name": "My requests & shortcuts",
+      "domain": "Workspace & personal tools",
+      "tables": [
+        "attendance_corrections",
+        "employee_workspace_shortcuts",
+        "expenses",
+        "hr_tasks",
+        "leave_requests",
+        "offboarding",
+        "self_service_draft_attachments",
+        "self_service_draft_organization",
+        "self_service_draft_views",
+        "self_service_drafts",
+        "self_service_preferences",
+        "service_requests",
+        "tickets",
+        "work_mode_requests"
+      ],
+      "columns": 101,
+      "foundation_tables": [
+        "self_service_draft_attachments"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "inbox",
+      "name": "Notification inbox",
+      "domain": "Workspace & personal tools",
+      "tables": [
+        "archived_notifications",
+        "employee_inbox_display_defaults",
+        "employee_inbox_preferences",
+        "employee_inbox_reminders",
+        "notification_delivery_attempts",
+        "notifications"
+      ],
+      "columns": 32,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "calendar",
+      "name": "My calendar",
+      "domain": "Workspace & personal tools",
+      "tables": [
+        "calendar_event_participants",
+        "calendar_event_recurrence_rules",
+        "employee_calendar_agenda_preferences",
+        "employee_calendar_categories",
+        "employee_calendar_preferences",
+        "holidays",
+        "interviews",
+        "leave_requests",
+        "organization_profile",
+        "personal_calendar_event_categories",
+        "personal_calendar_events",
+        "shift_assignments",
+        "shifts",
+        "work_mode_requests"
+      ],
+      "columns": 87,
+      "foundation_tables": [
+        "calendar_event_participants",
+        "calendar_event_recurrence_rules"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "profile",
+      "name": "My profile",
+      "domain": "Workspace & personal tools",
+      "tables": [
+        "professional_profiles"
+      ],
+      "columns": 10,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "employees",
+      "name": "Employee HRIS",
+      "domain": "People & organization",
+      "tables": [
+        "employee_certifications",
+        "employee_education_records",
+        "employee_license_renewals",
+        "employee_position_history",
+        "employees"
+      ],
+      "columns": 55,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "orgchart",
+      "name": "Organization chart",
+      "domain": "People & organization",
+      "tables": [
+        "employees",
+        "organization_reporting_lines"
+      ],
+      "columns": 24,
+      "foundation_tables": [
+        "organization_reporting_lines"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "privateprofile",
+      "name": "Private contact profile",
+      "domain": "People & organization",
+      "tables": [
+        "private_profiles"
+      ],
+      "columns": 6,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "skills",
+      "name": "Skills & competencies",
+      "domain": "People & organization",
+      "tables": [
+        "employee_skills",
+        "skill_assessment_sessions",
+        "skill_catalog"
+      ],
+      "columns": 15,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "profilemgmt",
+      "name": "Profile management",
+      "domain": "People & organization",
+      "tables": [
+        "profile_change_requests"
+      ],
+      "columns": 10,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "accounts",
+      "name": "Account provisioning",
+      "domain": "People & organization",
+      "tables": [
+        "employee_mfa_enrollments",
+        "employees"
+      ],
+      "columns": 24,
+      "foundation_tables": [
+        "employee_mfa_enrollments"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "companysetup",
+      "name": "Company setup & import",
+      "domain": "People & organization",
+      "tables": [
+        "departments",
+        "organization_cost_centers",
+        "organization_profile",
+        "organization_work_locations"
+      ],
+      "columns": 26,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "orgsettings",
+      "name": "Organization settings",
+      "domain": "People & organization",
+      "tables": [
+        "organization_business_calendar_rules",
+        "organization_offices",
+        "organization_preferences"
+      ],
+      "columns": 24,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "settingscenter",
+      "name": "Administration settings center",
+      "domain": "Workspace & personal tools",
+      "tables": [
+        "talent_service_settings"
+      ],
+      "columns": 4,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "talentsettings",
+      "name": "Talent & service settings",
+      "domain": "Workspace & personal tools",
+      "tables": [
+        "talent_service_settings"
+      ],
+      "columns": 4,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "workflowsettings",
+      "name": "Workflow settings",
+      "domain": "Workspace & personal tools",
+      "tables": [
+        "hr_approval_route_definitions",
+        "hr_approval_route_steps",
+        "workspace_workflow_settings"
+      ],
+      "columns": 22,
+      "foundation_tables": [
+        "hr_approval_route_definitions",
+        "hr_approval_route_steps"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "organization",
+      "name": "Organization",
+      "domain": "People & organization",
+      "tables": [
+        "departments"
+      ],
+      "columns": 4,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "policies",
+      "name": "Policies & handbook",
+      "domain": "Compliance, security & reporting",
+      "tables": [
+        "policies",
+        "policy_revision_versions"
+      ],
+      "columns": 13,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "compliance",
+      "name": "Policy acknowledgements",
+      "domain": "Compliance, security & reporting",
+      "tables": [
+        "policy_acknowledgement_campaigns",
+        "policy_acknowledgements"
+      ],
+      "columns": 13,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "reports",
+      "name": "Reports & analytics",
+      "domain": "Compliance, security & reporting",
+      "tables": [
+        "employees",
+        "hr_report_delivery_schedules",
+        "hr_report_execution_runs",
+        "hr_saved_report_definitions"
+      ],
+      "columns": 39,
+      "foundation_tables": [
+        "hr_report_delivery_schedules",
+        "hr_report_execution_runs",
+        "hr_saved_report_definitions"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "audit",
+      "name": "Audit trail",
+      "domain": "Compliance, security & reporting",
+      "tables": [
+        "audit_events"
+      ],
+      "columns": 6,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "readiness",
+      "name": "HR operations center",
+      "domain": "Compliance, security & reporting",
+      "tables": [
+        "database_finding_remediation_actions",
+        "employees"
+      ],
+      "columns": 25,
+      "foundation_tables": [
+        "database_finding_remediation_actions"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "developer",
+      "name": "Developer console",
+      "domain": "Compliance, security & reporting",
+      "tables": [
+        "developer_grants",
+        "organization_offices",
+        "organization_profile",
+        "personal_calendar_events"
+      ],
+      "columns": 30,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "recruitment",
+      "name": "Recruitment ATS",
+      "domain": "Hiring & talent operations",
+      "tables": [
+        "candidate_activity",
+        "candidate_shortlist_decisions",
+        "candidates",
+        "hiring_stage_settings",
+        "jd_import_batches",
+        "jobs",
+        "recruitment_jd_match_weight_profiles",
+        "recruitment_job_descriptions",
+        "recruitment_job_publication_channels",
+        "recruitment_job_skill_requirements",
+        "recruitment_match_results",
+        "recruitment_match_review_notes",
+        "recruitment_match_runs",
+        "recruitment_match_score_components"
+      ],
+      "columns": 113,
+      "foundation_tables": [
+        "recruitment_jd_match_weight_profiles"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "candidatesearch",
+      "name": "Candidate Search & Database",
+      "domain": "Hiring & talent operations",
+      "tables": [
+        "candidate_import_batches",
+        "candidate_import_chunks",
+        "candidate_import_field_mappings",
+        "candidate_profiles",
+        "candidate_resume_file_metadata",
+        "recruitment_job_descriptions",
+        "recruitment_job_skill_requirements",
+        "recruitment_match_results",
+        "recruitment_match_runs",
+        "recruitment_match_score_components"
+      ],
+      "columns": 106,
+      "foundation_tables": [
+        "candidate_import_field_mappings",
+        "candidate_resume_file_metadata"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "interviews",
+      "name": "Interview scheduling",
+      "domain": "Hiring & talent operations",
+      "tables": [
+        "interview_availability_slots",
+        "interview_reschedule_proposals",
+        "interviews"
+      ],
+      "columns": 25,
+      "foundation_tables": [
+        "interview_availability_slots"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "onboarding",
+      "name": "Onboarding",
+      "domain": "Hiring & talent operations",
+      "tables": [
+        "onboarding",
+        "onboarding_equipment_requests",
+        "onboarding_orientation_sessions",
+        "onboarding_templates"
+      ],
+      "columns": 23,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "requestdesk",
+      "name": "HR Service Center",
+      "domain": "Hiring & talent operations",
+      "tables": [
+        "service_request_satisfaction_ratings",
+        "service_request_sla_pauses",
+        "service_requests",
+        "tickets"
+      ],
+      "columns": 29,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "tasks",
+      "name": "HR tasks",
+      "domain": "Hiring & talent operations",
+      "tables": [
+        "hr_task_dependency_links",
+        "hr_tasks"
+      ],
+      "columns": 13,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "tasktemplates",
+      "name": "HR task templates",
+      "domain": "Hiring & talent operations",
+      "tables": [
+        "hr_task_template_assignments",
+        "hr_task_template_revisions",
+        "hr_task_templates"
+      ],
+      "columns": 22,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "offboarding",
+      "name": "Offboarding",
+      "domain": "Hiring & talent operations",
+      "tables": [
+        "offboarding",
+        "offboarding_access_revocation_tasks",
+        "offboarding_knowledge_transfer_items"
+      ],
+      "columns": 22,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "leave",
+      "name": "Leave management",
+      "domain": "Attendance & workforce scheduling",
+      "tables": [
+        "leave_entitlement_adjustment_requests",
+        "leave_request_handover_items",
+        "leave_requests"
+      ],
+      "columns": 25,
+      "foundation_tables": [
+        "leave_entitlement_adjustment_requests"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "attendance",
+      "name": "Time & attendance",
+      "domain": "Attendance & workforce scheduling",
+      "tables": [
+        "attendance",
+        "attendance_capture_events",
+        "attendance_device_ingestion_batches",
+        "attendance_device_nonces",
+        "attendance_device_sync_checkpoints",
+        "attendance_photo_evidence"
+      ],
+      "columns": 37,
+      "foundation_tables": [
+        "attendance_device_ingestion_batches",
+        "attendance_device_sync_checkpoints"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "corrections",
+      "name": "Attendance corrections",
+      "domain": "Attendance & workforce scheduling",
+      "tables": [
+        "attendance_correction_supporting_files",
+        "attendance_corrections"
+      ],
+      "columns": 19,
+      "foundation_tables": [
+        "attendance_correction_supporting_files"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "shifts",
+      "name": "Shifts & schedules",
+      "domain": "Attendance & workforce scheduling",
+      "tables": [
+        "shift_assignments",
+        "shift_coverage_requirements",
+        "shift_employee_availability_windows",
+        "shifts"
+      ],
+      "columns": 23,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "timesheets",
+      "name": "Project timesheets",
+      "domain": "Attendance & workforce scheduling",
+      "tables": [
+        "project_timesheet_billing_codes",
+        "timesheet_entries",
+        "timesheet_entry_revision_history"
+      ],
+      "columns": 24,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "payrollengine",
+      "name": "Payroll workbench",
+      "domain": "Payroll, compensation & benefits",
+      "tables": [
+        "compensation_workflow_settings",
+        "pay_items_v2",
+        "pay_runs_v2",
+        "payroll_bank_reconciliation_entries",
+        "payroll_run_component_totals",
+        "payroll_run_exchange_rate_snapshots",
+        "salary_packages"
+      ],
+      "columns": 58,
+      "foundation_tables": [
+        "payroll_bank_reconciliation_entries",
+        "payroll_run_component_totals",
+        "payroll_run_exchange_rate_snapshots"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "compensationsettings",
+      "name": "Compensation settings",
+      "domain": "Payroll, compensation & benefits",
+      "tables": [
+        "compensation_workflow_settings"
+      ],
+      "columns": 4,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "payroll",
+      "name": "Payslip archive",
+      "domain": "Payroll, compensation & benefits",
+      "tables": [
+        "pay_items_v2",
+        "pay_runs_v2",
+        "payslip_employee_dispute_requests"
+      ],
+      "columns": 22,
+      "foundation_tables": [
+        "payslip_employee_dispute_requests"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "taxcalculator",
+      "name": "Tax calculator · Global",
+      "domain": "Payroll, compensation & benefits",
+      "tables": [
+        "tax_rule_set_revisions"
+      ],
+      "columns": 9,
+      "foundation_tables": [
+        "tax_rule_set_revisions"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "benefits",
+      "name": "Benefits & programs",
+      "domain": "Payroll, compensation & benefits",
+      "tables": [
+        "benefit_enrollment_change_events",
+        "benefit_enrollments",
+        "benefit_plan_eligibility_rules",
+        "benefit_plans"
+      ],
+      "columns": 24,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "expenses",
+      "name": "Expenses & claims",
+      "domain": "Payroll, compensation & benefits",
+      "tables": [
+        "expense_claim_details",
+        "expense_claim_events",
+        "expense_claim_line_items",
+        "expense_line_receipt_links",
+        "expense_policy_settings",
+        "expense_reimbursement_records",
+        "expense_review_events",
+        "expenses"
+      ],
+      "columns": 53,
+      "foundation_tables": [
+        "expense_line_receipt_links"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "performance",
+      "name": "Performance & goals",
+      "domain": "Performance & culture",
+      "tables": [
+        "goal_dependency_links",
+        "goals"
+      ],
+      "columns": 12,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "performancecycles",
+      "name": "Performance review cycles",
+      "domain": "Performance & culture",
+      "tables": [
+        "performance_cycle_rating_scales",
+        "performance_review_cycles"
+      ],
+      "columns": 15,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "appraisals",
+      "name": "Employee appraisals",
+      "domain": "Performance & culture",
+      "tables": [
+        "performance_appraisal_rating_breakdown",
+        "performance_appraisals"
+      ],
+      "columns": 21,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "checkins",
+      "name": "1:1 check-ins",
+      "domain": "Performance & culture",
+      "tables": [
+        "performance_checkin_agenda_items",
+        "performance_checkins"
+      ],
+      "columns": 13,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "growthplans",
+      "name": "Individual development plans",
+      "domain": "Performance & culture",
+      "tables": [
+        "development_milestone_completion_evidence",
+        "performance_development_plans"
+      ],
+      "columns": 17,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "feedbackrequests",
+      "name": "Manager feedback requests",
+      "domain": "Performance & culture",
+      "tables": [
+        "performance_feedback_requests"
+      ],
+      "columns": 10,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "followups",
+      "name": "Performance action tracker",
+      "domain": "Performance & culture",
+      "tables": [
+        "performance_followup_actions"
+      ],
+      "columns": 11,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "reviewprogress",
+      "name": "Review cycle progress",
+      "domain": "Performance & culture",
+      "tables": [
+        "performance_followup_actions"
+      ],
+      "columns": 11,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "evidence",
+      "name": "Performance evidence portfolio",
+      "domain": "Performance & culture",
+      "tables": [
+        "performance_evidence"
+      ],
+      "columns": 10,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "goaljournal",
+      "name": "Goal check-in journal",
+      "domain": "Performance & culture",
+      "tables": [
+        "performance_goal_checkins"
+      ],
+      "columns": 7,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "career",
+      "name": "Career development",
+      "domain": "Performance & culture",
+      "tables": [
+        "career_plans"
+      ],
+      "columns": 11,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "training",
+      "name": "Learning & training",
+      "domain": "Performance & culture",
+      "tables": [
+        "courses",
+        "training_course_learning_units",
+        "training_course_prerequisites",
+        "training_enrollment_unit_progress"
+      ],
+      "columns": 24,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "surveys",
+      "name": "Employee pulse",
+      "domain": "Performance & culture",
+      "tables": [
+        "employee_pulse_question_bank",
+        "employee_pulse_question_options",
+        "surveys"
+      ],
+      "columns": 19,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "voice",
+      "name": "Employee Voice",
+      "domain": "Performance & culture",
+      "tables": [
+        "employee_voice_cases",
+        "employee_voice_resolution_milestones"
+      ],
+      "columns": 16,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "discipline",
+      "name": "Discipline & conduct",
+      "domain": "Performance & culture",
+      "tables": [
+        "discipline_cases"
+      ],
+      "columns": 11,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "recognition",
+      "name": "Recognition wall",
+      "domain": "Performance & culture",
+      "tables": [
+        "recognitions"
+      ],
+      "columns": 6,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "workmode",
+      "name": "Work arrangement requests",
+      "domain": "Performance & culture",
+      "tables": [
+        "work_mode_requests"
+      ],
+      "columns": 10,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "approvals",
+      "name": "Approval inbox",
+      "domain": "Employee services & approvals",
+      "tables": [
+        "attendance_corrections",
+        "employee_service_view_settings",
+        "expenses",
+        "hr_approval_delegation_windows",
+        "leave_requests",
+        "offboarding",
+        "work_mode_requests"
+      ],
+      "columns": 57,
+      "foundation_tables": [
+        "hr_approval_delegation_windows"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "assets",
+      "name": "Asset management",
+      "domain": "Employee services & approvals",
+      "tables": [
+        "asset_inspections",
+        "asset_maintenance_requests",
+        "asset_profiles",
+        "asset_reservation_requests",
+        "asset_warranty_contracts",
+        "assets",
+        "employee_service_view_settings"
+      ],
+      "columns": 60,
+      "foundation_tables": [
+        "asset_maintenance_requests"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "products",
+      "name": "Products",
+      "domain": "Products & projects",
+      "tables": [
+        "employee_service_view_settings",
+        "hrm_work_catalog",
+        "hrm_work_catalog_settings",
+        "product_catalog_versions",
+        "product_version_release_checklists"
+      ],
+      "columns": 33,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "projects",
+      "name": "Projects",
+      "domain": "Products & projects",
+      "tables": [
+        "employee_service_view_settings",
+        "hrm_work_catalog",
+        "hrm_work_catalog_settings",
+        "project_catalog_milestones",
+        "project_catalog_team_allocations",
+        "project_milestone_dependency_links"
+      ],
+      "columns": 40,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "documents",
+      "name": "Employee documents",
+      "domain": "Employee services & approvals",
+      "tables": [
+        "document_attachments",
+        "document_review_events",
+        "documents",
+        "employee_document_retention_schedules",
+        "employee_document_version_metadata",
+        "employee_service_view_settings"
+      ],
+      "columns": 35,
+      "foundation_tables": [
+        "employee_document_retention_schedules",
+        "employee_document_version_metadata"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "vault",
+      "name": "Secure document vault",
+      "domain": "Employee services & approvals",
+      "tables": [
+        "document_vault",
+        "employee_service_view_settings",
+        "secure_document_access_audit_events",
+        "secure_document_access_grants"
+      ],
+      "columns": 27,
+      "foundation_tables": [
+        "secure_document_access_audit_events",
+        "secure_document_access_grants"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "assistant",
+      "name": "SASS AI Assistant",
+      "domain": "Workspace & personal tools",
+      "tables": [
+        "ai_action_confirmation_events",
+        "ai_action_execution_receipts",
+        "ai_action_proposals",
+        "ai_answer_evaluation_runs",
+        "ai_knowledge_article_revisions",
+        "ai_knowledge_articles",
+        "ai_knowledge_ingestion_jobs",
+        "ai_knowledge_scopes",
+        "employees",
+        "policies"
+      ],
+      "columns": 81,
+      "foundation_tables": [
+        "ai_action_confirmation_events",
+        "ai_action_execution_receipts",
+        "ai_answer_evaluation_runs",
+        "ai_knowledge_article_revisions",
+        "ai_knowledge_ingestion_jobs"
+      ],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "settings",
+      "name": "My settings",
+      "domain": "Workspace & personal tools",
+      "tables": [
+        "employee_preferences"
+      ],
+      "columns": 5,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "mysecurity",
+      "name": "My account security",
+      "domain": "Workspace & personal tools",
+      "tables": [
+        "account_login_events",
+        "employee_security_checklist",
+        "employee_security_checklist_settings",
+        "employee_security_preferences",
+        "employee_security_session_revocations",
+        "login_attempts"
+      ],
+      "columns": 26,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    },
+    {
+      "feature": "securityaudit",
+      "name": "Account sign-in review",
+      "domain": "Compliance, security & reporting",
+      "tables": [
+        "account_login_events",
+        "account_login_investigation_notes"
+      ],
+      "columns": 10,
+      "foundation_tables": [],
+      "problems": [],
+      "state": "declared_offline"
+    }
+  ],
+  "note": "Representative dependencies only. No CRUD, authorization or browser certification."
+}

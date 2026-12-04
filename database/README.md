@@ -1,3 +1,27 @@
+# Latest expansion: 380 tables
+
+See [Enterprise MySQL 380 upgrade](../ENTERPRISE_MYSQL_380_UPGRADE.md) for current migration and verification. Earlier release counts below are historical.
+
+# Latest expansion: 330 tables
+
+See [Enterprise MySQL 330 upgrade](../ENTERPRISE_MYSQL_330_UPGRADE.md) for the latest migration, safety notes and verification. Older release counts below are historical.
+
+# Database provisioning: current release
+
+Start with [Database provisioning controls](../DATABASE_PROVISIONING_CONTROLS.md) for the 290-table and 2,331-column install, upgrade and verification paths. The sections below are release history.
+
+---
+
+## Employee document attachments: 290-table schema
+
+`31_DOCUMENT_ATTACHMENTS_ADD_ONLY.sql` adds the encrypted attachment table. Existing register entries and Secure Document Vault files are unchanged. See [Employee document attachments](../EMPLOYEE_DOCUMENT_ATTACHMENTS.md).
+
+## Employee Services views: 289-table schema
+
+`30_SERVICE_VIEW_SETTINGS_ADD_ONLY.sql` adds the owner-scoped settings table. One
+table supports six modules. No existing database rows are rewritten by this SQL.
+Back up and stage before using the guarded schema installer on an existing setup.
+
 ## Workspace views: 288-table schema
 
 See the [workspace controls and upgrade guide](../WORKSPACE_WORKFLOWS_RELEASE_NOTES.md). Migration 29 adds two account-owned view preference tables.

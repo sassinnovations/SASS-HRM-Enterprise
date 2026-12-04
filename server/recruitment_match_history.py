@@ -10,7 +10,7 @@ from typing import Literal
 from fastapi import Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from main import app,db,require_hr,require_manager,audit,DB_ENGINE
-from job_descriptions import _get_jd, match_jd_candidates
+from job_descriptions import _get_jd, match_jd_candidates, opening_skill_requirements
 
 SQLITE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS recruitment_match_runs (
@@ -23,6 +23,11 @@ CREATE TABLE IF NOT EXISTS recruitment_match_results (
  skill_match_score REAL, experience_match_score REAL, evidence_summary TEXT NOT NULL DEFAULT '',
  reviewed_status TEXT NOT NULL DEFAULT 'NotReviewed',created_at TEXT NOT NULL,
  UNIQUE(run_id,candidate_id));
+CREATE TABLE IF NOT EXISTS recruitment_match_score_components (
+ id INTEGER PRIMARY KEY, result_id INTEGER REFERENCES recruitment_match_results(id) ON DELETE SET NULL,
+ component_key TEXT NOT NULL, component_score NUMERIC NOT NULL CHECK(component_score BETWEEN 0 AND 100),
+ component_weight NUMERIC NOT NULL CHECK(component_weight BETWEEN 0 AND 1), evidence_summary TEXT,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(result_id,component_key));
 CREATE TABLE IF NOT EXISTS recruitment_match_review_notes (
  id INTEGER PRIMARY KEY,match_result_id INTEGER NOT NULL REFERENCES recruitment_match_results(id),
  reviewer_id INTEGER NOT NULL REFERENCES employees(id),review_action TEXT NOT NULL,
@@ -72,29 +77,46 @@ def create_saved_match_run(jd_id:int,body:SaveRun,user=Depends(require_manager))
     with db() as conn:
         current=_get_jd(conn,jd_id)
         original_key=current['dedup_key']
+        original_rules=opening_skill_requirements(conn,current)
     ranked=match_jd_candidates(jd_id,limit=body.limit,min_score=body.min_score,user=user)
     now=timestamp()
     with db() as conn:
         latest=_get_jd(conn,jd_id)
-        if latest['dedup_key']!=original_key:
-            raise HTTPException(409,'JD changed while matching. Recalculate and try again.')
+        if (latest['dedup_key']!=original_key or original_rules!=ranked['opening_skill_requirements']
+                or opening_skill_requirements(conn,latest)!=original_rules):
+            raise HTTPException(409,'JD or opening skill requirements changed while matching. Recalculate and try again.')
         cursor=conn.execute('''INSERT INTO recruitment_match_runs
             (job_description_id,scoring_version,candidate_count,run_status,requested_by,started_at,completed_at,created_at)
             VALUES (?,?,?,?,?,?,?,?)''',
-            (jd_id,'jd-advisory-rules-v1',ranked['total_candidates'],'Completed',user['id'],now,now,now))
+            (jd_id,ranked['scoring_version'],ranked['total_candidates'],'Completed',user['id'],now,now,now))
         run_id=cursor.lastrowid
         for entry in ranked['items']:
             # No names, resume text, emails, or private applicant profile are copied.
-            summary=json.dumps({'matched_skills':entry.get('matched_skills',[])[:15],
-                'missing_skills':entry.get('missing_skills',[])[:15]},ensure_ascii=False)[:1000]
-            conn.execute('''INSERT INTO recruitment_match_results
+            evidence={'matched_skills':entry.get('matched_skills',[])[:15],
+                      'missing_skills':entry.get('missing_skills',[])[:15]}
+            summary=json.dumps(evidence,ensure_ascii=False)
+            while len(summary)>1000:
+                longest=max(evidence,key=lambda k:sum(len(v) for v in evidence[k]))
+                evidence[longest].pop()
+                summary=json.dumps(evidence,ensure_ascii=False)
+            result=conn.execute('''INSERT INTO recruitment_match_results
                 (run_id,candidate_id,match_score,skill_match_score,experience_match_score,
                 evidence_summary,reviewed_status,created_at) VALUES (?,?,?,?,?,?,?,?)''',
                 (run_id,entry['candidate_id'],entry['score_percent'],score_component(entry,'skill'),
                  score_component(entry,'experience'),summary,'NotReviewed',now))
+            # Normalize to exact millionths (the MySQL DECIMAL(7,6) precision).
+            components=entry['components']; total=sum(c['weight'] for c in components)
+            units=[c['weight']*1_000_000//total for c in components]
+            order=sorted(range(len(components)),key=lambda i:-(components[i]['weight']*1_000_000%total))
+            for i in order[:1_000_000-sum(units)]: units[i]+=1
+            for component,weight in zip(components,units):
+                conn.execute("""INSERT INTO recruitment_match_score_components
+                    (result_id,component_key,component_score,component_weight,evidence_summary,created_at)
+                    VALUES (?,?,?,?,?,?)""",(result.lastrowid,component['name'],component['evidence_percent'],
+                    f'{weight/1_000_000:.6f}','Rounded advisory evidence percentage; not independently verified.',now))
         audit(conn,user['id'],'recruitment.match.saved',f'match-run:{run_id}',
               f'job-description:{jd_id}; scanned={ranked["total_candidates"]}; saved={len(ranked["items"])}')
-    return {'run_id':run_id,'jd_id':jd_id,'scoring_version':'jd-advisory-rules-v1',
+    return {'run_id':run_id,'jd_id':jd_id,'scoring_version':ranked['scoring_version'],
             'candidate_count':ranked['total_candidates'],'saved_matches':len(ranked['items']),
             'disclaimer':ranked['disclaimer']}
 
@@ -120,6 +142,14 @@ def saved_match_run_details(run_id:int,user=Depends(require_manager)):
               c.name,c.job_title FROM recruitment_match_results m
               LEFT JOIN candidates c ON c.id=m.candidate_id
               WHERE m.run_id=? ORDER BY m.match_score DESC,m.id LIMIT 100''',(run_id,)).fetchall()]
+        factors=conn.execute("""SELECT c.result_id,c.component_key,c.component_score,c.component_weight
+            FROM recruitment_match_score_components c JOIN recruitment_match_results m ON m.id=c.result_id
+            WHERE m.run_id=? ORDER BY c.id""",(run_id,)).fetchall()
+        by_result={}
+        for f in factors:
+            by_result.setdefault(f['result_id'],[]).append({'name':f['component_key'],
+                'evidence_percent':float(f['component_score']),'weight_fraction':float(f['component_weight'])})
+        for item in items: item['components']=by_result.get(item['id'],[])
         return {'run':dict(row),'items':items,
                 'notice':'Historical advisory matches; candidate details or skills may have changed since this run.'}
 

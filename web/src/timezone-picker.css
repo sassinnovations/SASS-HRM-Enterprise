@@ -1,0 +1,8 @@
+.timezone-picker { display:grid; align-content:start; gap:6px; min-width:0; }
+.timezone-picker > .timezone-picker-label { display:block; }
+.timezone-picker > input, .timezone-picker > select {
+ display:block; width:100%; min-width:0; box-sizing:border-box;
+ font:inherit; color:var(--text,#162641); border:1px solid var(--line,#d7e0ec);
+ background:var(--surface,#fff); border-radius:8px; padding:8px 10px;
+}
+.timezone-picker > small { font-size:.75rem; color:var(--muted,#536381); }

@@ -1,0 +1,25 @@
+import {useEffect,useRef,useState} from 'react';
+import {useRefreshData} from './useRefreshData';
+import './catalog-workspace.css';
+type Row=Record<string,any>;
+type Api=<T>(path:string,method?:string,body?:unknown)=>Promise<T>;
+function localDate(value:string){const d=new Date(value.replace(' ','T').replace(/(?<!Z)$/,'Z'));return Number.isNaN(d.valueOf())?'':new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,19);}
+export function PolicyCampaigns({records,api}:{records:Row[];api:Api}){
+ const [items,setItems]=useState<Row[]>([]),[policy,setPolicy]=useState(''),[name,setName]=useState(''),[start,setStart]=useState(''),[end,setEnd]=useState(''),[error,setError]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0),[editing,setEditing]=useState<Row|null>(null);
+ const pending=useRef(false);
+ const reset=()=>{setEditing(null);setName('');setPolicy('');setStart('');setEnd('')};
+ const reload=()=>{if(!pending.current){setLoading(true);setRefresh(n=>n+1)}};
+ useRefreshData(reload);
+ useEffect(()=>{let active=true;setLoading(true);setError('');api<Row[]>('/policy-campaigns').then(x=>{if(active)setItems(x)}).catch(e=>{if(active){setItems([]);setError(String(e))}}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[api,refresh]);
+ async function mutate(path:string,method:string,body?:unknown,clear=false){if(pending.current||loading||error)return;pending.current=true;setBusy(true);try{await api(path,method,body);if(clear)reset();setLoading(true);setRefresh(n=>n+1)}catch(e){setError(String(e))}finally{pending.current=false;setBusy(false)}}
+ const stale=!!editing&&!items.some(r=>r.id===editing.id&&r.edit_token===editing.edit_token);
+ const disabled=busy||loading||!!error;
+ return <section className="cw cw-card"><h2>Policy acknowledgement campaigns</h2><p>Manual campaign register. Progress counts active employees who have acknowledged the current policy revision, including earlier receipts. It is not a frozen roster or automatic reminder service. Opening and closing are manual; dates use your browser time zone.</p>
+ <button className="cw-button" disabled={busy||loading} onClick={reload}>Refresh</button>{error&&<p role="alert" className="cw-error">{error} — refresh before retrying.</p>}{stale&&<p role="alert" className="cw-error">The draft changed on the server. Cancel and select the latest draft before saving.</p>}
+ <form className="cw-actions" onSubmit={e=>{e.preventDefault();if(!start||!end||stale)return;const body={policy_id:Number(policy),campaign_name:name,opens_at:new Date(start).toISOString(),due_at:new Date(end).toISOString()};void mutate(editing?`/policy-campaigns/${editing.id}`:'/policy-campaigns',editing?'PATCH':'POST',editing?{...body,expected_token:editing.edit_token}:body,true)}}>
+ <label>Policy <select required disabled={disabled} value={policy} onChange={e=>setPolicy(e.target.value)}><option value="">Select</option>{records.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select></label>
+ <label>Campaign name <input disabled={disabled} required minLength={3} maxLength={191} value={name} onChange={e=>setName(e.target.value)}/></label>
+ <label>Opens <input disabled={disabled} type="datetime-local" step="1" required value={start} onChange={e=>setStart(e.target.value)}/></label><label>Due <input disabled={disabled} type="datetime-local" step="1" required value={end} onChange={e=>setEnd(e.target.value)}/></label>
+ <button className="cw-button" disabled={disabled||stale}>{editing?'Save draft changes':'Create draft'}</button>{editing&&<button type="button" className="cw-button" disabled={busy} onClick={reset}>Cancel edit</button>}</form>
+ {loading?<p role="status">Loading…</p>:<div className="cw-table-scroll"><table><thead><tr><th>Campaign</th><th>Policy / revision</th><th>Dates (UTC)</th><th>Status</th><th>Current coverage</th><th>Action</th></tr></thead><tbody>{items.map(r=><tr key={r.id}><td>{r.campaign_name}</td><td>{r.policy_title??'Unavailable'} / {r.current_revision??'—'}</td><td>{r.opens_at} – {r.due_at}</td><td>{r.campaign_status}</td><td>{r.acknowledged}/{r.active_employees}</td><td>{r.campaign_status==='draft'&&<button className="cw-button" disabled={disabled||!!editing} onClick={()=>{setEditing(r);setName(r.campaign_name);setPolicy(String(r.policy_id??''));setStart(localDate(r.opens_at));setEnd(localDate(r.due_at))}}>Edit draft</button>}{r.campaign_status!=='closed'&&<button className="cw-button" disabled={disabled||!!editing} onClick={()=>void mutate(`/policy-campaigns/${r.id}/status`,'PATCH',{expected_token:r.edit_token,expected_status:r.campaign_status,campaign_status:r.campaign_status==='draft'?'open':'closed'})}>{r.campaign_status==='draft'?'Open':'Close'}</button>}{r.campaign_status==='draft'&&<button className="cw-button" disabled={disabled||!!editing} onClick={()=>{if(window.confirm('Delete this draft campaign?'))void mutate(`/policy-campaigns/${r.id}?expected_token=${r.edit_token}`,'DELETE')}}>Delete draft</button>}</td></tr>)}</tbody></table>{!items.length&&<p>No campaigns recorded.</p>}</div>}</section>
+}

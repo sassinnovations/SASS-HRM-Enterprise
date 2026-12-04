@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory() as root:
     from feature_screen_integrations import screen_contracts, inspect_feature_screens
     from schema_audit import get_required_schema
     registry=screen_contracts()
-    assert len(registry)==73 and len({r['feature_key'] for r in registry})==73
+    assert len(registry)==75 and len({r['feature_key'] for r in registry})==75
     expected=get_required_schema()
     routes={(m,route.path) for route in main.app.routes for m in getattr(route,'methods',())}
     assert all(('GET',r['representative_get_route']) in routes for r in registry)
@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory() as root:
         response=client.get('/api/admin/database/screen-integrations',headers=admin)
         assert response.status_code==200,response.text
         payload=response.json()
-        assert payload['screen_count']==73 and payload['api_routes_registered']==73
+        assert payload['screen_count']==75 and payload['api_routes_registered']==75
         assert not payload['live_mysql_inspected'] and payload['structural_matches']==0
         assert payload['end_to_end_verified_count']==0
         assert all(x['state']=='not_live_verified' for x in payload['screens'])
@@ -52,4 +52,4 @@ with tempfile.TemporaryDirectory() as root:
     template=next(x for x in sample['screens'] if x['feature_key']=='tasktemplates')
     assert template['state']=='table_access_failed'
     assert sample['structural_matches']>0 and sample['end_to_end_verified_count']==0
-    print('PASS: 73 source contracts, 73 API routes, schema names, auth, SQLite disclaimer, MySQL simulations')
+    print('PASS: 75 source contracts, 75 API routes, schema names, auth, SQLite disclaimer, MySQL simulations')

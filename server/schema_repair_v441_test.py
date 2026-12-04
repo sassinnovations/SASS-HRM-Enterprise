@@ -4,7 +4,7 @@ from __future__ import annotations
 import io
 from contextlib import redirect_stdout
 from schema_audit import (field, database_inventory, compare, get_required_schema,
-                          duplicate_work_email_count, verify_preflight, main)
+                          duplicate_work_email_count, verify_preflight, reviewed_missing_columns, main)
 
 class FakeCursor:
     def __init__(self, connection):
@@ -43,7 +43,7 @@ class FakeConnection:
         return FakeCursor(self)
 
 required = get_required_schema()
-assert len(required) == 288
+assert len(required) == 380
 existing = set(required) - {'profile_photos', 'performance_evidence'}
 columns = {(t, c) for t in existing for c in required[t]} - {('employees','work_email')}
 conn = FakeConnection(existing, columns)
@@ -64,8 +64,13 @@ def fails(c, match):
     else:
         raise AssertionError(f'Expected preflight to reject {match}')
 
+approved=reviewed_missing_columns()
+assert ('documents','deleted_at') in approved and ('leave_entitlements','notice_days') in approved
+old_upgrade=FakeConnection(existing, columns-approved)
+assert set(verify_preflight(old_upgrade, required, 'sass_hrm')[1])==approved
 fails(FakeConnection(existing, columns, duplicate_groups=1), 'duplicate')
 fails(FakeConnection(existing, columns, database='wrong_db'), 'not')
+fails(FakeConnection(existing, columns, database='SASS_HRM'), 'not')
 fails(FakeConnection(existing, columns - {('employees','password_hash')}), 'unreviewed')
 fails(FakeConnection(existing - {'employees'}, columns), 'employees')
 assert field({'TABLE_NAME': 'employees'}, 'table_name') == 'employees'

@@ -11,7 +11,7 @@ import re
 from mysql_backend import split_ddl
 from mysql_feature_schema_integrity import (
     check_file_package, sql_objects, SCHEMA, FRESH, MANUAL,
-    OPERATIONS_21_ADD_ONLY, OPERATIONS_21_TABLES, VERIFICATION_22_ADD_ONLY, WORKSPACE_MIGRATION_TABLES, WORKSPACE_SETTINGS_TABLES, WORKSPACE_VIEW_TABLES,
+    OPERATIONS_21_ADD_ONLY, OPERATIONS_21_TABLES, VERIFICATION_22_ADD_ONLY, WORKSPACE_MIGRATION_TABLES, WORKSPACE_SETTINGS_TABLES, WORKSPACE_VIEW_TABLES, SERVICE_VIEW_TABLES,
 )
 from schema_audit import split_top_level
 
@@ -20,15 +20,30 @@ new = OPERATIONS_21_ADD_ONLY.read_text(encoding='utf-8')
 canonical = SCHEMA.read_text(encoding='utf-8')
 required, indexes, relations = check_file_package()
 old_sql = canonical.split('-- SASS HRM — SASS INNOVATIONS ENTERPRISE | migration 21', 1)[0].rstrip()
+# Remove exact later additive columns before comparing with the historical baseline.
+from leave_rules import CATEGORY_COLUMNS
+leave_columns = (", " + ', '.join(f'{name} {definition}' for name, definition in list(CATEGORY_COLUMNS.items())[:1])
+                 + ",\n          " + ', '.join(f'{name} {definition}' for name, definition in list(CATEGORY_COLUMNS.items())[1:3])
+                 + ",\n          " + ', '.join(f'{name} {definition}' for name, definition in list(CATEGORY_COLUMNS.items())[3:]))
+assert old_sql.count(leave_columns) == 1
+old_sql = old_sql.replace(leave_columns, '', 1)
+account_marker = ',\n  account_deleted_at VARCHAR(64) NULL'
+assert old_sql.count(account_marker) == 1 and 'account_deleted_at' in required['employees']
+old_sql = old_sql.replace(account_marker, '', 1)
+doc_marker = ',deleted_at VARCHAR(64) NULL'
+doc_statement = next(line for line in old_sql.splitlines() if line.startswith('CREATE TABLE IF NOT EXISTS documents ('))
+assert doc_statement.count(doc_marker) == 1 and 'deleted_at' in required['documents']
+old_sql = old_sql.replace(doc_statement, doc_statement.replace(doc_marker, '', 1), 1)
 assert hashlib.sha256((old_sql+'\n').encode()).hexdigest() == previous_schema_sha256, 'Original 243-table DDL changed unexpectedly'
-assert len(required) == 288 and sum(map(len, required.values())) == 2318
-assert len(indexes) == 337 and len(relations) == 522
+assert len(required) == 380 and sum(map(len, required.values())) == 2968
+assert len(indexes) == 492 and len(relations) == 650
 assert SCHEMA.read_bytes() == MANUAL.read_bytes()
 assert len(split_ddl(new)) == 20
 new_tables, new_indexes, new_fk, order = sql_objects(new)
 all_tables, _, _, all_order = sql_objects(canonical)
 assert order == list(OPERATIONS_21_TABLES) == all_order[all_order.index('recruitment_match_runs'):all_order.index('database_verification_runs')]
-assert set(all_tables) - set(WORKSPACE_MIGRATION_TABLES) - set(WORKSPACE_SETTINGS_TABLES) - set(WORKSPACE_VIEW_TABLES) - set(new_tables) - {'ai_knowledge_articles','ai_knowledge_scopes','ai_action_proposals','official_work_detail_requests','hrm_work_catalog','hrm_work_catalog_settings'} - set(sql_objects(VERIFICATION_22_ADD_ONLY.read_text(encoding="utf-8"))[0]) == set(sql_objects(old_sql)[0])
+from enterprise_feature_data import FEATURE_DATA_TABLES
+assert set(all_tables) - set(FEATURE_DATA_TABLES) - set(WORKSPACE_MIGRATION_TABLES) - set(WORKSPACE_SETTINGS_TABLES) - set(WORKSPACE_VIEW_TABLES) - set(SERVICE_VIEW_TABLES) - {'document_attachments'} - set(new_tables) - {'ai_knowledge_articles','ai_knowledge_scopes','ai_action_proposals','official_work_detail_requests','hrm_work_catalog','hrm_work_catalog_settings'} - set(sql_objects(VERIFICATION_22_ADD_ONLY.read_text(encoding="utf-8"))[0]) == set(sql_objects(old_sql)[0])
 assert len(new_indexes) == 41 and len(new_fk) == 50
 assert new_indexes <= indexes and new_fk <= relations
 assert all(new_tables[t] == all_tables[t] for t in order)
@@ -66,6 +81,6 @@ for name, expected_columns in {
     'integration_import_row_errors': {'batch_id','source_row_number','error_code'},
 }.items():
     assert expected_columns <= required[name],name
-print('PASS: original 243 table definitions preserved (SHA-256), +20 add-only DDLs')
-print('PASS: 288 tables, 2318 columns, 337 indexes, 522 total FKs; 50 new FK types verified')
+print('PASS: original 243 table definitions preserved apart from additive leave and sign-in settings (SHA-256), +20 add-only DDLs')
+print('PASS: 380 tables, 2968 columns, 492 indexes, 650 total FKs; 50 new FK types verified')
 print('PASS: JD deletion preserved, no seed/data writes, no secret/biometric/resume columns')

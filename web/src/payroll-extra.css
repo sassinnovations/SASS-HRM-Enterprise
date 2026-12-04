@@ -69,3 +69,69 @@
 .pay-download-own{margin-top:15px}
 .pay-details summary{display:flex;align-items:center;gap:7px}
 @media(max-width:700px){.pay-section-header>.pay-secondary{width:100%}.pay-filter{max-width:100%}}
+
+.pay-review-panel select,.pay-card .pay-inline select,.pay-card>label select,.pay-review-panel>label select,.pay-review-panel form>label input{display:block;width:100%;max-width:460px;min-height:42px;border:1px solid #cddbec;border-radius:8px;background:#fff;padding:9px 11px;color:#192d45;font:inherit;margin-top:6px}.pay-review-panel .pay-inline label{flex:1;min-width:130px}.pay-review-panel form>label{display:block;margin-top:12px}.pay-table td .pay-secondary{margin-right:6px}.pay-card>label,.pay-review-panel>label{font-size:13px;font-weight:650;color:#334761}
+
+/* Workbench layout: scoped to payroll, including the standalone archive. */
+:is(.pay-workbench,.pay-archive){min-width:0;max-width:100%;overflow-wrap:anywhere;container-type:inline-size}
+.pay-workbench{width:100%;padding:4px 0 84px}
+.pay-workbench .pay-heading{margin:0 0 16px}
+.pay-workbench .pay-heading h1{line-height:1.25;align-items:flex-start;letter-spacing:-.035em}
+.pay-workbench .pay-heading h1 svg{flex:none;margin-top:4px}
+.pay-workbench .pay-card,.pay-archive{min-width:0;padding:clamp(14px,2vw,24px);margin:16px 0;border-radius:12px;box-shadow:none}
+.pay-workbench .pay-card h2,.pay-archive h2{font-size:clamp(17px,1.7vw,21px);line-height:1.4;flex-wrap:wrap}
+.pay-workbench [id^="payroll-"],.pay-archive{scroll-margin-block-start:16px}
+.pay-jump-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;padding:12px;border:1px solid #dce5f1;border-radius:12px;background:#fff;margin:16px 0 20px}
+.pay-jump-nav a{min-width:0;display:flex;align-items:center;padding:9px 11px;border-radius:8px;background:#f4f7fc;color:#284e87;text-decoration:none;font-size:13px;font-weight:650;min-height:40px;line-height:1.4}
+.pay-jump-nav a:hover,.pay-jump-nav a:focus-visible{background:#e7efff;color:#18498d}
+:is(.pay-workbench,.pay-archive) :is(.pay-fields,.pay-metrics){grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px 16px;margin:16px 0;min-width:0}
+:is(.pay-workbench,.pay-archive) .pay-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}
+:is(.pay-workbench,.pay-archive) .pay-metrics>div{min-width:0;padding:14px;box-shadow:none}
+:is(.pay-workbench,.pay-archive) .pay-metrics strong{font-size:clamp(16px,1.6vw,20px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+:is(.pay-workbench,.pay-archive) :is(.pay-fields,.pay-inline,.pay-review-panel) label{min-width:0;max-width:100%;line-height:1.45}
+:is(.pay-workbench,.pay-archive) :is(input:not([type=checkbox]),select,textarea){min-width:0;max-width:100%;box-sizing:border-box}
+:is(.pay-workbench,.pay-archive) .pay-fields .pay-check{align-self:end;min-height:42px;align-items:flex-start;padding:8px 0}
+.pay-workbench .pay-check input{flex:none;margin:2px 0 0;min-width:17px}
+:is(.pay-workbench,.pay-archive) :is(.pay-inline,.pay-actions,.pay-toolbar){gap:8px 12px;align-items:center;min-width:0}
+.pay-workbench .pay-inline>label:not(.pay-check){flex:1 1 220px;max-width:100%}
+.pay-workbench .pay-inline>.pay-check{display:flex;flex:1 1 200px;flex-direction:row;gap:8px;align-items:flex-start}
+.pay-workbench .pay-inline .pay-check input{width:17px;height:17px;padding:0}
+.pay-workbench .pay-fields>button{align-self:end}
+:is(.pay-workbench,.pay-archive) :is(.pay-primary,.pay-secondary,.pay-danger){min-width:0;max-width:100%;white-space:normal;line-height:1.35;text-align:center;min-height:42px;padding:9px 12px;text-decoration:none}
+:is(.pay-workbench,.pay-archive) :is(button,a) svg{flex:none}
+:is(.pay-workbench,.pay-archive) .pay-filter{min-width:0;max-width:min(100%,460px);flex:1 1 240px}
+:is(.pay-workbench,.pay-archive) .pay-filter input{width:100%;padding:4px 0;border:0;background:transparent}
+:is(.pay-workbench,.pay-archive) .pay-table{min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;border:1px solid #dce5f1;border-radius:9px;scrollbar-width:auto;scrollbar-color:#a5b8d0 #edf2f8}
+:is(.pay-workbench,.pay-archive) .pay-table table{width:100%;min-width:max-content;border-collapse:collapse;font-variant-numeric:tabular-nums}
+:is(.pay-workbench,.pay-archive) .pay-table th{font-size:12px;line-height:1.4;padding:11px 12px}
+:is(.pay-workbench,.pay-archive) .pay-table td{line-height:1.5;vertical-align:middle;padding:10px 12px}
+:is(.pay-workbench,.pay-archive) .pay-table tbody tr:nth-child(even){background:#fafcff}
+:is(.pay-workbench,.pay-archive) .pay-table td .pay-secondary{margin:0}
+:is(.pay-workbench,.pay-archive) .pay-table td :is(.pay-secondary,.pay-danger){min-height:36px;font-size:12px;padding:7px 10px}
+.pay-archive .pay-archive-table table{min-width:850px}
+.pay-archive .pay-archive-table :is(th,td):nth-child(n+4):nth-child(-n+6){text-align:right}
+.pay-archive .pay-archive-status,.pay-archive .pay-download-cell{display:flex;flex-wrap:wrap;align-items:center;gap:6px;white-space:normal;max-width:220px}
+.pay-archive .pay-download-cell .pay-hint{flex-basis:100%;font-size:11px;line-height:1.35}
+.pay-archive .pay-status-label{display:inline-block;border-radius:5px;padding:4px 7px;background:#eef2f7;color:#475569;font-size:12px;font-weight:650}
+.pay-archive .pay-status-label[data-status="Published"]{background:#eaf7ef;color:#166534}
+.pay-archive .pay-status-label:is([data-status="Draft"],[data-status="Reviewed"]){background:#fff4df;color:#854d0e}
+.pay-workbench .pay-review-panel{min-width:0;max-width:100%;padding:clamp(12px,1.6vw,18px);box-shadow:none}
+.pay-workbench .pay-review-panel form>label input,.pay-workbench .pay-review-note input{width:100%;max-width:100%;box-sizing:border-box}
+.pay-workbench .pay-logo-previews{align-items:start}
+.pay-workbench .pay-logo-previews>div{flex:0 1 260px;min-width:0;max-width:100%;overflow-wrap:anywhere}
+.pay-workbench .pay-branding>label{display:grid;gap:8px;max-width:100%}
+.pay-workbench .pay-branding input[type=file]{width:100%;max-width:100%;padding:10px;border:1px dashed #aebed4;border-radius:8px}
+.pay-workbench .pay-msg,.pay-workbench .pay-warning,.pay-archive .pay-error{overflow-wrap:anywhere;line-height:1.55}
+.pay-workbench .pay-warning>div{min-width:0}
+@container (max-width:520px){
+ .pay-workbench .pay-fields,.pay-archive .pay-fields{grid-template-columns:minmax(0,1fr)}
+ .pay-workbench .pay-metrics,.pay-archive .pay-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .pay-workbench .pay-actions,.pay-archive .pay-actions{align-items:stretch}
+ .pay-workbench .pay-actions>button,.pay-archive .pay-actions>button{flex:1 1 100%}
+ .pay-workbench .pay-inline>.pay-check,.pay-workbench .pay-inline>label:not(.pay-check){flex-basis:100%}
+ .pay-workbench .pay-inline>.pay-primary,.pay-workbench .pay-inline>.pay-secondary{flex:1 1 100%}
+}
+@container (max-width:300px){.pay-workbench .pay-metrics,.pay-archive .pay-metrics{grid-template-columns:minmax(0,1fr)}}
+.pay-workbench .pay-inline .pay-check input{min-height:17px;max-height:17px}
+/* Allow keyboard users to reach the horizontal scroll areas. */
+.pay-workbench .pay-table:focus-visible,.pay-archive .pay-table:focus-visible{outline:2px solid #648bd0;outline-offset:2px}

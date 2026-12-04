@@ -1,0 +1,621 @@
+{
+  "initial_regression_run": [
+    {
+      "test": "account_identity_v43_test.py",
+      "exit_code": 0,
+      "seconds": 11.3
+    },
+    {
+      "test": "account_password_v33_test.py",
+      "exit_code": 0,
+      "seconds": 8.6
+    },
+    {
+      "test": "account_permanent_deletion_test.py",
+      "exit_code": 0,
+      "seconds": 7.82
+    },
+    {
+      "test": "accounts_v25_test.py",
+      "exit_code": 0,
+      "seconds": 7.77
+    },
+    {
+      "test": "admin_developer_test.py",
+      "exit_code": 0,
+      "seconds": 7.54
+    },
+    {
+      "test": "admin_settings_v34_test.py",
+      "exit_code": 0,
+      "seconds": 9.47
+    },
+    {
+      "test": "ai_assistant_v4_test.py",
+      "exit_code": 0,
+      "seconds": 8.1
+    },
+    {
+      "test": "ai_conversation_test.py",
+      "exit_code": 0,
+      "seconds": 9.56
+    },
+    {
+      "test": "ai_copilot_test.py",
+      "exit_code": 0,
+      "seconds": 16.7
+    },
+    {
+      "test": "ai_copilot_v5_test.py",
+      "exit_code": 0,
+      "seconds": 8.24
+    },
+    {
+      "test": "ai_copilot_v6_test.py",
+      "exit_code": 0,
+      "seconds": 5.75
+    },
+    {
+      "test": "ai_copilot_v7_test.py",
+      "exit_code": 0,
+      "seconds": 8.7
+    },
+    {
+      "test": "ai_copilot_v8_test.py",
+      "exit_code": 0,
+      "seconds": 7.17
+    },
+    {
+      "test": "ai_copilot_v9_test.py",
+      "exit_code": 0,
+      "seconds": 10.8
+    },
+    {
+      "test": "approval_inbox_controls_test.py",
+      "exit_code": 0,
+      "seconds": 7.33
+    },
+    {
+      "test": "asset_management_test.py",
+      "exit_code": 0,
+      "seconds": 7.72
+    },
+    {
+      "test": "audit_feature_links.py",
+      "exit_code": 1,
+      "seconds": 2.62
+    },
+    {
+      "test": "audit_feature_registry.py",
+      "exit_code": 0,
+      "seconds": 2.16
+    },
+    {
+      "test": "biometric_attendance_test.py",
+      "exit_code": 0,
+      "seconds": 7.26
+    },
+    {
+      "test": "calendar_official_range_test.py",
+      "exit_code": 0,
+      "seconds": 7.33
+    },
+    {
+      "test": "calendar_v27_test.py",
+      "exit_code": 0,
+      "seconds": 8.46
+    },
+    {
+      "test": "candidate_library_test.py",
+      "exit_code": 0,
+      "seconds": 9.41
+    },
+    {
+      "test": "check-all-screens-v21.py",
+      "exit_code": 1,
+      "seconds": 1.82
+    },
+    {
+      "test": "check-cross-module-reliability.py",
+      "exit_code": 0,
+      "seconds": 1.96
+    },
+    {
+      "test": "check-feature-pages.py",
+      "exit_code": 0,
+      "seconds": 1.88
+    },
+    {
+      "test": "check-page-routing.py",
+      "exit_code": 0,
+      "seconds": 1.3
+    },
+    {
+      "test": "check-single-refresh.py",
+      "exit_code": 0,
+      "seconds": 1.67
+    },
+    {
+      "test": "compensation_ops_test.py",
+      "exit_code": 0,
+      "seconds": 7.76
+    },
+    {
+      "test": "compensation_settings_v32_test.py",
+      "exit_code": 0,
+      "seconds": 6.39
+    },
+    {
+      "test": "consolidated_catalog_crud_test.py",
+      "exit_code": 0,
+      "seconds": 7.71
+    },
+    {
+      "test": "country_tax_calculator_test.py",
+      "exit_code": 0,
+      "seconds": 6.72
+    },
+    {
+      "test": "create_admin_launcher_test.py",
+      "exit_code": 0,
+      "seconds": 2.11
+    },
+    {
+      "test": "culture_ops_test.py",
+      "exit_code": 0,
+      "seconds": 10.17
+    },
+    {
+      "test": "culture_suite_test.py",
+      "exit_code": 0,
+      "seconds": 7.34
+    },
+    {
+      "test": "data_quality_import_schema_test.py",
+      "exit_code": 0,
+      "seconds": 3.43
+    },
+    {
+      "test": "data_quality_import_test.py",
+      "exit_code": 0,
+      "seconds": 7.4
+    },
+    {
+      "test": "data_quality_v38_test.py",
+      "exit_code": 0,
+      "seconds": 7.16
+    },
+    {
+      "test": "database_feature_coverage",
+      "exit_code": 1,
+      "seconds": 2.05
+    },
+    {
+      "test": "database_workflow_integration_test.py",
+      "exit_code": 0,
+      "seconds": 7.74
+    },
+    {
+      "test": "document_attachments_test.py",
+      "exit_code": 0,
+      "seconds": 8.81
+    },
+    {
+      "test": "employee_directory_code_edit_test.py",
+      "exit_code": 0,
+      "seconds": 7.76
+    },
+    {
+      "test": "employee_services_v20_test.py",
+      "exit_code": 0,
+      "seconds": 8.77
+    },
+    {
+      "test": "enterprise_feature_data_test.py",
+      "exit_code": 0,
+      "seconds": 3.21
+    },
+    {
+      "test": "enterprise_workflow_data_test.py",
+      "exit_code": 0,
+      "seconds": 2.09
+    },
+    {
+      "test": "expense_management_test.py",
+      "exit_code": 0,
+      "seconds": 5.97
+    },
+    {
+      "test": "exports_v24_test.py",
+      "exit_code": 0,
+      "seconds": 5.14
+    },
+    {
+      "test": "feature_consolidation_crud_test.py",
+      "exit_code": 0,
+      "seconds": 7.28
+    },
+    {
+      "test": "feature_records_extended_test.py",
+      "exit_code": 0,
+      "seconds": 10.25
+    },
+    {
+      "test": "feature_records_phase3_test.py",
+      "exit_code": 0,
+      "seconds": 9.0
+    },
+    {
+      "test": "feature_records_phase4_test.py",
+      "exit_code": 0,
+      "seconds": 10.57
+    },
+    {
+      "test": "feature_records_phase5_test.py",
+      "exit_code": 0,
+      "seconds": 9.59
+    },
+    {
+      "test": "feature_records_phase6_test.py",
+      "exit_code": 0,
+      "seconds": 10.83
+    },
+    {
+      "test": "feature_records_test.py",
+      "exit_code": 0,
+      "seconds": 9.76
+    },
+    {
+      "test": "feature_screen_integrations_test.py",
+      "exit_code": 0,
+      "seconds": 6.8
+    },
+    {
+      "test": "file_upload_settings_test.py",
+      "exit_code": 0,
+      "seconds": 7.31
+    },
+    {
+      "test": "frontend_dependency_restore",
+      "exit_code": 1,
+      "seconds": 0.62
+    },
+    {
+      "test": "full_mysql_schema_test.py",
+      "exit_code": 0,
+      "seconds": 1.33
+    },
+    {
+      "test": "global_search_v37_test.py",
+      "exit_code": 0,
+      "seconds": 9.44
+    },
+    {
+      "test": "hiring_pipeline_test.py",
+      "exit_code": 0,
+      "seconds": 9.05
+    },
+    {
+      "test": "hiring_stage_settings_test.py",
+      "exit_code": 0,
+      "seconds": 9.49
+    },
+    {
+      "test": "http_500_health_test.py",
+      "exit_code": 0,
+      "seconds": 5.85
+    },
+    {
+      "test": "identity_mail_test.py",
+      "exit_code": 0,
+      "seconds": 6.5
+    },
+    {
+      "test": "inbox_unified_settings_test.py",
+      "exit_code": 0,
+      "seconds": 7.96
+    },
+    {
+      "test": "job_descriptions_million_test.py",
+      "exit_code": 0,
+      "seconds": 9.6
+    },
+    {
+      "test": "job_descriptions_test.py",
+      "exit_code": 0,
+      "seconds": 9.39
+    },
+    {
+      "test": "leave_categories_test.py",
+      "exit_code": 0,
+      "seconds": 8.38
+    },
+    {
+      "test": "leave_management_test.py",
+      "exit_code": 0,
+      "seconds": 11.12
+    },
+    {
+      "test": "leave_policy_controls_test.py",
+      "exit_code": 0,
+      "seconds": 9.45
+    },
+    {
+      "test": "merged_release_test.py",
+      "exit_code": 0,
+      "seconds": 8.09
+    },
+    {
+      "test": "module_excel_center_test.py",
+      "exit_code": 0,
+      "seconds": 9.89
+    },
+    {
+      "test": "module_mysql_provisioning_test.py",
+      "exit_code": 0,
+      "seconds": 4.9
+    },
+    {
+      "test": "mysql_advanced_extension_test.py",
+      "exit_code": 0,
+      "seconds": 2.03
+    },
+    {
+      "test": "mysql_connection_audit_test.py",
+      "exit_code": 0,
+      "seconds": 4.47
+    },
+    {
+      "test": "mysql_control_extension_test.py",
+      "exit_code": 0,
+      "seconds": 2.31
+    },
+    {
+      "test": "mysql_evidence_extension_test.py",
+      "exit_code": 0,
+      "seconds": 1.98
+    },
+    {
+      "test": "mysql_feature_schema_integrity_test.py",
+      "exit_code": 0,
+      "seconds": 3.13
+    },
+    {
+      "test": "mysql_install_bundle_test.py",
+      "exit_code": 0,
+      "seconds": 3.2
+    },
+    {
+      "test": "mysql_operational_extension_test.py",
+      "exit_code": 0,
+      "seconds": 3.08
+    },
+    {
+      "test": "mysql_operations21_extension_test.py",
+      "exit_code": 0,
+      "seconds": 3.86
+    },
+    {
+      "test": "mysql_planning_extension_test.py",
+      "exit_code": 0,
+      "seconds": 3.14
+    },
+    {
+      "test": "mysql_readiness_test.py",
+      "exit_code": 0,
+      "seconds": 5.49
+    },
+    {
+      "test": "mysql_schema_status_test.py",
+      "exit_code": 0,
+      "seconds": 8.52
+    },
+    {
+      "test": "mysql_sql_compat_test.py",
+      "exit_code": 0,
+      "seconds": 9.0
+    },
+    {
+      "test": "mysql_workflow_extension_test.py",
+      "exit_code": 0,
+      "seconds": 2.59
+    },
+    {
+      "test": "official_work_details_all_roles_test.py",
+      "exit_code": 0,
+      "seconds": 7.92
+    },
+    {
+      "test": "official_work_details_edit_test.py",
+      "exit_code": 0,
+      "seconds": 9.74
+    },
+    {
+      "test": "organization_settings_v26_test.py",
+      "exit_code": 0,
+      "seconds": 9.72
+    },
+    {
+      "test": "organization_setup_test.py",
+      "exit_code": 0,
+      "seconds": 7.31
+    },
+    {
+      "test": "organization_workspace_crud_test.py",
+      "exit_code": 0,
+      "seconds": 8.23
+    },
+    {
+      "test": "payroll_delete_test.py",
+      "exit_code": 0,
+      "seconds": 8.61
+    },
+    {
+      "test": "payroll_esi_review_test.py",
+      "exit_code": 0,
+      "seconds": 7.23
+    },
+    {
+      "test": "payroll_workbench_controls_test.py",
+      "exit_code": 0,
+      "seconds": 6.94
+    },
+    {
+      "test": "performance_actions_v41_test.py",
+      "exit_code": 0,
+      "seconds": 8.36
+    },
+    {
+      "test": "performance_growth_v40_test.py",
+      "exit_code": 0,
+      "seconds": 9.94
+    },
+    {
+      "test": "performance_journal_v42_test.py",
+      "exit_code": 0,
+      "seconds": 8.29
+    },
+    {
+      "test": "performance_v39_test.py",
+      "exit_code": 0,
+      "seconds": 8.07
+    },
+    {
+      "test": "profile_photo_v44_test.py",
+      "exit_code": 0,
+      "seconds": 8.17
+    },
+    {
+      "test": "profile_v29_test.py",
+      "exit_code": 0,
+      "seconds": 7.27
+    },
+    {
+      "test": "railway_mysql_env_test.py",
+      "exit_code": 0,
+      "seconds": 1.35
+    },
+    {
+      "test": "real_baseline_test.py",
+      "exit_code": 0,
+      "seconds": 7.39
+    },
+    {
+      "test": "route_audit_test.py",
+      "exit_code": 0,
+      "seconds": 13.25
+    },
+    {
+      "test": "runtime_diagnostics_test.py",
+      "exit_code": 0,
+      "seconds": 5.41
+    },
+    {
+      "test": "schema_repair_v441_test.py",
+      "exit_code": 0,
+      "seconds": 2.4
+    },
+    {
+      "test": "security_center_v45_test.py",
+      "exit_code": 0,
+      "seconds": 7.33
+    },
+    {
+      "test": "self_service_v31_test.py",
+      "exit_code": 0,
+      "seconds": 7.42
+    },
+    {
+      "test": "service_center_test.py",
+      "exit_code": 0,
+      "seconds": 7.73
+    },
+    {
+      "test": "service_view_settings_test.py",
+      "exit_code": 0,
+      "seconds": 7.26
+    },
+    {
+      "test": "signup_v46_test.py",
+      "exit_code": 0,
+      "seconds": 9.32
+    },
+    {
+      "test": "talent_ops_test.py",
+      "exit_code": 0,
+      "seconds": 7.29
+    },
+    {
+      "test": "talent_v281_test.py",
+      "exit_code": 0,
+      "seconds": 5.84
+    },
+    {
+      "test": "training_unit_progress_test.py",
+      "exit_code": 0,
+      "seconds": 8.92
+    },
+    {
+      "test": "upload_audit_regression_test.py",
+      "exit_code": 0,
+      "seconds": 6.99
+    },
+    {
+      "test": "verify-api-version-alignment.py",
+      "exit_code": 0,
+      "seconds": 1.88
+    },
+    {
+      "test": "work_catalog_test.py",
+      "exit_code": 0,
+      "seconds": 7.57
+    },
+    {
+      "test": "workflow_reminders_v35_test.py",
+      "exit_code": 0,
+      "seconds": 5.84
+    },
+    {
+      "test": "workforce_planning_v36_test.py",
+      "exit_code": 0,
+      "seconds": 7.55
+    },
+    {
+      "test": "workspace_database_readiness_test.py",
+      "exit_code": 0,
+      "seconds": 2.02
+    },
+    {
+      "test": "workspace_journey_test.py",
+      "exit_code": 0,
+      "seconds": 7.34
+    },
+    {
+      "test": "workspace_sources_contract_test.py",
+      "exit_code": 0,
+      "seconds": 7.53
+    },
+    {
+      "test": "workspace_v30_test.py",
+      "exit_code": 0,
+      "seconds": 7.38
+    },
+    {
+      "test": "world_timezone_catalog_test.py",
+      "exit_code": 0,
+      "seconds": 3.16
+    }
+  ],
+  "final_reruns": {
+    "audit_feature_links.py --check": "PASS",
+    "database_feature_coverage.py --check": "PASS",
+    "culture_suite_test.py": "PASS",
+    "feature_records_phase6_test.py": "PASS",
+    "mysql_connection_audit_test.py": "PASS",
+    "mysql_schema_status_test.py": "PASS",
+    "test-restore-existing-config.py": "PASS",
+    "frontend_transpilation": "69/69 PASS",
+    "disposable_mysql": "BLOCKED: Docker unavailable",
+    "historical_merge_audit": "FAIL: inherited DDL mismatch"
+  }
+}

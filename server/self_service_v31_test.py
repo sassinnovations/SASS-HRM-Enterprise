@@ -46,10 +46,25 @@ with tempfile.TemporaryDirectory(prefix='sass-requests-test-') as d:
         assert export.status_code==200 and 'attachment' in export.headers['content-disposition']
         assert "'=FORMULA_test" in export.text
         assert 'Other employee' not in export.text
+        export_path='/api/self-service/activity.csv'
+        active_leave=client.get(export_path,params={'kind':'leave','status':'active','search':'mY leAvE'},headers=first)
+        assert active_leave.status_code==200 and 'My leave' in active_leave.text
+        assert 'Other employee' not in active_leave.text and 'FORMULA' not in active_leave.text and 'Review handbook' not in active_leave.text
+        filtered=client.get(export_path,params={'kind':'expenses','status':'completed','search':'formula'},headers=first)
+        assert "'=FORMULA_test" in filtered.text and 'My leave' not in filtered.text
+        assert len(client.get(export_path,params={'kind':'leave','status':'completed'},headers=first).text.splitlines())==1
+        assert client.get(export_path,params={'kind':'employees'},headers=first).status_code==422
+        assert client.get(export_path,params={'status':'invalid'},headers=first).status_code==422
+        # Export is not cut at the current UI page size.
+        paged=client.get('/api/self-service/activity',params={'status':'active','limit':1},headers=first).json()
+        assert paged['total']==2 and len(paged['items'])==1
+        assert len(client.get(export_path,params={'status':'active'},headers=first).text.splitlines())==3
         assert client.get('/api/self-service/activity.csv').status_code==401
         assert client.get('/api/self-service/shortcuts',headers=first).json()=={'pages':[]}
         assert client.put('/api/self-service/shortcuts',headers=first,json={'pages':['calendar','selfservice']}).json()=={'pages':['calendar','selfservice']}
         assert client.get('/api/self-service/shortcuts',headers=second).json()=={'pages':[]}
+        stale=client.put('/api/self-service/shortcuts',headers=first,json={'pages':['leave'],'expected_pages':[]})
+        assert stale.status_code==409 and 'another tab' in stale.json()['detail']
         assert client.put('/api/self-service/shortcuts',headers=first,json={'pages':['accounts']}).status_code==422
         assert client.put('/api/self-service/shortcuts',headers=first,json={'pages':['leave','leave']}).status_code==422
         assert client.put('/api/self-service/shortcuts',headers=first,json={'pages':['dashboard']*9}).status_code==422
@@ -90,7 +105,7 @@ with tempfile.TemporaryDirectory(prefix='sass-requests-test-') as d:
         assert client.put('/api/self-service/shortcuts',headers=first,
                           json={'pages':['selfservice','calendar','leave']}).json()['pages']==['selfservice','calendar','leave']
         assert client.put('/api/self-service/shortcuts',headers=first,
-                          json={'pages':['calendar','leave']}).json()['pages']==['calendar','leave']
+                          json={'pages':['calendar','leave'],'expected_pages':['selfservice','calendar','leave']}).json()['pages']==['calendar','leave']
         assert client.get('/api/self-service/shortcuts',headers=first).json()['pages']==['calendar','leave']
         assert client.get('/api/self-service/shortcuts',headers=second).json()['pages']==[]
 

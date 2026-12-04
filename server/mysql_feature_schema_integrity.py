@@ -1,6 +1,6 @@
 """Read-only verification for the SASS HRM — SASS INNOVATIONS ENTERPRISE MySQL schema.
 
-Offline mode compares bundled installers, 288-table inventory, indexes, foreign keys,
+Offline mode compares bundled installers, 380-table inventory, indexes, foreign keys,
 and backend-owned declarations. Live mode additionally queries INFORMATION_SCHEMA;
 no user/candidate/payroll records are read or changed.
 """
@@ -109,6 +109,8 @@ WORKSPACE_SETTINGS_TABLES = (
     'personal_calendar_event_categories', 'employee_security_checklist_settings',
 )
 WORKSPACE_VIEW_TABLES = ('self_service_draft_views', 'employee_calendar_agenda_preferences')
+SERVICE_VIEW_TABLES = ('employee_service_view_settings',)
+DOCUMENT_ATTACHMENT_TABLES = ('document_attachments',)
 TABLE_PATTERN = re.compile(r'^CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+`?(\w+)`?\s*\(', re.I)
 INDEX_PATTERN = re.compile(r'^CREATE\s+(?:UNIQUE\s+)?INDEX\s+`?(\w+)`?\s+ON\s+`?(\w+)`?\s*\(', re.I)
 INLINE_INDEX_PATTERN = re.compile(r'\b(?:UNIQUE\s+)?(?:KEY|INDEX)\s+`?([a-z_][a-z_0-9]*)`?\s*\(', re.I)
@@ -139,20 +141,22 @@ def sql_objects(contents: str):
     return tables, indexes, relations, ordered
 
 
+from enterprise_feature_data import FEATURE_DATA_TABLES, RELEASE_32_TABLES, RELEASE_33_TABLES
+
 def check_file_package():
     schema = SCHEMA.read_text(encoding='utf-8')
     required = get_required_schema()
     if (issues := source_coverage(required)):
         raise ValueError('Backend table declarations not covered by MySQL: ' + '; '.join(issues[:10]))
-    if len(required) != 288 or sum(map(len, required.values())) != 2318:
-        raise ValueError('Release contract changed; review/refresh 288-table, 2318-column inventory')
+    if len(required) != 380 or sum(map(len, required.values())) != 2968:
+        raise ValueError('Release contract changed; review/refresh 380-table, 2968-column inventory')
     if MANUAL.read_bytes() != SCHEMA.read_bytes():
         raise ValueError('database/01_application_schema.sql is out of sync with server/mysql_schema.sql')
 
     tables, indexes, foreign_keys, ordered = sql_objects(schema)
     catalog_names = ['hrm_work_catalog', 'hrm_work_catalog_settings']
     workspace_names = list(WORKSPACE_MIGRATION_TABLES)
-    final_names = ['official_work_detail_requests', *catalog_names, *workspace_names, *WORKSPACE_SETTINGS_TABLES, *WORKSPACE_VIEW_TABLES]
+    final_names = ['official_work_detail_requests', *catalog_names, *workspace_names, *WORKSPACE_SETTINGS_TABLES, *WORKSPACE_VIEW_TABLES, *SERVICE_VIEW_TABLES, *DOCUMENT_ATTACHMENT_TABLES, *FEATURE_DATA_TABLES]
     if ordered[-len(final_names):] != final_names:
         raise ValueError('Additive release tables are out of order')
     workspace_sql = (ROOT / 'database/27_WORKSPACE_MANUAL_CONTROLS_ADD_ONLY.sql').read_text(encoding='utf-8')
@@ -173,12 +177,36 @@ def check_file_package():
             or any(v_tables[name] != tables[name] for name in v_order)
             or not v_indexes <= indexes or not v_keys <= foreign_keys):
         raise ValueError('Workspace view defaults migration must match the canonical add-only definitions')
+    service_sql = (ROOT / 'database/30_SERVICE_VIEW_SETTINGS_ADD_ONLY.sql').read_text(encoding='utf-8')
+    view_tables, view_indexes, view_keys, view_order = sql_objects(service_sql)
+    if (tuple(view_order) != SERVICE_VIEW_TABLES or len(split_ddl(service_sql)) != len(view_order)
+            or any(view_tables[name] != tables[name] for name in view_order)
+            or not view_indexes <= indexes or not view_keys <= foreign_keys):
+        raise ValueError('Service view settings migration must match the canonical add-only definitions')
+    attachment_sql = (ROOT / 'database/31_DOCUMENT_ATTACHMENTS_ADD_ONLY.sql').read_text(encoding='utf-8')
+    attachment_tables, attachment_indexes, attachment_keys, attachment_order = sql_objects(attachment_sql)
+    if (tuple(attachment_order) != DOCUMENT_ATTACHMENT_TABLES or len(split_ddl(attachment_sql)) != 1
+            or any(attachment_tables[name] != tables[name] for name in attachment_order)
+            or not attachment_indexes <= indexes or not attachment_keys <= foreign_keys):
+        raise ValueError('Document attachment migration must match the canonical add-only definition')
     catalog_sql = (ROOT / 'database/26_PRODUCT_PROJECT_CATALOG_ADD_ONLY.sql').read_text(encoding='utf-8')
     catalog_tables, catalog_indexes, catalog_keys, catalog_order = sql_objects(catalog_sql)
     if (catalog_order != catalog_names or len(split_ddl(catalog_sql)) != len(catalog_names)
             or any(catalog_tables[name] != tables[name] for name in catalog_names)
             or not catalog_indexes <= indexes or not catalog_keys <= foreign_keys):
         raise ValueError('Work catalog migration must match the canonical add-only definitions')
+    extra_sql = (ROOT / 'database/32_ENTERPRISE_FEATURE_DATA_ADD_ONLY.sql').read_text(encoding='utf-8')
+    extra_tables, extra_indexes, extra_fks, extra_order = sql_objects(extra_sql)
+    if (tuple(extra_order) != RELEASE_32_TABLES or len(split_ddl(extra_sql)) != len(extra_order)
+            or any(extra_tables[name] != tables[name] for name in extra_order)
+            or not extra_indexes <= indexes or not extra_fks <= foreign_keys):
+        raise ValueError('Enterprise feature data migration differs from canonical add-only schema')
+    workflow_sql = (ROOT / 'database/33_ENTERPRISE_WORKFLOW_DATA_ADD_ONLY.sql').read_text(encoding='utf-8')
+    workflow_tables, workflow_indexes, workflow_fks, workflow_order = sql_objects(workflow_sql)
+    if (tuple(workflow_order) != RELEASE_33_TABLES or len(split_ddl(workflow_sql)) != len(workflow_order)
+            or any(workflow_tables[name] != tables[name] for name in workflow_order)
+            or not workflow_indexes <= indexes or not workflow_fks <= foreign_keys):
+        raise ValueError('Enterprise workflow data migration differs from canonical add-only schema')
     historical_order = ordered[:-len(final_names)]  # Keep the older migration-order assertions unchanged.
     fresh_sql = FRESH.read_text(encoding='utf-8')
     fresh_tables, fresh_indexes, fresh_foreign_keys, fresh_ordered = sql_objects(fresh_sql)
@@ -187,8 +215,10 @@ def check_file_package():
     for statement in split_ddl(fresh_sql):
         if re.match(r'^(?:DROP|TRUNCATE|DELETE|REPLACE|INSERT|UPDATE)\b', statement, re.I):
             raise ValueError('Fresh installation SQL must contain schema objects only, with no seeded records or destructive DML')
-    if not re.search(r'\bCREATE\s+DATABASE\s+IF\s+NOT\s+EXISTS\b', fresh_sql, re.I):
-        raise ValueError('Fresh install must contain an explicit opt-in database CREATE statement')
+    if split_ddl(fresh_sql)[:2] != [
+            'CREATE DATABASE `sass_hrm` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci',
+            'USE `sass_hrm`']:
+        raise ValueError('Fresh install must create a new sass_hrm database before using it')
 
     legacy_tables, _, legacy_relations, _ = sql_objects(ADD_ONLY.read_text(encoding='utf-8'))
     if set(legacy_tables) != LEGACY_TABLES or any(legacy_tables[name] != tables[name] for name in LEGACY_TABLES):

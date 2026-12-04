@@ -3,9 +3,9 @@
 ## Features involved
 
 - **My profile & settings**: JPEG/PNG/WebP photo uploads up to 2 MiB; normalized JPEG, metadata removed, private and directory permission checks.
-- **Company setup & HRIS import**: CSV-only employee import (up to 250 employee rows / 250 KB). Preview first, then confirm. Requires a live MySQL backend and authorized HR role in the web UI.
+- **Company setup & HRIS import**: CSV/XLSX employee import (up to 10 MiB, with a configurable limit of 1–5,000 data rows). Preview first, then confirm. The web form requires a verified MySQL backend and HR administrator. The older 250-record structured API is separate.
 - **Private employee file vault**: PDF, PNG, JPEG, and UTF-8 TXT, up to 2 MiB, max 30 files per employee. Every upload is scanned by ClamAV and stored Fernet-encrypted in MySQL, with owner/admin access controls. Downloads require the scanner and key; authorized deletion works even when the scanner is unavailable.
-- **Employee documents**: metadata register only, intentionally not binary upload.
+- **Employee documents**: metadata register only, intentionally not binary upload. Use its link to the vault for encrypted files.
 
 ## New local installation
 
@@ -21,9 +21,9 @@ Run `CHECK_FILE_UPLOAD_SETTINGS.bat` on Windows for the isolated scanner/profile
 
 - SQLite-backed role-scoped backend feature suites and route registry/static checks.
 - New real-socket ClamAV protocol simulation plus API tests for clean upload, blocked malware, encrypted data, permissions, size/type validation, download/delete, scanner/key failures. Simulator is **not** a genuine antivirus scan.
-- Existing profile photo, HRIS import, and API smoke tests.
+- Existing profile photo, HRIS import, and API smoke tests. See the [full upload audit](../UPLOAD_AUDIT_RELEASE_NOTES.md) for the complete workflow inventory, new checks and limitations.
 
 ## Remaining environment-dependent verification
 
-- MySQL 8.4 SQL migrations and actual database persistence, Docker image pulls and scanner signatures, live SMTP, frontend npm build/React browser interactions, end-to-end testing across real role accounts **must be run on the deployment machine**. This package cannot be certified production-ready based on the simulated tests alone.
+- MySQL 8.4 SQL migrations and actual database persistence, Docker image pulls and scanner signatures, live SMTP, browser/device behavior, end-to-end testing across real role accounts **must be run on the deployment machine**. This package cannot be certified production-ready based on the simulated tests alone.
 - ClamAV is not a complete DLP or document-security program. An independent security and privacy review, HTTPS, access governance, retention and recovery controls are required before sensitive personnel files are used.

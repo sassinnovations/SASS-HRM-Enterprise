@@ -92,15 +92,17 @@ const reverseRoutes: Record<string, string> = Object.fromEntries(
   Object.entries(PAGE_ROUTES).map(([key, path]) => [path, key]),
 );
 
+export const canonicalPage = (key: string): string => key === 'helpdesk' ? 'requestdesk' : key;
+
 export function pageUrl(key: string): string {
-  return PAGE_ROUTES[key] || PAGE_ROUTES.dashboard;
+  return PAGE_ROUTES[canonicalPage(key)] || PAGE_ROUTES.dashboard;
 }
 
 export function pageFromPath(pathname: string): string | null {
   // Accept / and /index.html for older bookmarks and first-time visits.
   const clean = pathname.replace(/\/+$/, '') || '/';
   if (clean === '/' || clean === '/index.html') return 'dashboard';
-  return reverseRoutes[clean] || null;
+  return Object.prototype.hasOwnProperty.call(reverseRoutes,clean) ? canonicalPage(reverseRoutes[clean]) : null;
 }
 
 export function isSignInPath(pathname: string): boolean {

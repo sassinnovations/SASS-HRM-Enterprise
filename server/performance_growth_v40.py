@@ -7,7 +7,8 @@ from datetime import date, datetime, timezone
 from typing import Literal
 from fastapi import Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from main import app, db, rows, audit, current_user
+from main import app, db, rows, audit, current_user, DB_ENGINE
+from leave_rules import write_lock, lock_clause
 
 
 def now():
@@ -179,10 +180,13 @@ def add_growth_milestone(plan_id:int,body:NewMilestone,user=Depends(current_user
 @app.patch('/api/performance-growth/milestones/{milestone_id}/completion')
 def toggle_growth_milestone(milestone_id:int,complete:bool,user=Depends(current_user)):
     with db() as c:
-        item=_get(c,'performance_development_milestones',milestone_id)
+        write_lock(c,DB_ENGINE)
+        item=c.execute('SELECT * FROM performance_development_milestones WHERE id=?'+lock_clause(DB_ENGINE),(milestone_id,)).fetchone()
+        if not item: raise HTTPException(404,'Milestone not found')
         plan=_get(c,'performance_development_plans',item['plan_id'])
         _require_view(user,plan['employee_id'],c)
         if plan['status']!='Active':raise HTTPException(409,'Only active plans may change milestones')
+        if complete and c.execute('SELECT id FROM development_milestone_completion_evidence WHERE milestone_id=? LIMIT 1'+lock_clause(DB_ENGINE),(milestone_id,)).fetchone() and (not c.execute("SELECT id FROM development_milestone_completion_evidence WHERE milestone_id=? AND review_status='accepted' LIMIT 1"+lock_clause(DB_ENGINE),(milestone_id,)).fetchone() or c.execute("SELECT id FROM development_milestone_completion_evidence WHERE milestone_id=? AND review_status='pending' LIMIT 1"+lock_clause(DB_ENGINE),(milestone_id,)).fetchone()): raise HTTPException(409,'Resolve evidence reviews and accept at least one record first')
         c.execute('UPDATE performance_development_milestones SET completed_at=? WHERE id=?',(now() if complete else None,milestone_id))
         audit(c,user['id'],'performance.milestone.completion',f'performance_milestone:{milestone_id}', 'completed' if complete else 'reopened')
         return {'completed':complete}

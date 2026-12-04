@@ -44,7 +44,8 @@ def run(browser):
     setup='/people/company-setup-import'
     go(setup, 'Company setup & HRIS import')
     expect(page.get_by_text('MySQL backend not verified',exact=False).first).to_be_visible()
-    expect(button('Save company profile')).to_be_disabled()
+    expect(button('Open Organization settings')).to_be_visible()
+    expect(button('Save company profile')).to_have_count(0)
     expect(page.get_by_role('heading',name='Employee HRIS import & settings')).to_have_count(0)
     setup_api='**/api/admin/setup/overview'
     page.route(setup_api,lambda route:route.fulfill(json={
@@ -95,6 +96,25 @@ def run(browser):
     assert directory.evaluate('(el) => el.scrollWidth <= el.clientWidth + 1'), 'Directory overflowing on mobile'
     page.set_viewport_size({'width':1440,'height':950})
     print('PASS settings directory links and mobile layout', flush=True)
+    go(settings_path,'My workspace')
+    page.get_by_label('Display density').select_option('Compact')
+    page.get_by_label('Preferred date format').select_option('YYYY-MM-DD')
+    page.get_by_label('Reduce interface motion').check()
+    button('Save my preferences').click()
+    expect(page.get_by_text('Your preferences were saved to your employee account.',exact=True)).to_be_visible()
+    page.goto(BASE+'/workspace/overview')
+    expect(page.locator('html')).to_have_attribute('data-hr-density','compact')
+    expect(page.locator('html')).to_have_attribute('data-hr-date-format','YYYY-MM-DD')
+    expect(page.locator('html')).to_have_attribute('data-hr-reduce-motion','true')
+    # A second account must not inherit account three's display choices.
+    page.evaluate("sessionStorage.clear()")
+    login(4)
+    expect(page.locator('html')).to_have_attribute('data-hr-density','comfortable')
+    expect(page.locator('html')).to_have_attribute('data-hr-reduce-motion','false')
+    page.evaluate("sessionStorage.clear()")
+    login(3)
+    print('PASS account-wide preferences load after refresh and do not leak to another account',flush=True)
+
 
     go('/workspace/team-leave-planner', 'Team leave & coverage planner')
     expect(page.get_by_role('heading', name='My coverage assignments')).to_be_visible()
@@ -118,6 +138,8 @@ def run(browser):
     page.get_by_text('Inbox settings', exact=True).click()
     page.get_by_label('Default to unread-only inbox').click()
     expect(page.get_by_label('Default to unread-only inbox')).to_be_checked()
+    button('Save inbox settings').click()
+    expect(page.get_by_text('Inbox settings saved.', exact=True)).to_be_visible()
     button('Add reminder').click()
     page.get_by_label('Title', exact=True).fill('Workspace smoke reminder')
     button('Save reminder').click()
@@ -154,7 +176,7 @@ def run(browser):
     print('PASS calendar settings and private event add/edit/delete', flush=True)
 
     go('/settings/account-security', 'My Account Security')
-    page.get_by_label('Time zone').select_option('utc')
+    page.get_by_label('Time zone').select_option('UTC')
     button('Save display settings').click()
     expect(page.get_by_text('Display settings saved.', exact=True)).to_be_visible()
     page.get_by_label('Checklist item', exact=True).fill('Workspace smoke security review')

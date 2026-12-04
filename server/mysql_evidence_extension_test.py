@@ -13,9 +13,9 @@ from mysql_feature_schema_integrity import (
 from schema_audit import split_top_level
 
 required, named_indexes, relations = check_file_package()
-assert len(required) == 288
-assert sum(map(len, required.values())) == 2318
-assert len(named_indexes) == 337 and len(relations) == 522
+assert len(required) == 380
+assert sum(map(len, required.values())) == 2968
+assert len(named_indexes) == 492 and len(relations) == 650
 assert SCHEMA.read_bytes() == MANUAL.read_bytes()
 
 statements = split_ddl(EVIDENCE_ADD_ONLY.read_text(encoding='utf-8'))

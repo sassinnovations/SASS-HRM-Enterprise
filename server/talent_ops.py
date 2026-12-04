@@ -7,7 +7,8 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, Field
-from main import app, db, rows, current_user, require_hr, require_manager, audit
+from main import app, db, rows, current_user, require_hr, require_manager, audit, DB_ENGINE
+from leave_rules import write_lock, lock_clause
 from enterprise import now, inform, record, needs
 
 
@@ -153,7 +154,9 @@ def clearance_list(request_id:int,user=Depends(current_user)):
 @app.post('/api/talent/offboarding/{request_id}/clearance',status_code=201)
 def clearance_add(request_id:int,body:ClearanceIn,user=Depends(require_hr)):
     with db() as c:
-        request=record(c,'offboarding',request_id)
+        write_lock(c,DB_ENGINE)
+        request=c.execute('SELECT * FROM offboarding WHERE id=?'+lock_clause(DB_ENGINE),(request_id,)).fetchone()
+        needs(request is not None,'Record not found',404)
         needs(request['status']!='Closed','Cannot add clearance to closed case',409)
         needs(c.execute('SELECT 1 FROM offboarding_clearance WHERE offboarding_id=? AND lower(title)=lower(?)',
                         (request_id,body.title.strip())).fetchone() is None,'Duplicate clearance step',409)
@@ -167,8 +170,10 @@ class ClearanceState(BaseModel):
 @app.patch('/api/talent/offboarding/clearance/{clearance_id}')
 def clearance_update(clearance_id:int,body:ClearanceState,user=Depends(require_hr)):
     with db() as c:
+        write_lock(c,DB_ENGINE)
         item=record(c,'offboarding_clearance',clearance_id)
-        request=record(c,'offboarding',item['offboarding_id'])
+        request=c.execute('SELECT * FROM offboarding WHERE id=?'+lock_clause(DB_ENGINE),(item['offboarding_id'],)).fetchone()
+        needs(request is not None,'Record not found',404)
         needs(request['status']!='Closed','Cannot change closed clearance',409)
         c.execute('UPDATE offboarding_clearance SET status=?,completed_by=?,completed_at=? WHERE id=?',
                   (body.status,user['id'] if body.status=='Completed' else None,now() if body.status=='Completed' else None,clearance_id))

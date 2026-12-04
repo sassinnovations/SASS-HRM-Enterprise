@@ -5,9 +5,11 @@ These APIs do not calculate statutory withholding, send payments or certify cove
 from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
+from decimal import Decimal
+from leave_rules import lock_clause, write_lock
 from fastapi import Depends, HTTPException
-from pydantic import BaseModel, Field
-from main import app, db, rows, current_user, require_hr, audit
+from pydantic import BaseModel, Field, field_validator
+from main import app, db, rows, current_user, require_hr, audit, DB_ENGINE
 
 
 def clock(): return datetime.now(timezone.utc).isoformat()
@@ -53,10 +55,10 @@ def compensation_overview(user=Depends(current_user)):
 @app.get('/api/compensation/payroll-readiness')
 def payroll_readiness(user=Depends(require_hr)):
     with db() as c:
-        active=c.execute('SELECT COUNT(*) FROM employees WHERE account_active=1').fetchone()[0]
+        active=c.execute('SELECT COUNT(*) FROM employees WHERE account_active=1 AND account_deleted_at IS NULL').fetchone()[0]
         unsalaried=rows(c.execute('''SELECT e.id,e.code,e.name FROM employees e
             LEFT JOIN salary_packages sp ON sp.employee_id=e.id
-            WHERE e.account_active=1 AND sp.employee_id IS NULL ORDER BY e.id LIMIT 100'''))
+            WHERE e.account_active=1 AND e.account_deleted_at IS NULL AND sp.employee_id IS NULL ORDER BY e.id LIMIT 100'''))
         pending_expenses=c.execute("SELECT count(*) FROM expenses WHERE status='Pending'").fetchone()[0]
         pending_corrections=c.execute("SELECT count(*) FROM attendance_corrections WHERE status='Pending'").fetchone()[0]
         pending_timesheets=c.execute("SELECT count(*) FROM timesheet_entries WHERE status='Submitted'").fetchone()[0]
@@ -108,10 +110,16 @@ class ExpenseReviewIn(BaseModel):
     decision:Literal['Approved','Rejected']
     reason:str=Field(min_length=5,max_length=500)
 
+    @field_validator('reason', mode='before')
+    @classmethod
+    def trim_reason(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
 @app.post('/api/compensation/expenses/{expense_id}/review')
 def review_expense(expense_id:int,body:ExpenseReviewIn,user=Depends(require_hr)):
     with db() as c:
-        expense=c.execute('SELECT * FROM expenses WHERE id=?',(expense_id,)).fetchone()
+        write_lock(c,DB_ENGINE)
+        expense=c.execute('SELECT * FROM expenses WHERE id=?'+lock_clause(DB_ENGINE),(expense_id,)).fetchone()
         if not expense:fail(404,'Expense claim not found')
         if expense['employee_id']==user['id']:fail(403,'You cannot review your own expense')
         if expense['status']!='Pending':fail(409,'Only pending claims may be reviewed')
@@ -123,7 +131,11 @@ def review_expense(expense_id:int,body:ExpenseReviewIn,user=Depends(require_hr))
             detail=c.execute('SELECT receipt_reference FROM expense_claim_details WHERE expense_id=?',(expense_id,)).fetchone()
             if not detail or not detail['receipt_reference'].strip():
                 fail(409,'An expense receipt reference is required before approval')
-        c.execute('UPDATE expenses SET status=? WHERE id=?',(body.decision,expense_id))
+        if body.decision=='Approved':
+            items=c.execute('SELECT amount FROM expense_claim_line_items WHERE expense_id=?',(expense_id,)).fetchall()
+            if items and sum(Decimal(str(i['amount'])) for i in items)!=Decimal(str(expense['amount'])): fail(409,'Itemized total must equal claim amount before approval')
+        saved=c.execute("UPDATE expenses SET status=? WHERE id=? AND status='Pending'",(body.decision,expense_id))
+        if saved.rowcount!=1:fail(409,'Only pending claims may be reviewed')
         c.execute('INSERT INTO expense_review_events(expense_id,reviewer_id,decision,reason,reviewed_at) VALUES(?,?,?,?,?)',
                   (expense_id,user['id'],body.decision,body.reason,clock()))
         c.execute('INSERT INTO notifications(employee_id,title,body,created_at) VALUES(?,?,?,?)',
@@ -151,7 +163,8 @@ class BenefitReviewIn(BaseModel):
 @app.post('/api/compensation/benefits/{enrollment_id}/verify')
 def verify_benefit(enrollment_id:int,body:BenefitReviewIn,user=Depends(require_hr)):
     with db() as c:
-        enrol=c.execute('SELECT * FROM benefit_enrollments WHERE id=?',(enrollment_id,)).fetchone()
+        write_lock(c,DB_ENGINE)
+        enrol=c.execute('SELECT * FROM benefit_enrollments WHERE id=?'+lock_clause(DB_ENGINE),(enrollment_id,)).fetchone()
         if not enrol:fail(404,'Enrollment not found')
         if enrol['status']!='Active':fail(409,'Only active requests can be reviewed')
         if enrol['employee_id']==user['id']:fail(403,'A reviewer cannot verify their own request')
@@ -159,5 +172,8 @@ def verify_benefit(enrollment_id:int,body:BenefitReviewIn,user=Depends(require_h
             VALUES(?,?,?,?,?)''',(enrollment_id,user['id'],body.decision,body.notes,clock()))
         c.execute('INSERT INTO notifications(employee_id,title,body,created_at) VALUES(?,?,?,?)',
                   (enrol['employee_id'],'Benefit eligibility reviewed',f'HR recorded: {body.decision}.',clock()))
+        event=c.execute('SELECT id,change_type FROM benefit_enrollment_change_events WHERE enrollment_id=? ORDER BY id DESC LIMIT 1',(enrollment_id,)).fetchone()
+        if event and event['change_type']=='enroll':
+            c.execute('UPDATE benefit_enrollment_change_events SET review_status=? WHERE id=?',({'Verified':'approved','Needs Information':'pending','Not Eligible':'rejected'}[body.decision],event['id']))
         audit(c,user['id'],'compensation.benefit_reviewed',f'enrollment:{enrollment_id}',body.decision)
         return {'verification':body.decision,'notice':'HR review only; no insurer enrollment or payment confirmed'}

@@ -13,6 +13,8 @@ import re
 import sqlite3
 import tempfile
 import zipfile
+from xml.etree.ElementTree import ParseError
+from openpyxl.utils.exceptions import InvalidFileException
 from datetime import datetime, timezone
 from difflib import SequenceMatcher
 from heapq import heappush, heapreplace
@@ -323,19 +325,19 @@ def _upload_rows(filename: str, source: BinaryIO) -> Iterator[dict]:
         raise HTTPException(422,'Upload a .xlsx or .csv job-description file.')
     source.seek(0)
     if filename.lower().endswith('.csv'):
+        wrapper=None
         try:
             wrapper=io.TextIOWrapper(source,encoding='utf-8-sig',newline='',errors='strict')
             values=csv.reader(wrapper,strict=True)
             header=next(values,[])
         except (csv.Error,UnicodeDecodeError) as exc:
+            if wrapper is not None:
+                wrapper.detach()
             raise HTTPException(422,'Invalid UTF-8 CSV file.') from exc
-        def csv_rows():
-            try:
-                yield from values
-            finally:
-                wrapper.detach()  # the caller owns source, needed by the checksum verification
-        rows=csv_rows()
+        rows=values
+        cleanup=wrapper.detach  # leave the input open for commit re-reading
     else:
+        wb=None
         try:
             if not zipfile.is_zipfile(source):
                 raise HTTPException(422,'Invalid XLSX file.')
@@ -348,32 +350,29 @@ def _upload_rows(filename: str, source: BinaryIO) -> Iterator[dict]:
                     raise HTTPException(422,'Macro-enabled Excel files are not accepted.')
             source.seek(0)
             from openpyxl import load_workbook
-            wb=load_workbook(source,read_only=True,data_only=False)
+            wb=load_workbook(source,read_only=True,data_only=False,keep_links=False)
             sheet=wb['Job Descriptions'] if 'Job Descriptions' in wb.sheetnames else wb.worksheets[0]
             values=iter(sheet.iter_rows(values_only=False))
             header=[cell.value for cell in next(values,[])]
         except HTTPException:
             raise
-        except (ValueError,KeyError,IndexError,OSError,EOFError,zipfile.BadZipFile) as exc:
-            raise HTTPException(422,'Invalid or unsupported XLSX file.') from exc
-        def excel_rows():
-            try:
-                for excel_row in values:
-                    yield [('='+str(cell.value) if cell.data_type=='f' else cell.value) for cell in excel_row]
-            finally:
+        except (ValueError,KeyError,IndexError,OSError,EOFError,zipfile.BadZipFile,ParseError,InvalidFileException) as exc:
+            if wb is not None:
                 wb.close()
-        rows=excel_rows()
+            raise HTTPException(422,'Invalid or unsupported XLSX file.') from exc
+        rows=([('='+str(cell.value) if cell.data_type=='f' else cell.value) for cell in row] for row in values)
+        cleanup=wb.close
     if len(header)>70 or not header or not any(str(h or '').strip() for h in header):
-        rows.close()
+        cleanup()
         raise HTTPException(422,'Expected a header row with at most 70 columns.')
     headings=[_normalize_header(str(h or '')) for h in header]
     if len(set(x for x in headings if x))!=len([x for x in headings if x]):
-        rows.close()
+        cleanup()
         raise HTTPException(422,'Duplicate Excel column names are not allowed.')
     normalized_aliases={name:set(map(_normalize_header,ALIASES[name])) for name in FIELDS}
     mapped={field:next((idx for idx,h in enumerate(headings) if h in normalized_aliases[field]),None) for field in FIELDS}
     if mapped['title'] is None or mapped['description'] is None:
-        rows.close()
+        cleanup()
         raise HTTPException(422,'File must contain Job Posting Title and Description columns.')
     count=0
     try:
@@ -403,8 +402,10 @@ def _upload_rows(filename: str, source: BinaryIO) -> Iterator[dict]:
                 yield {'row':i,'problem':issue[:160]}
     except (csv.Error,UnicodeDecodeError) as exc:
         raise HTTPException(422,'Invalid UTF-8 CSV file.') from exc
+    except (ValueError,KeyError,IndexError,OSError,EOFError,zipfile.BadZipFile,ParseError,InvalidFileException) as exc:
+        raise HTTPException(422,'Invalid or unsupported XLSX file.') from exc
     finally:
-        rows.close()
+        cleanup()
 
 
 async def _read_upload(request: Request):
@@ -642,6 +643,29 @@ def _matching_skill_set(jd: dict):
     return required,preferred
 
 
+def opening_skill_requirements(conn, jd: dict) -> list[dict]:
+    """Active structured requirements supplement, not replace, explicit JD skills."""
+    if not jd.get('job_opening_id'):
+        return []
+    return [dict(skill_name=r['skill_name'], minimum_years=float(r['minimum_years']),
+                 is_required=bool(r['is_required'])) for r in conn.execute(
+        "SELECT skill_name,minimum_years,is_required FROM recruitment_job_skill_requirements "
+        "WHERE job_id=? AND requirement_status='Active' ORDER BY skill_name,id",
+        (jd['job_opening_id'],)).fetchall()]
+
+
+def merged_matching_skills(jd: dict, rules: list[dict]):
+    required, preferred = _matching_skill_set(jd)
+    def unique(values):
+        seen=set()
+        return [v for v in values if not (v.casefold() in seen or seen.add(v.casefold()))]
+    required=unique(required+[r['skill_name'] for r in rules if r['is_required']])
+    required_keys={v.casefold() for v in required}
+    preferred=[v for v in unique(preferred+[r['skill_name'] for r in rules if not r['is_required']])
+               if v.casefold() not in required_keys]
+    return required,preferred
+
+
 def score_candidate(jd: dict, candidate: dict, context: dict | None = None) -> dict:
     """Deterministic 0–100 match estimate; individual components are inspectable."""
     text=_candidate_text(candidate)
@@ -728,7 +752,8 @@ def match_jd_candidates(jd_id: int, limit: int=Query(50,ge=1,le=100),
                         user=Depends(require_manager)):
     with db() as conn:
         jd=_get_jd(conn,jd_id)
-        required,preferred=_matching_skill_set(jd)
+        rules=opening_skill_requirements(conn,jd)
+        required,preferred=merged_matching_skills(jd,rules)
         context={'required':required,'preferred':preferred,
                  'title_words':_tokens(jd['title']),
                  'keywords':sorted(_tokens(jd['description'])-set(
@@ -759,5 +784,7 @@ def match_jd_candidates(jd_id: int, limit: int=Query(50,ge=1,le=100),
                        key=lambda item:(-item['score_percent'],item['name'].casefold(),item['candidate_id']))
     return {'jd_id':jd_id,'job_title':jd['title'],'total_candidates':scanned,
             'matches_in_range':passed,'min_score':min_score,'items':matches,
+            'opening_skill_requirements':rules,'scoring_version':'jd-advisory-rules-v2',
+            'skill_years_notice':'Skill-specific minimum years require human verification; overall experience is not proof of experience in an individual skill.',
             'method':'Advisory rule-based JD text, skill, title, experience and education evidence. Missing candidate data is not verified.',
             'disclaimer':'Match percentages are estimates, not a commercial ATS score, selection decision or eligibility determination. Human review required.'}

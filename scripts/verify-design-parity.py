@@ -20,7 +20,7 @@ assert len(menu_ids)>=41, f'Expected demo modules plus developer console, found 
 assert 'developer' in menu_ids and "user?.developer_access" in app
 for feature in [key for key in reference if key != 'assistant']+['developer']:
     assert re.search(r"page\s*===\s*['\"]"+re.escape(feature)+r"['\"]",app),f'No page screen for {feature}'
-groups=app.split('const menuGroups:',1)[1].split('];',1)[0]
+groups=(SRC/'sidebarGroups.ts').read_text(encoding='utf-8').split('const menuGroups:',1)[1].split('];',1)[0]
 grouped=set(re.findall(r"'([^']+)'",','.join(re.findall(r'keys:\[([^\]]+)\]',groups))))
 assert menu_ids-grouped == {'settings','interviews','candidatesearch','helpdesk'},f'Navigation group coverage: {menu_ids-grouped}'
 assert 'PayrollWorkbench' in app and 'TaxCalculator' in app
@@ -59,7 +59,7 @@ assert "CultureModule" in app and (SRC/'CultureSuite.tsx').exists()
 culture_source=(SRC/'CultureSuite.tsx').read_text()
 for term in ['/career/plans','/voice/cases','/discipline/cases']:
     assert term in culture_source, f'Missing connected culture screen: {term}'
-assert '<ServiceCenter page={page}' in app and '/service-center/cases?' in (SRC/'ServiceCenter.tsx').read_text(encoding='utf-8')
+assert "page==='requestdesk'&&<ServiceCenter" in app and '/service-center/cases?' in (SRC/'ServiceCenter.tsx').read_text(encoding='utf-8')
 print(f'PASS design parity for SASS HRM v{release_version}: demo-reference palette + unified backgrounds; {len(reference)} original demo screens + Developer Console present; all navigation routes grouped.')
 print('PASS 1.5: Career Development, Employee Voice, Discipline and Request Desk screens/routes included.')
 print('NOTE: static checks do not prove browser visuals or networked MySQL integration.')

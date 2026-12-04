@@ -149,16 +149,21 @@ def estimate_india_monthly_pay(basic, hra, allowance, bonus=0, reimbursements=0,
         if D(value)<0: raise ValueError('Salary items and deductions cannot be negative')
     if not D(0)<=D(earned_fraction)<=D(1):raise ValueError('Earned fraction must be between 0 and 1')
     if not D(0)<=D(pf_wage_cap)<=D(1000000):raise ValueError('PF wage cap outside supported reference range')
+    # Round actual displayed line items first; sum in Decimal, so exports and
+    # payslip totals reconcile to the paise instead of rounding aggregates twice.
+    q=lambda value:D(value).quantize(CENT,rounding=ROUND_HALF_UP)
     frac=D(earned_fraction)
-    earned_basic=D(basic)*frac
-    gross=(D(basic)+D(hra)+D(allowance))*frac+D(bonus)
-    pay_total=gross+D(reimbursements)
-    pf= min(earned_basic,D(pf_wage_cap))*D('.12') if pf_enabled else D(0)
-    # ESI coverage/continuation/exemptions vary; only calculates percentage when payroll admin explicitly opts in.
-    esi= gross*D('.0075') if esi_enabled else D(0)
+    earned_basic=q(D(basic)*frac)
+    gross=earned_basic+q(D(hra)*frac)+q(D(allowance)*frac)+q(bonus)
+    reimbursements=q(reimbursements)
+    pay_total=gross+reimbursements
+    pf=q(min(D(basic)*frac,D(pf_wage_cap))*D('.12')) if pf_enabled else D(0)
+    # Eligibility is decided by qualified payroll staff, not by this estimate.
+    esi=q(gross*D('.0075')) if esi_enabled else D(0)
     employer_pf=pf
-    employer_esi=gross*D('.0325') if esi_enabled else D(0)
-    deducted=pf+esi+D(professional_tax)+D(other_deductions)+D(tds)
+    employer_esi=q(gross*D('.0325')) if esi_enabled else D(0)
+    professional_tax,other_deductions,tds=map(q,(professional_tax,other_deductions,tds))
+    deducted=pf+esi+professional_tax+other_deductions+tds
     if deducted>pay_total: raise ValueError('Deductions exceed payable compensation')
     return {'gross':money(gross),'reimbursements':money(reimbursements),'employee_pf':money(pf),
             'employer_pf':money(employer_pf),'employee_esi':money(esi),'employer_esi':money(employer_esi),

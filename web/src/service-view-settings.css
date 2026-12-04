@@ -1,0 +1,9 @@
+.service-view-settings{margin:0 0 14px;padding:12px 14px;border:1px solid #dce6ef;border-radius:10px;background:#fff;color:#142944}
+.service-view-settings summary{cursor:pointer;font-weight:700;padding:2px 0}
+.service-view-settings summary svg{vertical-align:middle}
+.service-view-settings p{margin:8px 0;color:#3f5268}
+.service-view-settings [role=alert] p{color:#a02323}
+.service-view-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:12px;margin:12px 0}
+.service-view-fields label,.service-current-filter{display:grid;gap:5px;min-width:0;font-weight:600}
+.service-view-fields select,.service-current-filter select{box-sizing:border-box;width:100%;padding:8px;border:1px solid #cad7e7;border-radius:6px;color:inherit;background:white}
+.service-current-filter{max-width:22rem;margin-bottom:12px}

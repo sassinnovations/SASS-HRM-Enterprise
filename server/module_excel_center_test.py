@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory() as directory:
         assert client.get(path,headers=staff).status_code == 403
         catalog = client.get(path,headers=admin)
         assert catalog.status_code == 200, catalog.text
-        assert len(catalog.json()['features']) == 73
+        assert len(catalog.json()['features']) == 75
         assert len(catalog.json()['datasets']) == len(DATASETS) == 26
         assert sorted(x['key'] for x in catalog.json()['datasets'] if x['importable']) == ['hr_task_templates', 'office_locations', 'service_categories']
         assert client.get('/api/admin/excel/export/employees.xlsx',headers=admin).status_code == 404
@@ -103,4 +103,4 @@ with tempfile.TemporaryDirectory() as directory:
         with main.db() as conn:
             events=[x['action'] for x in conn.execute('SELECT action FROM audit_events ORDER BY id')]
             assert events.count('excel.import_create') == 3 and 'excel.export_workbook' in events
-        print('PASS: 73 feature links, 26 curated Excel sheets, roles, formula safety, 3 create-only imports, preview signature, duplicate/atomic validation, existing editor compatibility and audit')
+        print('PASS: 75 feature links, 26 curated Excel sheets, roles, formula safety, 3 create-only imports, preview signature, duplicate/atomic validation, existing editor compatibility and audit')

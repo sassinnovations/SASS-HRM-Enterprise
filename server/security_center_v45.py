@@ -1,14 +1,17 @@
 """Account security activity: successful logins, user revocation, HR review.
 
-No JWT tokens, passwords, IP addresses or device identifiers are collected.
+No raw JWT tokens, passwords, IP addresses or device identifiers are collected.
+Individual logout retains a non-reusable digest of the signed token body.
 """
 import csv
 import io
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from fastapi import Depends, HTTPException, Response
-from pydantic import BaseModel, ConfigDict, Field
-from main import DB_ENGINE, app, audit, current_user, db, require_hr
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from leave_rules import write_lock, lock_clause
+from main import DB_ENGINE, SESSION_HOURS, app, audit, current_user, db, require_hr, session_claims
 
 LOGIN_RETENTION_DAYS = 180
 
@@ -34,6 +37,27 @@ def init_security_activity_v45():
     if DB_ENGINE == 'sqlite':
         with db() as conn:
             conn.executescript('''
+            CREATE TABLE IF NOT EXISTS employee_security_session_revocations (
+                id INTEGER PRIMARY KEY,
+                employee_id INTEGER REFERENCES employees(id) ON DELETE SET NULL,
+                session_digest TEXT NOT NULL UNIQUE,
+                revoked_at TEXT NOT NULL,
+                reason_code TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE INDEX IF NOT EXISTS ix_employee_security_session_revocations_1
+                ON employee_security_session_revocations(employee_id);
+            CREATE TABLE IF NOT EXISTS account_login_investigation_notes (
+                id INTEGER PRIMARY KEY,
+                login_event_id INTEGER REFERENCES account_login_events(id) ON DELETE SET NULL,
+                reviewer_id INTEGER REFERENCES employees(id) ON DELETE SET NULL,
+                finding_code TEXT NOT NULL,
+                review_status TEXT NOT NULL DEFAULT 'open' CHECK(review_status IN ('open','resolved','dismissed')),
+                reviewed_at TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE INDEX IF NOT EXISTS ix_account_login_investigation_notes_1 ON account_login_investigation_notes(login_event_id);
+            CREATE INDEX IF NOT EXISTS ix_account_login_investigation_notes_2 ON account_login_investigation_notes(reviewer_id);
             CREATE TABLE IF NOT EXISTS employee_security_preferences (
                 employee_id INTEGER PRIMARY KEY REFERENCES employees(id) ON DELETE CASCADE,
                 history_limit INTEGER NOT NULL DEFAULT 30,
@@ -61,7 +85,21 @@ def init_security_activity_v45():
 class SecurityDisplayPreferences(BaseModel):
     model_config = ConfigDict(extra='forbid')
     history_limit: Literal[10, 20, 30] = 30
-    display_timezone: Literal['local', 'utc'] = 'local'
+    display_timezone: str = Field(default='local', min_length=2, max_length=80)
+
+    @field_validator('display_timezone')
+    @classmethod
+    def valid_display_timezone(cls, value: str) -> str:
+        # Do not rewrite saved preferences that predate the worldwide selector.
+        if value in ('local', 'utc'):
+            return value
+        try:
+            if value.split('/')[0] in ('posix', 'right', 'localtime', 'posixrules'):
+                raise ValueError
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError('Select a recognized IANA time zone') from exc
+        return value
 
 
 class SecurityChecklistSettings(BaseModel):
@@ -210,13 +248,15 @@ def record_successful_login(conn, employee_id: int) -> None:
 
 
 @app.get('/api/security/me/activity')
-def my_security_activity(user=Depends(current_user)):
+def my_security_activity(response: Response,user=Depends(current_user),session=Depends(session_claims)):
+    response.headers['Cache-Control']='private, no-store'
     with db() as conn:
         entries = conn.execute('''SELECT id,created_at FROM account_login_events
             WHERE employee_id=? ORDER BY created_at DESC,id DESC LIMIT 30''',
             (user['id'],)).fetchall()
     return {'events':[dict(e) for e in entries],
-            'retention_days':LOGIN_RETENTION_DAYS, 'session_hours':8,
+            'retention_days':LOGIN_RETENTION_DAYS, 'session_hours':SESSION_HOURS,
+            'current_session_expires_at':datetime.fromtimestamp(int(session['exp']),timezone.utc).isoformat(),
             'note':'Only successful account sign-ins are recorded; passwords, devices and IP addresses are not stored.'}
 
 
@@ -254,6 +294,27 @@ def export_my_sign_ins(start_date: date | None = None, end_date: date | None = N
     })
 
 
+@app.post('/api/auth/logout-current')
+def revoke_current_session(user=Depends(current_user), session=Depends(session_claims)):
+    """Revoke only the presented signed session; keep other sign-ins valid."""
+    from leave_rules import write_lock, lock_clause
+    with db() as conn:
+        write_lock(conn, DB_ENGINE)
+        # Serialize duplicate requests for the same employee.
+        row = conn.execute('SELECT session_version,account_active,account_deleted_at FROM employees WHERE id=?'
+                           + lock_clause(DB_ENGINE), (user['id'],)).fetchone()
+        if not row or not row['account_active'] or row['account_deleted_at'] or row['session_version'] != session.get('ver', 0):
+            raise HTTPException(401, 'Session is no longer active')
+        digest = session['_session_digest']
+        if not conn.execute('SELECT id FROM employee_security_session_revocations WHERE session_digest=?', (digest,)).fetchone():
+            # MySQL DATETIME uses UTC without an offset; no token or digest is returned.
+            stamp = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
+            conn.execute('INSERT INTO employee_security_session_revocations(employee_id,session_digest,revoked_at,reason_code) VALUES(?,?,?,?)',
+                         (user['id'], digest, stamp, 'owner_logout'))
+            audit(conn, user['id'], 'auth.logout_current', f"employee:{user['id']}")
+    return {'revoked': True, 'message': 'This session was signed out.'}
+
+
 @app.post('/api/security/me/revoke-all')
 def revoke_my_sessions(user=Depends(current_user)):
     """Revokes current token too; frontend should clear session and return to login."""
@@ -283,7 +344,7 @@ def review_account_activity(q: str='', status: str='all', limit: int=100,
     if status=='inactive':where.append('e.account_active=0')
     if status=='never':where.append('NOT EXISTS (SELECT 1 FROM account_login_events n WHERE n.employee_id=e.id)')
     clause=(' WHERE '+' AND '.join(where)) if where else ''
-    sql=('''SELECT e.id,e.code,e.name,e.email,e.role,e.account_active,
+    sql=('''SELECT e.id,e.code,e.name,e.email,e.role,e.account_active,e.account_deleted_at,
          (SELECT MAX(n.created_at) FROM account_login_events n WHERE n.employee_id=e.id) AS last_login,
          (SELECT COUNT(*) FROM account_login_events n WHERE n.employee_id=e.id) AS successful_logins
          FROM employees e'''+clause+' ORDER BY e.id DESC LIMIT ?')
@@ -291,3 +352,68 @@ def review_account_activity(q: str='', status: str='all', limit: int=100,
         entries=conn.execute(sql,(*params,limit)).fetchall()
     return {'items':[dict(e) for e in entries], 'limit':limit,
             'note':'Each account’s history is pruned at its next login after 180 days. No device tracking.'}
+
+
+class LoginFinding(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    finding_code: Literal['employee_reported', 'unexpected_time', 'manual_review']
+
+
+class LoginFindingDecision(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    review_status: Literal['resolved', 'dismissed']
+
+
+def review_cutoff():
+    return (datetime.now(timezone.utc) - timedelta(days=LOGIN_RETENTION_DAYS)).isoformat()
+
+
+@app.get('/api/security/admin/accounts/{employee_id}/login-review')
+def login_review_events(employee_id: int, response: Response, actor=Depends(require_hr)):
+    response.headers['Cache-Control'] = 'private, no-store'
+    with db() as conn:
+        if not conn.execute('SELECT id FROM employees WHERE id=? AND account_deleted_at IS NULL', (employee_id,)).fetchone():
+            raise HTTPException(404, 'Account not found')
+        events = conn.execute("""SELECT e.id,e.created_at,n.id AS finding_id,n.finding_code,n.review_status,n.reviewed_at
+            FROM account_login_events e LEFT JOIN account_login_investigation_notes n ON n.login_event_id=e.id
+            WHERE e.employee_id=? AND e.created_at>=? ORDER BY e.created_at DESC,e.id DESC LIMIT 100""",
+            (employee_id, review_cutoff())).fetchall()
+    return {'items': [dict(e) for e in events], 'retention_days': LOGIN_RETENTION_DAYS}
+
+
+def lock_review_event(conn, employee_id, event_id):
+    write_lock(conn, DB_ENGINE)
+    # Lock the account first, then the event. This serializes duplicate reviews.
+    if not conn.execute('SELECT id FROM employees WHERE id=? AND account_deleted_at IS NULL' + lock_clause(DB_ENGINE), (employee_id,)).fetchone():
+        raise HTTPException(404, 'Account not found')
+    event = conn.execute('SELECT id FROM account_login_events WHERE id=? AND employee_id=? AND created_at>=?' + lock_clause(DB_ENGINE),
+                         (event_id, employee_id, review_cutoff())).fetchone()
+    if not event:
+        raise HTTPException(404, 'Recent sign-in event not found')
+
+
+@app.post('/api/security/admin/accounts/{employee_id}/login-review/{event_id}', status_code=201)
+def open_login_finding(employee_id: int, event_id: int, body: LoginFinding, actor=Depends(require_hr)):
+    with db() as conn:
+        lock_review_event(conn, employee_id, event_id)
+        if conn.execute('SELECT id FROM account_login_investigation_notes WHERE login_event_id=?' + lock_clause(DB_ENGINE), (event_id,)).fetchone():
+            raise HTTPException(409, 'This sign-in already has a review record')
+        result = conn.execute('INSERT INTO account_login_investigation_notes(login_event_id,reviewer_id,finding_code,review_status) VALUES(?,?,?,?)',
+                              (event_id, actor['id'], body.finding_code, 'open'))
+        audit(conn, actor['id'], 'security.login_review_opened', f'login_event:{event_id}', body.finding_code)
+        return {'id': result.lastrowid, 'review_status': 'open'}
+
+
+@app.patch('/api/security/admin/accounts/{employee_id}/login-review/{event_id}')
+def close_login_finding(employee_id: int, event_id: int, body: LoginFindingDecision, actor=Depends(require_hr)):
+    with db() as conn:
+        lock_review_event(conn, employee_id, event_id)
+        row = conn.execute('SELECT id,review_status FROM account_login_investigation_notes WHERE login_event_id=?' + lock_clause(DB_ENGINE), (event_id,)).fetchone()
+        if not row:
+            raise HTTPException(404, 'Review record not found')
+        if row['review_status'] != 'open':
+            raise HTTPException(409, 'Review already finalized; refresh before proceeding')
+        stamp = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
+        conn.execute('UPDATE account_login_investigation_notes SET review_status=?,reviewed_at=? WHERE id=?', (body.review_status, stamp, row['id']))
+        audit(conn, actor['id'], 'security.login_review_closed', f'login_event:{event_id}', body.review_status)
+        return {'id': row['id'], 'review_status': body.review_status}

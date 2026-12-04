@@ -23,9 +23,14 @@ with tempfile.TemporaryDirectory() as scratch:
   init=client.get('/api/admin/setup/overview',headers=h).json()
   assert init['database_engine']=='sqlite' and not next(c['ready'] for c in init['checks'] if c['key']=='mysql')
   company={'name':'Real HRM','legal_name':'Real HRM Solutions Private Limited','country':'India','timezone':'Asia/Kolkata','contact_email':'hr@company.example','website':'https://example.com'}
-  r=client.put('/api/admin/organization-profile',json=company,headers=h)
+  r=client.put('/api/admin/organization-profile',json={**company,'name':'  Real HRM  ','contact_email':'HR@COMPANY.EXAMPLE'},headers=h)
   assert r.status_code==200,r.text
+  returned=r.json()['profile']
+  assert {k:returned[k] for k in company}==company
+  assert returned==client.get('/api/admin/organization-profile',headers=h).json()
   assert client.get('/api/admin/organization-profile',headers=h).json()['legal_name']==company['legal_name']
+  assert client.put('/api/admin/organization-profile',json={**company,'name':'   '},headers=h).status_code==422
+  assert client.get('/api/admin/organization-profile',headers=h).json()['name']==company['name']
   assert client.get('/api/admin/setup/overview',headers=h).json()['completed']>=1
   assert client.put('/api/admin/organization-profile',json={**company,'website':'http://unsafe.com'},headers=h).status_code==422
   dep=client.post('/api/organization/departments',headers=h,json={'name':'Engineering','location':'Chennai'})

@@ -6,12 +6,13 @@ in each source query, not by a frontend filter.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Literal
 
 from fastapi import Depends, HTTPException, Query
-from pydantic import BaseModel, Field
-from main import app, current_user, db
+from pydantic import BaseModel, Field, ConfigDict
+from main import app, current_user, db, DB_ENGINE, audit
+from leave_rules import write_lock, lock_clause
 
 Category = Literal['all', 'people', 'tasks', 'leave', 'helpdesk', 'expenses',
                    'policies', 'announcements', 'recruitment', 'requests']
@@ -40,6 +41,14 @@ def init_global_search_v37():
             id INTEGER PRIMARY KEY, employee_id INTEGER NOT NULL REFERENCES employees(id),
             query_text TEXT NOT NULL, category TEXT NOT NULL, created_at TEXT NOT NULL,
             UNIQUE(employee_id, query_text, category)
+          );
+          CREATE TABLE IF NOT EXISTS employee_search_alert_subscriptions (
+            id INTEGER PRIMARY KEY, employee_id INTEGER REFERENCES employees(id) ON DELETE SET NULL,
+            saved_search_id INTEGER REFERENCES employee_saved_searches(id) ON DELETE SET NULL,
+            frequency TEXT NOT NULL CHECK(frequency IN ('daily','weekly')),
+            enabled INTEGER NOT NULL DEFAULT 1, last_checked_at TEXT,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(employee_id,saved_search_id)
           );
         ''')
 
@@ -128,6 +137,7 @@ def save_search(body: SavedSearchIn, user=Depends(current_user)):
     if len(term) < 2:
         raise HTTPException(422, 'Enter at least two non-space characters')
     with db() as conn:
+        _lock_search_owner(conn, user['id'])
         exists = conn.execute('SELECT id FROM employee_saved_searches '
                               'WHERE employee_id=? AND query_text=? AND category=?',
                               (user['id'], term, body.category)).fetchone()
@@ -147,10 +157,82 @@ def save_search(body: SavedSearchIn, user=Depends(current_user)):
 @app.delete('/api/search/saved/{saved_id}')
 def delete_saved_search(saved_id: int, user=Depends(current_user)):
     with db() as conn:
+        _lock_search_owner(conn, user['id'])
         record = conn.execute('SELECT id FROM employee_saved_searches WHERE id=? AND employee_id=?',
                               (saved_id, user['id'])).fetchone()
         if not record:
             raise HTTPException(404, 'Saved search not found')
+        conn.execute('DELETE FROM employee_search_alert_subscriptions WHERE saved_search_id=? AND employee_id=?', (saved_id, user['id']))
         conn.execute('DELETE FROM employee_saved_searches WHERE id=? AND employee_id=?',
                      (saved_id, user['id']))
     return {'removed': True}
+
+
+# Saved-search review preferences are personal; no background jobs or notifications.
+class SearchReviewIn(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    frequency: Literal['daily','weekly']
+    enabled: bool = Field(strict=True)
+
+
+def _lock_search_owner(conn, employee_id):
+    write_lock(conn, DB_ENGINE)
+    conn.execute('SELECT id FROM employees WHERE id=?'+lock_clause(DB_ENGINE),(employee_id,)).fetchone()
+
+
+def _review_search(conn, saved_id, user):
+    row = conn.execute('SELECT id,query_text,category FROM employee_saved_searches WHERE id=? AND employee_id=?'+lock_clause(DB_ENGINE),(saved_id,user['id'])).fetchone()
+    if not row:
+        raise HTTPException(404,'Saved search not found')
+    if row['category'] not in ('all', *SOURCES) or (row['category'] in ADMIN_ONLY_ALL and user['role']=='employee'):
+        raise HTTPException(403,'Saved search category is unavailable to your role')
+    return row
+
+
+def _review_state(row):
+    checked = row['last_checked_at']
+    dt = datetime.fromisoformat(str(checked)).replace(tzinfo=timezone.utc) if checked else None
+    next_at = dt + timedelta(days=1 if row['frequency']=='daily' else 7) if dt else None
+    return {'saved_search_id':row['saved_search_id'],'frequency':row['frequency'],
+            'enabled':bool(row['enabled']),'last_checked_at':dt.isoformat() if dt else None,
+            'next_review_at':next_at.isoformat() if next_at else None,
+            'due':bool(row['enabled']) and (next_at is None or next_at<=datetime.now(timezone.utc))}
+
+
+@app.get('/api/search/reviews')
+def search_reviews(user=Depends(current_user)):
+    with db() as conn:
+        records=conn.execute("""SELECT a.saved_search_id,a.frequency,a.enabled,a.last_checked_at,s.category
+            FROM employee_search_alert_subscriptions a JOIN employee_saved_searches s
+            ON s.id=a.saved_search_id AND s.employee_id=a.employee_id WHERE a.employee_id=? ORDER BY a.saved_search_id""",(user['id'],)).fetchall()
+        return [_review_state(r) for r in records if not (r['category'] in ADMIN_ONLY_ALL and user['role']=='employee')]
+
+
+@app.put('/api/search/reviews/{saved_id}')
+def save_search_review(saved_id:int, body:SearchReviewIn, user=Depends(current_user)):
+    with db() as conn:
+        _lock_search_owner(conn,user['id'])
+        _review_search(conn,saved_id,user)
+        existing=conn.execute('SELECT id FROM employee_search_alert_subscriptions WHERE employee_id=? AND saved_search_id=?'+lock_clause(DB_ENGINE),(user['id'],saved_id)).fetchone()
+        if existing:
+            conn.execute('UPDATE employee_search_alert_subscriptions SET frequency=?,enabled=? WHERE employee_id=? AND saved_search_id=?',(body.frequency,int(body.enabled),user['id'],saved_id))
+        else:
+            conn.execute('INSERT INTO employee_search_alert_subscriptions(employee_id,saved_search_id,frequency,enabled) VALUES(?,?,?,?)',(user['id'],saved_id,body.frequency,int(body.enabled)))
+        audit(conn,user['id'],'search.review_settings',f'saved_search:{saved_id}',f'{body.frequency}; enabled={body.enabled}')
+        return _review_state(conn.execute('SELECT saved_search_id,frequency,enabled,last_checked_at FROM employee_search_alert_subscriptions WHERE employee_id=? AND saved_search_id=?',(user['id'],saved_id)).fetchone())
+
+
+@app.post('/api/search/reviews/{saved_id}/check')
+def check_search_review(saved_id:int,user=Depends(current_user)):
+    with db() as conn:
+        _lock_search_owner(conn,user['id'])
+        saved=_review_search(conn,saved_id,user)
+        row=conn.execute('SELECT id,saved_search_id,frequency,enabled,last_checked_at FROM employee_search_alert_subscriptions WHERE employee_id=? AND saved_search_id=?'+lock_clause(DB_ENGINE),(user['id'],saved_id)).fetchone()
+        if not row or not row['enabled']:
+            raise HTTPException(409,'Enable manual reviews first')
+        selected=list(SOURCES) if saved['category']=='all' else [saved['category']]
+        count=sum(len(_source_rows(conn,user,kind,_escaped_pattern(saved['query_text']))) for kind in selected)
+        stamp=datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
+        conn.execute('UPDATE employee_search_alert_subscriptions SET last_checked_at=? WHERE id=?',(stamp,row['id']))
+        audit(conn,user['id'],'search.review_checked',f'saved_search:{saved_id}')
+        return {**_review_state({**dict(row),'last_checked_at':stamp}),'matching_records':count,'max_per_category':60}

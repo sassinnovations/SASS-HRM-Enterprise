@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import base64
 import binascii
-import csv
 import hashlib
 import hmac
 import io
@@ -20,17 +19,16 @@ import sqlite3
 import zipfile
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
 
 from fastapi import Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field, ValidationError
 from main import JWT_SECRET, app, audit, db, require_hr
+from feature_registry import canonical_feature_contracts, canonical_feature_key
 
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024
 MAX_ROWS = 500
 MAX_EXPORT_ROWS = 5000
-ROOT = Path(__file__).resolve().parent.parent
 
 
 @dataclass(frozen=True)
@@ -184,12 +182,11 @@ def _export_rows(conn, dataset: Dataset, limit: int):
 
 def _catalog():
     rows = []
-    with (ROOT / 'docs' / 'FEATURE_SCREEN_DATABASE_CONTRACTS.csv').open(encoding='utf-8-sig', newline='') as fp:
-        for row in csv.DictReader(fp):
-            related = [x.key for x in DATASETS if x.feature == row['feature_key']]
-            rows.append({'key': row['feature_key'], 'name': row['feature_name'], 'domain': row['domain'],
-                         'url': row['feature_url'], 'settings': row['settings_page'],
-                         'datasets': related, 'management': 'Open the existing feature for authorized create/edit/delete; not a generic table editor.'})
+    for row in canonical_feature_contracts():
+        related = [x.key for x in DATASETS if canonical_feature_key(x.feature) == row['feature_key']]
+        rows.append({'key': row['feature_key'], 'name': row['feature_name'], 'domain': row['domain'],
+                     'url': row['feature_url'], 'settings': row['settings_page'],
+                     'datasets': related, 'management': 'Open the existing feature for authorized create/edit/delete; not a generic table editor.'})
     return rows
 
 
@@ -261,22 +258,26 @@ def _file_bytes(body: ImportPayload) -> bytes:
     return binary
 
 
-def _preview_sign(uid: int, module: str, content: bytes) -> str:
+def _source_digest(filename: str, content: bytes) -> str:
+    return hashlib.sha256(filename.encode('utf-8') + b'\0' + content).hexdigest()
+
+
+def _preview_sign(uid: int, module: str, filename: str, content: bytes) -> str:
     expiry = int(datetime.now(timezone.utc).timestamp()) + 600
     nonce = secrets.token_hex(8)
-    message = f'{uid}:{module}:{hashlib.sha256(content).hexdigest()}:{expiry}:{nonce}'
+    message = f'{uid}:{module}:{_source_digest(filename,content)}:{expiry}:{nonce}'
     encoded = base64.urlsafe_b64encode(message.encode()).decode().rstrip('=')
     return encoded + '.' + hmac.new(JWT_SECRET.encode(), encoded.encode(), hashlib.sha256).hexdigest()
 
 
-def _preview_check(token: str | None, uid: int, module: str, content: bytes):
+def _preview_check(token: str | None, uid: int, module: str, filename: str, content: bytes):
     try:
         encoded, tag = (token or '').split('.', 1)
         expected = hmac.new(JWT_SECRET.encode(), encoded.encode(), hashlib.sha256).hexdigest()
         if not hmac.compare_digest(tag, expected):
             raise ValueError('Bad signature')
         signed_uid, signed_module, digest, expiry, _nonce = base64.urlsafe_b64decode(encoded + '=' * (-len(encoded) % 4)).decode().split(':')
-        if (signed_uid != str(uid) or signed_module != module or digest != hashlib.sha256(content).hexdigest()
+        if (signed_uid != str(uid) or signed_module != module or digest != _source_digest(filename,content)
                 or int(expiry) < int(datetime.now(timezone.utc).timestamp())):
             raise ValueError('Expired or modified')
     except (AttributeError, TypeError, ValueError, UnicodeDecodeError) as exc:
@@ -353,8 +354,10 @@ def _save_rows(conn, module: str, records, actor_id: int) -> int:
                 raise HTTPException(409, 'Duplicate task template title in import or database')
             seen.add(key)
         for row in records:
-            conn.execute('INSERT INTO hr_task_templates(title,guidance,priority,due_offset_days,created_by,created_at) VALUES(?,?,?,?,?,?)',
+            from workforce_planning_v36 import record_template_revision
+            inserted=conn.execute('INSERT INTO hr_task_templates(title,guidance,priority,due_offset_days,created_by,created_at) VALUES(?,?,?,?,?,?)',
                          (row.title.strip(), row.guidance.strip(), row.priority, row.due_offset_days, actor_id, now()))
+            record_template_revision(conn,inserted.lastrowid,actor_id)
     elif module == 'service_categories':
         seen = set()
         for row in records:
@@ -401,14 +404,14 @@ def preview_module_excel(module: str, body: ImportPayload, user=Depends(require_
             errors += [{'row': 0, 'message': x} for x in _duplicates(conn, module, records)]
     return {'module': module, 'valid_rows': len(records) if not errors else 0,
             'errors': errors[:40], 'sample': [r.model_dump() for r in records[:5]] if not errors else [],
-            'preview_token': _preview_sign(user['id'], module, content) if not errors else None,
+            'preview_token': _preview_sign(user['id'], module, body.filename, content) if not errors else None,
             'note': 'Creates NEW master records only; it never overwrites, deletes or assigns employees.'}
 
 
 @app.post('/api/admin/excel/import/{module}/commit', status_code=201)
 def commit_module_excel(module: str, body: ImportPayload, user=Depends(require_hr)):
     content = _file_bytes(body)
-    _preview_check(body.preview_token, user['id'], module, content)
+    _preview_check(body.preview_token, user['id'], module, body.filename, content)
     records, errors = _import_records(module, body.filename, content)
     if errors:
         raise HTTPException(422, {'errors': errors[:40]})

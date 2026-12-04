@@ -24,6 +24,12 @@ with tempfile.TemporaryDirectory() as tmp:
         assert all(r.status_code==200 for r in (first,second,third))
         headers=[{'Authorization':'Bearer '+r.json()['token']} for r in (first,second,third)]
         me=client.get('/api/security/me/activity',headers=headers[2]);assert me.status_code==200,me.text
+        from jwt import decode
+        assert me.headers['cache-control']=='private, no-store'
+        token_payload=decode(third.json()['token'],main.JWT_SECRET,algorithms=['HS256'],issuer=main.JWT_ISSUER)
+        assert datetime.fromisoformat(me.json()['current_session_expires_at']).timestamp()==token_payload['exp']
+        assert me.json()['session_hours']==main.SESSION_HOURS==8
+        assert 'token' not in me.json()
         assert len(me.json()['events'])==1,me.text
         assert set(me.json()['events'][0])=={'id','created_at'}
         assert 'password' not in str(me.json()['events']).lower()
@@ -32,7 +38,7 @@ with tempfile.TemporaryDirectory() as tmp:
         allr=client.get('/api/security/admin/activity',headers=headers[0]);assert allr.status_code==200,allr.text
         assert len(allr.json()['items'])==3
         assert all(item['successful_logins']==1 for item in allr.json()['items'])
-        assert all('password_hash' not in item for item in allr.json()['items'])
+        assert all('password_hash' not in item and 'current_session_expires_at' not in item for item in allr.json()['items'])
         assert len(client.get('/api/security/admin/activity?status=never',headers=headers[0]).json()['items'])==0
         assert client.get('/api/security/admin/activity?status=bogus',headers=headers[0]).status_code==422
         assert client.get('/api/security/admin/activity?limit=500',headers=headers[0]).status_code==422
@@ -79,6 +85,14 @@ with tempfile.TemporaryDirectory() as tmp:
             assert client.get(preferences,headers=other).json()==default
         assert client.put(preferences,headers=headers[2],json={'history_limit':200}).status_code==422
         assert client.put(preferences,headers=headers[2],json={'employee_id':2}).status_code==422
+
+        worldwide={**configured,'display_timezone':'America/Argentina/Buenos_Aires'}
+        assert client.put(preferences,headers=headers[2],json=worldwide).json()==worldwide
+        assert client.get(preferences,headers=headers[2]).json()==worldwide
+        for invalid in ('Not/A_Real_Place', '../UTC', 'posix/UTC', 'localtime'):
+            assert client.put(preferences,headers=headers[2],json={**configured,'display_timezone':invalid}).status_code==422
+        assert client.get(preferences,headers=headers[2]).json()==worldwide
+        assert client.put(preferences,headers=headers[2],json=configured).json()==configured
 
         checklist_defaults={'status_filter':'all','sort_order':'due','default_due':'none'}
         checklist_configured={'status_filter':'due','sort_order':'title','default_due':'week'}

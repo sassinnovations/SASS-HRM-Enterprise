@@ -29,12 +29,21 @@ def install_smoke_sql():
     migration = (d/'28_WORKSPACE_PERSISTENT_SETTINGS_ADD_ONLY.sql').read_text(encoding='utf-8')
     installer = (d/'02_FRESH_INSTALL_ALL_IN_ONE.sql').read_text(encoding='utf-8')
     view_defaults = (d/'29_WORKSPACE_VIEW_DEFAULTS_ADD_ONLY.sql').read_text(encoding='utf-8')
-    previous, separator, tail = current.partition(view_defaults)
+    service_defaults = (d/'30_SERVICE_VIEW_SETTINGS_ADD_ONLY.sql').read_text(encoding='utf-8')
+    attachments = (d/'31_DOCUMENT_ATTACHMENTS_ADD_ONLY.sql').read_text(encoding='utf-8')
+    expansion = (d/'32_ENTERPRISE_FEATURE_DATA_ADD_ONLY.sql').read_text(encoding='utf-8')
+    current, separator, tail = current.partition(expansion)
+    assert separator and not tail.strip()
+    before_attachments, separator, tail = current.partition(attachments)
+    assert separator and not tail.strip()
+    prior, separator, tail = before_attachments.partition(service_defaults)
+    assert separator and not tail.strip()
+    previous, separator, tail = prior.partition(view_defaults)
     assert separator and not tail.strip()
     old, separator, tail = previous.partition(migration)
     assert separator and not tail.strip()
     statements = split_ddl(installer)
-    statements += [module_assert("(SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='sass_hrm' AND TABLE_TYPE='BASE TABLE' AND TABLE_NAME<>'qa_assertions')=288")]
+    statements += [module_assert("(SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='sass_hrm' AND TABLE_TYPE='BASE TABLE' AND TABLE_NAME<>'qa_assertions')=330")]
     statements.insert(-1, 'CREATE TABLE qa_assertions (ok INT NOT NULL CHECK(ok=1))')
     statements += [
         'CREATE DATABASE sass_workspace_upgrade_qa',
@@ -94,6 +103,30 @@ def install_smoke_sql():
         "DELETE FROM self_service_drafts WHERE id=1",
         module_assert("(SELECT COUNT(*) FROM self_service_draft_organization)=0"),
     ]
+    statements += split_ddl(service_defaults)*2 + [
+        module_assert("(SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND TABLE_TYPE='BASE TABLE')=290"),
+        "INSERT INTO employee_service_view_settings(employee_id,module,settings_json) VALUES(1,'assets','{}'),(1,'documents','{}')",
+        module_assert("(SELECT COUNT(*) FROM employee_service_view_settings WHERE employee_id=1)=2"),
+        module_assert("(SELECT COUNT(*) FROM leave_requests WHERE id=1 AND status='Approved')=1"),
+    ]
+    statements += [
+        "INSERT INTO documents(id,employee_id,title,document_type,created_at) VALUES(1,1,'Old document','HR Form','2026-11-25T10:00:00')",
+    ] + split_ddl(attachments)*2 + [
+        module_assert("(SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND TABLE_TYPE='BASE TABLE')=291"),
+        module_assert("(SELECT COUNT(*) FROM documents WHERE id=1 AND title='Old document')=1"),
+        "INSERT INTO document_attachments(document_id,filename,byte_count,contents) VALUES(1,'qa.pdf',3,UNHEX('00FF80'))",
+        module_assert("(SELECT COUNT(*) FROM document_attachments WHERE document_id=1 AND HEX(contents)='00FF80')=1"),
+        "DELETE FROM documents WHERE id=1",
+        module_assert("(SELECT COUNT(*) FROM document_attachments)=0"),
+    ]
+    statements += split_ddl(expansion)*2 + [
+        module_assert("(SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND TABLE_TYPE='BASE TABLE' AND TABLE_NAME<>'qa_assertions')=330"),
+        module_assert("(SELECT COUNT(*) FROM employees WHERE id=1 AND code='QA')=1"),
+        "INSERT INTO employee_dashboard_widgets(employee_id,widget_key,position) VALUES(1,'qa',1)",
+        "INSERT INTO ai_action_proposals(id,actor_id,operation,args_json,preview,created_at,expires_at,result_json) VALUES('qa-proposal',1,'qa','{}','qa','2026-01-01','2026-01-02','{}')",
+        "INSERT INTO ai_action_execution_receipts(proposal_id,execution_key,started_at,outcome) VALUES('qa-proposal',REPEAT('a',64),CURRENT_TIMESTAMP,'pending')",
+        module_assert("(SELECT COUNT(*) FROM ai_action_execution_receipts WHERE proposal_id='qa-proposal')=1"),
+    ]
     # MySQL's bootstrap file expects one complete statement per line.
     return '\n'.join(' '.join(stmt.splitlines())+';' for stmt in statements)+'\n'
 
@@ -121,7 +154,7 @@ def main():
         for name in ('sass_hrm','sass_workspace_upgrade_qa'):
             if not (tmp/'data'/name/'qa_assertions.ibd').exists():
                 raise SystemExit('MySQL did not execute the expected smoke assertions.')
-    print('PASS real MySQL 8.4 DDL: 288-table fresh install, both additive upgrades reapplied twice, old synthetic rows, new settings and cascades.')
+    print('PASS real MySQL 8.4 DDL: 330-table fresh install, five additive upgrades reapplied twice, old synthetic rows, new settings and cascades.')
 
 
 if __name__=='__main__':

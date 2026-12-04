@@ -30,11 +30,11 @@ with tempfile.TemporaryDirectory() as root:
         endpoint='/api/ai/copilot/commands/preview'
         assert client.post(endpoint,json={'command':'Edit Employee HRIS'}).status_code==401
         assert client.get('/api/ai/copilot/workflows').status_code==401
-        assert len(catalog())==73
+        assert len(catalog())==75
         # Every authorized module has an operation plan; even developer is protected.
         admin_features=client.get('/api/ai/copilot/features',headers=admin).json()
         staff_features=client.get('/api/ai/copilot/features',headers=staff).json()
-        assert len(admin_features)==72 and len(staff_features)<72
+        assert len(admin_features)==74 and len(staff_features)<74
         for row in admin_features:
             r=client.post(endpoint,headers=admin,json={'command':'Edit '+row['key']})
             assert r.status_code==200,(row['key'],r.text)
@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory() as root:
         with main.db() as c:
             admin_id=c.execute("SELECT id FROM employees WHERE email='hr@example.test'").fetchone()[0]
             c.execute('INSERT INTO developer_grants(employee_id,enabled,granted_at) VALUES(?,?,?)',(admin_id,1,'2026-11-25'))
-        assert len(client.get('/api/ai/copilot/features',headers=admin).json())==73
+        assert len(client.get('/api/ai/copilot/features',headers=admin).json())==75
         developer_plan=client.post(endpoint,headers=admin,json={'command':'Edit developer'})
         assert developer_plan.status_code==200 and developer_plan.json()['plans'][0]['feature_key']=='developer'
         # No escalation by saying an admin-only feature name or selecting it as context.
@@ -87,4 +87,4 @@ with tempfile.TemporaryDirectory() as root:
         with main.db() as c:
             assert c.execute('SELECT COUNT(*) FROM ai_action_proposals').fetchone()[0]==0
             assert c.execute('SELECT COUNT(*) FROM audit_events WHERE action LIKE "ai.action%"').fetchone()[0]==0
-        print('PASS AI v8: 73-feature command planning, role-scoped multi-module guides, no unconfirmed writes, protected screens')
+        print('PASS AI v8: 75-feature command planning, role-scoped multi-module guides, no unconfirmed writes, protected screens')

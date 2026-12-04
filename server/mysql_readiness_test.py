@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory() as directory:
         assert client.get('/api/admin/database/status').status_code == 401
         # Simulate a raw MySQL connection that supports the required zero-row reads.
         class Raw:
-            def __init__(self, fail=False):self.fail=fail;self.seen=[];self.closed=False
+            def __init__(self, fail=None):self.fail=fail;self.seen=[];self.closed=False
             def cursor(self):
                 raw=self
                 class Cur:
@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory() as directory:
                     def __exit__(self,*args):return False
                     def execute(self,sql):
                         raw.seen.append(sql)
-                        if raw.fail and 'salary_packages' in sql:raise OSError('Simulated missing table')
+                        if raw.fail and raw.fail in sql:raise OSError('Simulated missing table')
                 return Cur()
             def close(self):self.closed=True
         original_engine, original_raw=main.DB_ENGINE,mysql_backend.raw_mysql_connection
@@ -35,13 +35,15 @@ with tempfile.TemporaryDirectory() as directory:
             good=Raw()
             mysql_backend.raw_mysql_connection=lambda:good
             assert client.get('/api/ready').status_code==200
-            assert good.closed and len(good.seen)==8
+            assert good.closed and len(good.seen)==9
+            assert any('employee_security_session_revocations' in query for query in good.seen)
             assert all(query.strip().lower().startswith('select ') for query in good.seen)
-            bad=Raw(fail=True)
-            mysql_backend.raw_mysql_connection=lambda:bad
-            failure=client.get('/api/ready')
-            assert failure.status_code==503 and bad.closed
-            assert 'missing table' not in failure.text.lower()
+            for missing in ('salary_packages','employee_security_session_revocations'):
+                bad=Raw(fail=missing)
+                mysql_backend.raw_mysql_connection=lambda:bad
+                failure=client.get('/api/ready')
+                assert failure.status_code==503 and bad.closed
+                assert 'missing table' not in failure.text.lower()
         finally:
             main.DB_ENGINE=original_engine
             mysql_backend.raw_mysql_connection=original_raw

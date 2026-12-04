@@ -2,17 +2,20 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import re
 import sqlite3
 from datetime import date, datetime, timezone, timedelta
-from typing import Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Query, Response
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from main import app, db, rows, current_user, require_hr, require_manager, audit
+from leave_rules import leave_balances_for, leave_today, lock_clause, write_lock
+from main import DB_ENGINE
 
 
 def now(): return datetime.now(timezone.utc).isoformat()
@@ -65,6 +68,12 @@ def init_enterprise():
         CREATE TABLE IF NOT EXISTS offboarding (id INTEGER PRIMARY KEY,employee_id INTEGER NOT NULL,last_working_day TEXT NOT NULL,reason TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Requested',created_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS expenses (id INTEGER PRIMARY KEY,employee_id INTEGER NOT NULL,title TEXT NOT NULL,amount REAL NOT NULL,currency TEXT NOT NULL DEFAULT 'INR',category TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Pending',created_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY,employee_id INTEGER NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,is_read INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS policy_revision_versions (
+          id INTEGER PRIMARY KEY, policy_id INTEGER NOT NULL REFERENCES policies(id),
+          revision_number INTEGER NOT NULL, content_sha256 TEXT NOT NULL,
+          effective_from TEXT, published_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          UNIQUE(policy_id,revision_number));
+        CREATE INDEX IF NOT EXISTS idx_policy_revision_versions_parent ON policy_revision_versions(policy_id);
         CREATE INDEX IF NOT EXISTS idx_tickets_employee ON tickets(employee_id);
         CREATE INDEX IF NOT EXISTS idx_goals_employee ON goals(employee_id);
         CREATE INDEX IF NOT EXISTS idx_onboarding_employee ON onboarding(employee_id);
@@ -146,10 +155,22 @@ class AssetIn(BaseModel):
     employee_id: int
     asset_name: str=Field(min_length=2,max_length=120)
     serial_number: str=Field(min_length=3,max_length=100)
-class DocumentIn(BaseModel):
-    employee_id: int
+class DocumentMetadata(BaseModel):
     title: str=Field(min_length=3,max_length=120)
+    document_type: Literal['Contract','HR Form','Compliance','Certificate','Other']
+
+    @field_validator('title', mode='before')
+    @classmethod
+    def trim_title(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+class DocumentIn(DocumentMetadata):
+    employee_id: int
+    attachment: Any = None  # Validated separately so private bytes are never echoed on validation errors.
     document_type: Literal['Contract','HR Form','Compliance','Certificate','Other']='HR Form'
+
+
 class OffboardIn(BaseModel):
     last_working_day: date
     reason: str=Field(min_length=4,max_length=500)
@@ -167,6 +188,11 @@ class ExpenseIn(BaseModel):
 class ExpenseState(BaseModel):
     status: Literal['Approved','Rejected']
     reason: str=Field(min_length=5,max_length=500)
+
+    @field_validator('reason', mode='before')
+    @classmethod
+    def trim_reason(cls, value):
+        return value.strip() if isinstance(value, str) else value
 
 class ShiftIn(BaseModel):
     name: str=Field(min_length=2,max_length=100)
@@ -246,7 +272,9 @@ def update_shift_template(shift_id: int, body: ShiftIn, user=Depends(require_hr)
 def delete_shift_template(shift_id: int, body: ShiftDeleteIn, user=Depends(require_hr)):
     reason = shift_delete_reason(body)
     with db() as c:
-        record(c, 'shifts', shift_id)
+        write_lock(c,DB_ENGINE)
+        if not c.execute('SELECT id FROM shifts WHERE id=?'+lock_clause(DB_ENGINE),(shift_id,)).fetchone(): raise HTTPException(404,'Shift not found')
+        if c.execute('SELECT id FROM shift_coverage_requirements WHERE shift_id=? LIMIT 1',(shift_id,)).fetchone(): raise HTTPException(409,'Remove staffing requirements before deleting the shift')
         if c.execute('SELECT 1 FROM shift_assignments WHERE shift_id=? LIMIT 1', (shift_id,)).fetchone():
             raise HTTPException(409, 'Shift is assigned to employee schedules; remove future assignments first. Historical assignments cannot be deleted here')
         c.execute('DELETE FROM shifts WHERE id=?', (shift_id,))
@@ -535,12 +563,9 @@ def update_employee(employee_id:int,body:EmployeePatch,user=Depends(require_hr))
             'changed_fields':list(next_values)}
 
 @app.get('/api/leave/balances/me')
-def leave_balances(user=Depends(current_user)):
+def leave_balances(user=Depends(current_user), year: Annotated[int | None, Query(ge=1900, le=9999)] = None):
     with db() as c:
-        entitlement={r['leave_type']:r['days'] for r in fetch(c,'SELECT leave_type,days FROM leave_entitlements')}
-        used=fetch(c,"SELECT leave_type,SUM(days) used FROM leave_requests WHERE employee_id=? AND status='Approved' AND substr(start_date,1,4)=? GROUP BY leave_type",(user['id'],str(date.today().year)))
-    tally={r['leave_type']:r['used'] for r in used}
-    return [{'type':k,'entitled':v,'used':tally.get(k,0),'remaining':max(0,v-tally.get(k,0))} for k,v in entitlement.items()]
+        return leave_balances_for(c, user['id'], leave_today(c).year if year is None else year)
 
 @app.get('/api/recruitment/jobs')
 def get_jobs(user=Depends(require_manager)):
@@ -590,8 +615,13 @@ def create_onboarding(body:OnboardIn,user=Depends(require_hr)):
 @app.patch('/api/onboarding/{item_id}')
 def complete_onboarding(item_id:int,body:StatusOnly,user=Depends(current_user)):
     with db() as c:
-        item=record(c,'onboarding',item_id)
+        write_lock(c,DB_ENGINE)
+        item=c.execute('SELECT * FROM onboarding WHERE id=?'+lock_clause(DB_ENGINE),(item_id,)).fetchone()
+        needs(item is not None,'Record not found',404)
         needs(user['role']=='admin' or item['employee_id']==user['id'])
+        if body.status=='Completed' and item['status']!='Completed':
+            needs(not c.execute("SELECT id FROM onboarding_orientation_sessions WHERE onboarding_id=? AND attendance_status NOT IN ('attended','cancelled') LIMIT 1"+lock_clause(DB_ENGINE),(item_id,)).fetchone(),'Resolve scheduled or missed orientation sessions first',409)
+            needs(not c.execute("SELECT id FROM onboarding_equipment_requests WHERE onboarding_id=? AND request_status NOT IN ('delivered','cancelled') LIMIT 1"+lock_clause(DB_ENGINE),(item_id,)).fetchone(),'Resolve requested or allocated equipment before completing onboarding',409)
         c.execute('UPDATE onboarding SET status=? WHERE id=?',(body.status,item_id))
         audit(c,user['id'],'onboarding.updated',f'onboarding:{item_id}',body.status)
         return {'status':body.status}
@@ -613,8 +643,12 @@ def create_goal(body:GoalIn,user=Depends(current_user)):
 @app.patch('/api/performance/goals/{goal_id}')
 def goal_progress(goal_id:int,body:GoalProgress,user=Depends(current_user)):
     with db() as c:
+        write_lock(c,DB_ENGINE)
+        c.execute('SELECT id FROM goals ORDER BY id'+lock_clause(DB_ENGINE)).fetchall()
         goal=record(c,'goals',goal_id)
         access_employee(user,goal['employee_id'])
+        if body.progress==100 and c.execute("SELECT d.id FROM goal_dependency_links d JOIN goals g ON g.id=d.depends_on_id WHERE d.goal_id=? AND d.relationship='blocks' AND g.progress<100 LIMIT 1"+lock_clause(DB_ENGINE),(goal_id,)).fetchone(): raise HTTPException(409,'Complete blocking goals first')
+        if body.progress<100 and c.execute("SELECT d.id FROM goal_dependency_links d JOIN goals g ON g.id=d.goal_id WHERE d.depends_on_id=? AND d.relationship='blocks' AND g.progress=100 LIMIT 1"+lock_clause(DB_ENGINE),(goal_id,)).fetchone(): raise HTTPException(409,'A completed dependent goal requires this goal')
         state='Completed' if body.progress==100 else 'In Progress'
         if body.progress == goal['progress'] and not body.note.strip():
             raise HTTPException(409,'No progress change to record')
@@ -659,7 +693,11 @@ def get_enrollments(user=Depends(current_user)):
 @app.post('/api/training/enrollments',status_code=201)
 def enroll_course(body:EnrollmentIn,user=Depends(current_user)):
     with db() as c:
-        record(c,'courses',body.course_id)
+        write_lock(c,DB_ENGINE)
+        needs(c.execute('SELECT id FROM courses WHERE id=?'+lock_clause(DB_ENGINE),(body.course_id,)).fetchone() is not None,'Course not found',404)
+        required=c.execute('SELECT prerequisite_id FROM training_course_prerequisites WHERE course_id=? AND mandatory=1'+lock_clause(DB_ENGINE),(body.course_id,)).fetchall()
+        for item in required:
+            needs(c.execute("SELECT id FROM enrollments WHERE employee_id=? AND course_id=? AND status='Completed'"+lock_clause(DB_ENGINE),(user['id'],item['prerequisite_id'])).fetchone() is not None,'Complete all mandatory prerequisite courses before enrolling',409)
         try: r=c.execute('INSERT INTO enrollments(employee_id,course_id,enrolled_at) VALUES(?,?,?)',(user['id'],body.course_id,now()))
         except sqlite3.IntegrityError: raise HTTPException(409,'Already enrolled in this course')
         audit(c,user['id'],'training.enrolled',f'enrollment:{r.lastrowid}')
@@ -667,9 +705,18 @@ def enroll_course(body:EnrollmentIn,user=Depends(current_user)):
 
 @app.patch('/api/training/enrollments/{enrollment_id}')
 def update_enrollment(enrollment_id:int,body:EnrollmentState,user=Depends(current_user)):
+    from training_unit_progress import enrollment, unit_rows
+    from leave_rules import write_lock
+    from main import DB_ENGINE
     with db() as c:
+        write_lock(c,DB_ENGINE)
+        # Preserve the existing owner/admin policy; course lock also serializes unit edits.
         item=record(c,'enrollments',enrollment_id)
         needs(item['employee_id']==user['id'] or user['role']=='admin')
+        item=enrollment(c,enrollment_id,user,True)
+        if body.status=='Completed' and item['status']!='Completed':
+            if any(u['required_flag'] and u['progress_percent']!=100 for u in unit_rows(c,item,True)):
+                raise HTTPException(409,'Complete all required learning units before completing the course')
         c.execute('UPDATE enrollments SET status=? WHERE id=?',(body.status,enrollment_id))
         audit(c,user['id'],'training.updated',f'enrollment:{enrollment_id}',body.status)
         return {'status':body.status}
@@ -710,17 +757,37 @@ def create_asset(body:AssetIn,user=Depends(require_hr)):
         return {'id':r.lastrowid}
 
 @app.get('/api/documents')
-def get_documents(user=Depends(current_user)):
-    clause,args=('',[]) if user['role']=='admin' else (' WHERE d.employee_id=?',[user['id']])
-    with db() as c: return fetch(c,'SELECT d.*,e.name AS employee_name FROM documents d JOIN employees e ON e.id=d.employee_id'+clause+' ORDER BY d.id DESC',args)
+def get_documents(response: Response,user=Depends(current_user)):
+    response.headers['Cache-Control'] = 'private, no-store'
+    clause,args=('',[]) if user['role']=='admin' else (' AND d.employee_id=?',[user['id']])
+    with db() as c: return fetch(c,'SELECT d.id,d.employee_id,d.title,d.document_type,d.status,d.created_at,e.name AS employee_name,'
+                                   'a.filename AS attachment_name,a.byte_count AS attachment_bytes '
+                                   'FROM documents d JOIN employees e ON e.id=d.employee_id '
+                                   'LEFT JOIN document_attachments a ON a.document_id=d.id WHERE d.deleted_at IS NULL'
+                                   +clause+' ORDER BY d.id DESC',args)
 
 @app.post('/api/documents',status_code=201)
-def add_document_metadata(body:DocumentIn,user=Depends(require_hr)):
-    with db() as c:
+def register_document(body:DocumentIn,user=Depends(require_hr)):
+    from document_attachments import protect_attachment
+
+    def require_employee(c):
         needs(c.execute('SELECT 1 FROM employees WHERE id=?',(body.employee_id,)).fetchone() is not None,'Employee not found',422)
+
+    if body.attachment is not None:
+        with db() as c:
+            require_employee(c)
+    attachment = protect_attachment(body.attachment)
+    with db() as c:
+        require_employee(c)
         r=c.execute('INSERT INTO documents(employee_id,title,document_type,created_at) VALUES(?,?,?,?)',(body.employee_id,body.title,body.document_type,now()))
-        audit(c,user['id'],'document.registered',f'document:{r.lastrowid}')
-        return {'id':r.lastrowid,'note':'Document metadata only; no file uploaded'}
+        document_id=r.lastrowid
+        audit(c,user['id'],'document.registered',f'document:{document_id}')
+        if attachment:
+            c.execute('INSERT INTO document_attachments(document_id,filename,byte_count,contents) VALUES(?,?,?,?)',
+                      (document_id,*attachment))
+            audit(c,user['id'],'document.attachment_uploaded',f'document:{document_id}',f'bytes={attachment[1]}')
+        return {'id':document_id,'attachment_name':attachment[0] if attachment else None,
+                'note':'File attached' if attachment else 'Document metadata only; no file uploaded'}
 
 @app.get('/api/offboarding')
 def get_offboarding(user=Depends(current_user)):
@@ -739,15 +806,20 @@ def request_offboarding(body:OffboardIn,user=Depends(current_user)):
 @app.patch('/api/offboarding/{item_id}')
 def offboarding_state(item_id:int,body:OffboardState,user=Depends(require_hr)):
     with db() as c:
-        current=record(c,'offboarding',item_id)
+        write_lock(c,DB_ENGINE)
+        current=c.execute('SELECT * FROM offboarding WHERE id=?'+lock_clause(DB_ENGINE),(item_id,)).fetchone()
+        needs(current is not None,'Record not found',404)
         transitions={'Requested':('Under Review',), 'Under Review':('Approved',), 'Approved':('Closed',), 'Closed':()}
         needs(body.status in transitions.get(current['status'],()),'Invalid offboarding status transition',409)
         if body.status=='Closed':
-            steps=c.execute('SELECT status FROM offboarding_clearance WHERE offboarding_id=?',(item_id,)).fetchall()
+            needs(not c.execute("SELECT id FROM offboarding_knowledge_transfer_items WHERE offboarding_id=? AND status<>'accepted' LIMIT 1"+lock_clause(DB_ENGINE),(item_id,)).fetchone(),'Accept all recorded knowledge transfers before closing',409)
+            needs(not c.execute("SELECT id FROM offboarding_access_revocation_tasks WHERE offboarding_id=? AND revocation_status='pending' LIMIT 1"+lock_clause(DB_ENGINE),(item_id,)).fetchone(),'Resolve all recorded access-revocation tasks before closing',409)
+            steps=c.execute('SELECT status FROM offboarding_clearance WHERE offboarding_id=?'+lock_clause(DB_ENGINE),(item_id,)).fetchall()
             needs(bool(steps) and all(s['status']=='Completed' for s in steps),
                   'Complete all clearance steps before closing the exit',409)
-        c.execute('UPDATE offboarding SET status=? WHERE id=?',(body.status,item_id))
-        inform(c,record(c,'offboarding',item_id)['employee_id'],'Offboarding request updated',f'Your request status is now {body.status}.')
+        saved=c.execute('UPDATE offboarding SET status=? WHERE id=? AND status=?',(body.status,item_id,current['status']))
+        needs(saved.rowcount==1,'Offboarding status changed; refresh and retry',409)
+        inform(c,current['employee_id'],'Offboarding request updated',f'Your request status is now {body.status}.')
         audit(c,user['id'],'offboarding.updated',f'offboarding:{item_id}',body.status)
         return {'status':body.status}
 
@@ -809,19 +881,41 @@ class PolicyIn(BaseModel):
     title: str=Field(min_length=3,max_length=160)
     category: str=Field(min_length=2,max_length=80)
     content: str=Field(min_length=10,max_length=7000)
+    expected_revision: int | None = Field(default=None,ge=1)
+
+def record_policy_revision(c, policy_id, revision, content, published=False):
+    # Legacy revisions are fingerprinted only when observed; do not invent publication dates.
+    stamp=datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S') if published else None
+    digest=hashlib.sha256(content.encode('utf-8')).hexdigest()
+    c.execute('INSERT INTO policy_revision_versions(policy_id,revision_number,content_sha256,effective_from,published_at) VALUES(?,?,?,?,?)',
+              (policy_id,revision,digest,None,stamp))
+
+@app.get('/api/policies/{policy_id}/revisions')
+def policy_revisions(policy_id:int,user=Depends(require_hr)):
+    with db() as c:
+        record(c,'policies',policy_id)
+        return rows(c.execute('SELECT revision_number,content_sha256,effective_from,published_at,created_at FROM policy_revision_versions WHERE policy_id=? ORDER BY revision_number DESC',(policy_id,)))
 
 @app.post('/api/policies',status_code=201)
 def add_policy(body:PolicyIn,user=Depends(require_hr)):
     with db() as c:
         cur=c.execute('INSERT INTO policies(title,category,content,last_updated) VALUES(?,?,?,?)',(body.title,body.category,body.content,date.today().isoformat()))
+        record_policy_revision(c,cur.lastrowid,1,body.content,published=True)
         audit(c,user['id'],'policy.created',f'policy:{cur.lastrowid}')
         return {'id':cur.lastrowid}
 
 @app.patch('/api/policies/{policy_id}')
 def edit_policy(policy_id:int,body:PolicyIn,user=Depends(require_hr)):
     with db() as c:
-        record(c,'policies',policy_id)
+        write_lock(c,DB_ENGINE)
+        old=c.execute('SELECT * FROM policies WHERE id=?'+lock_clause(DB_ENGINE),(policy_id,)).fetchone()
+        if not old: raise HTTPException(404,'Policy not found')
+        if body.expected_revision is not None and body.expected_revision!=old['revision']:
+            raise HTTPException(409,'Policy changed. Refresh and review the current revision before editing.')
+        if not c.execute('SELECT id FROM policy_revision_versions WHERE policy_id=? AND revision_number=?',(policy_id,old['revision'])).fetchone():
+            record_policy_revision(c,policy_id,old['revision'],old['content'])
         c.execute('UPDATE policies SET title=?,category=?,content=?,last_updated=?,revision=revision+1 WHERE id=?',(body.title,body.category,body.content,date.today().isoformat(),policy_id))
+        record_policy_revision(c,policy_id,old['revision']+1,body.content,published=True)
         audit(c,user['id'],'policy.updated',f'policy:{policy_id}')
         return {'status':'updated'}
 

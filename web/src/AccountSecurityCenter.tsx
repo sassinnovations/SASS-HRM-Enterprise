@@ -1,12 +1,13 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {AlertCircle,ArrowRight,KeyRound,LockKeyhole,ShieldCheck,Users,Clock3,ClipboardCheck,Settings2,Download} from 'lucide-react';
+import {TimezonePicker} from './TimezonePicker';
 import {hrmFetch} from './apiTransport';
 import {useRefreshData} from './useRefreshData';
 import './account-security-center.css';
 
 type PersonalRecord={id:number;created_at:string};
-type PersonalData={events:PersonalRecord[];retention_days:number;session_hours:number;note:string};
-type DisplayPreferences={history_limit:10|20|30;display_timezone:'local'|'utc'};
+type PersonalData={events:PersonalRecord[];retention_days:number;session_hours:number;note:string;current_session_expires_at?:string};
+type DisplayPreferences={history_limit:10|20|30;display_timezone:string};
 type StatusFilter='all'|'open'|'completed'|'due';
 type ChecklistSort='due'|'newest'|'title';
 type ChecklistSettings={status_filter:StatusFilter;sort_order:ChecklistSort;default_due:'none'|'today'|'week'};
@@ -26,7 +27,7 @@ const newChecklistItem=(defaultDue:ChecklistSettings['default_due']):ItemInput=>
  title:'',completed:false,due_on:defaultDue==='none'?null:localDate(defaultDue==='week'?7:0),
 });
 const isDue=(item:ChecklistItem,today:string)=>!item.completed&&item.due_on!==null&&item.due_on<=today;
-type Account={id:number;code:string;name:string;email:string;role:string;account_active:number;last_login:string|null;successful_logins:number};
+type Account={id:number;code:string;name:string;email:string;role:string;account_active:number;account_deleted_at?:string|null;last_login:string|null;successful_logins:number};
 const API=(import.meta.env.VITE_API_URL||'').replace(/\/$/,'')+'/api';
 async function api<T>(path:string,method='GET',body?:unknown):Promise<T>{
   const token=sessionStorage.getItem('sass_token');
@@ -35,14 +36,45 @@ async function api<T>(path:string,method='GET',body?:unknown):Promise<T>{
   if(!response.ok)throw new Error(typeof payload?.detail==='string'?payload.detail:`Request failed (${response.status})`);
   return payload as T;
 }
-const niceDate=(stamp:string|null,zone:'local'|'utc'='local')=>{
+const niceDate=(stamp:string|null,zone='local')=>{
  if(!stamp)return 'No recorded sign-ins';
- const d=new Date(stamp);return isNaN(d.getTime())?stamp:d.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',...(zone==='utc'?{timeZone:'UTC'}:{})});
+ const d=new Date(stamp);
+ if(isNaN(d.getTime()))return stamp;
+ const options = {dateStyle:'medium',timeStyle:'short'} as const;
+ try {
+  return d.toLocaleString('en-IN',{...options,...(zone==='local'?{}:{timeZone:zone==='utc'?'UTC':zone})});
+ } catch(error) {
+  if(!(error instanceof RangeError))throw error;
+  return d.toLocaleString('en-IN',{...options,timeZone:'UTC'})+' (UTC fallback)';
+ }
 };
+type LoginReviewEvent={id:number;created_at:string;finding_id:number|null;finding_code:string|null;review_status:'open'|'resolved'|'dismissed'|null;reviewed_at:string|null};
+const findingLabels:Record<string,string>={employee_reported:'Employee reported',unexpected_time:'Unexpected time',manual_review:'Manual review'};
+function LoginReviewPanel({account}:{account:Account}){
+ const [events,setEvents]=useState<LoginReviewEvent[]|null>(null);
+ const [finding,setFinding]=useState('manual_review');
+ const [busy,setBusy]=useState(false),[error,setError]=useState('');
+ const request=useRef(false),sequence=useRef(0);
+ const base=`/security/admin/accounts/${account.id}/login-review`;
+ const load=useCallback(async()=>{const seq=++sequence.current;setEvents(null);setError('');try{const data=await api<{items:LoginReviewEvent[]}>(base);if(seq===sequence.current)setEvents(data.items)}catch(e){if(seq===sequence.current)setError((e as Error).message)}},[base]);
+ useEffect(()=>{void load();return()=>{sequence.current++}},[load]);
+ const update=async(id:number,method:'POST'|'PATCH',body:unknown)=>{
+  if(request.current||!events)return;request.current=true;setBusy(true);setError('');
+  try{await api(`${base}/${id}`,method,body);await load()}catch(e){setEvents(null);setError((e as Error).message+' Refresh before retrying.')}finally{request.current=false;setBusy(false)}
+ };
+ return <section className="sec-panel"><div className="sec-panel-title"><ShieldCheck size={20}/><h2>Sign-in investigations — {account.name}</h2></div>
+ <p>Manual review of recent successful sign-ins, not automated threat detection. Findings are restricted to HR administrators; no credentials or device information are collected.</p>
+ <div className="sec-buttons"><button type="button" disabled={busy} onClick={()=>void load()}>Refresh reviews</button></div>
+ {error&&<p className="sec-error" role="alert">{error}</p>}
+ <label>Finding category<select value={finding} disabled={busy} onChange={e=>setFinding(e.target.value)}>{Object.entries(findingLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+ <div className="sec-table-wrap"><table><thead><tr><th>Sign-in time</th><th>Finding</th><th>Status</th><th>Review</th></tr></thead><tbody>{events?.map(event=><tr key={event.id}><td>{niceDate(event.created_at)}</td><td>{event.finding_code?findingLabels[event.finding_code]||event.finding_code:'—'}</td><td>{event.review_status||'Not reviewed'}</td><td>{event.finding_id===null?<button type="button" disabled={busy} onClick={()=>void update(event.id,'POST',{finding_code:finding})}>Open review</button>:event.review_status==='open'?<div className="sec-buttons"><button type="button" disabled={busy} onClick={()=>void update(event.id,'PATCH',{review_status:'resolved'})}>Resolve</button><button type="button" disabled={busy} onClick={()=>void update(event.id,'PATCH',{review_status:'dismissed'})}>Dismiss</button></div>:'Finalized'}</td></tr>)}{!events?.length&&<tr><td colSpan={4}>{error?'Reviews unavailable':events?'No recent sign-ins':'Loading reviews…'}</td></tr>}</tbody></table></div>
+ </section>
+}
 export function AccountSecurityCenter({mode,navigate,onRevoke}:{mode:'me'|'admin';navigate:(page:string)=>void;onRevoke:()=>void}){
  const [mine,setMine]=useState<PersonalData|null>(null);
  const [preferences,setPreferences]=useState<DisplayPreferences>(defaultPreferences);
  const [preferenceForm,setPreferenceForm]=useState<DisplayPreferences>(defaultPreferences);
+ const displayChanged=preferenceForm.history_limit!==preferences.history_limit||preferenceForm.display_timezone!==preferences.display_timezone;
  const [items,setItems]=useState<ChecklistItem[]>([]);
  const [checklistSettings,setChecklistSettings]=useState(defaultChecklist);
  const [checklistSettingsForm,setChecklistSettingsForm]=useState(defaultChecklist);
@@ -75,11 +107,15 @@ export function AccountSecurityCenter({mode,navigate,onRevoke}:{mode:'me'|'admin
  const [showPassword,setShowPassword]=useState(false), [currentPassword,setCurrentPassword]=useState('');
  const [newPassword,setNewPassword]=useState(''), [confirmPassword,setConfirmPassword]=useState('');
  const [passwordError,setPasswordError]=useState(''), [passwordSaving,setPasswordSaving]=useState(false);
- const [accounts,setAccounts]=useState<Account[]>([]);
+ const [reviewAccount,setReviewAccount]=useState<number|null>(null);
+ const [accountResult,setAccountResult]=useState<{filter:string;items:Account[]}|null>(null);
+ const loadSequence=useRef(0);
+ const identityAction=useRef(false);
  const [term,setTerm]=useState('');const [query,setQuery]=useState('');
  const [status,setStatus]=useState('all');
  const [error,setError]=useState('');const [loading,setLoading]=useState(false);
  const [revoking,setRevoking]=useState(false);
+ const [sessionError,setSessionError]=useState('');
  const [exportOpen,setExportOpen]=useState(false), [exporting,setExporting]=useState(false);
  const [reportStart,setReportStart]=useState(()=>utcDate(-29)), [reportEnd,setReportEnd]=useState(()=>utcDate());
  const [exportError,setExportError]=useState(''), [exportNotice,setExportNotice]=useState('');
@@ -103,14 +139,23 @@ export function AccountSecurityCenter({mode,navigate,onRevoke}:{mode:'me'|'admin
    setExportNotice('Sign-in report prepared for download.');
   }catch(e){setExportError((e as Error).message)}finally{setExporting(false)}
  };
+ const filterKey=new URLSearchParams({q:query,status,limit:'100'}).toString();
+ const accounts=accountResult?.filter===filterKey?accountResult.items:undefined;
  const load=useCallback(async()=>{
+  const seq=++loadSequence.current;
   setLoading(true);setError('');
-  try{if(mode==='me')setMine(await api<PersonalData>('/security/me/activity'));
-  else{const params=new URLSearchParams({q:query,status,limit:'100'});
-   const result=await api<{items:Account[]}>(`/security/admin/activity?${params}`);setAccounts(result.items);}}
-  catch(e){setError((e as Error).message)}finally{setLoading(false)}
- },[mode,query,status]);
- useEffect(()=>{void load()},[load]);useRefreshData(load);
+  try {
+   if(mode==='me'){
+    const result=await api<PersonalData>('/security/me/activity');
+    if(seq===loadSequence.current)setMine(result);
+   }else{
+    const result=await api<{items:Account[]}>(`/security/admin/activity?${filterKey}`);
+    if(seq===loadSequence.current)setAccountResult({filter:filterKey,items:result.items});
+   }
+  }catch(e){if(seq===loadSequence.current){setError((e as Error).message);setMine(null);setAccountResult(null)}}
+  finally{if(seq===loadSequence.current)setLoading(false)}
+ },[mode,filterKey]);
+ useEffect(()=>{void load();return ()=>{loadSequence.current++}},[load]);useRefreshData(load);
  const loadPersonalControls=useCallback(async()=>{
   if(mode!=='me')return;
   setManageError('');
@@ -152,27 +197,29 @@ export function AccountSecurityCenter({mode,navigate,onRevoke}:{mode:'me'|'admin
   });
  };
  const changePassword=async()=>{
+  if(identityAction.current)return;
   setPasswordError('');
   if(newPassword!==confirmPassword){setPasswordError('The new passwords do not match.');return;}
   if(!window.confirm('Change your password and sign out all sessions?'))return;
-  setPasswordSaving(true);
+  identityAction.current=true;setPasswordSaving(true);
   try{
    await api('/auth/change-password','POST',{current_password:currentPassword,new_password:newPassword});
    setCurrentPassword('');setNewPassword('');setConfirmPassword('');onRevoke();
-  }catch(e){setPasswordError((e as Error).message);setPasswordSaving(false)}
+  }catch(e){setPasswordError((e as Error).message);setPasswordSaving(false)}finally{identityAction.current=false}
  };
  const revoke=async()=>{
+  if(identityAction.current)return;
   if(!window.confirm('Sign out every session, including this browser? You will need to sign in again.'))return;
-  setRevoking(true);setError('');
+  identityAction.current=true;setRevoking(true);setSessionError('');
   try{await api('/security/me/revoke-all','POST');onRevoke()}
-  catch(e){setError((e as Error).message);setRevoking(false)}
+  catch(e){setSessionError((e as Error).message);setRevoking(false)}finally{identityAction.current=false}
  };
  return <section className="sec-center" aria-busy={loading}>
   <div className="sec-head"><span className="sec-label">SASS HRM / IDENTITY SECURITY</span><h1>{mode==='me'?'My Account Security':'Administrator Sign-in Review'}</h1><p>{mode==='me'?'Review your sign-ins, manage your password and sessions, and keep track of your security checks.':'Review recent successful sign-in activity and accounts needing a login setup.'}</p></div>
-  {error&&<div className="sec-error" role="alert"><AlertCircle size={18}/>{error}</div>}
+  {error&&<div className="sec-error" role="alert"><AlertCircle size={18}/>{error} <button type="button" disabled={loading||revoking} onClick={()=>void load()}>Retry sign-in activity</button></div>}
   {mode==='me'?<div className="sec-layout">
-   <div className="sec-panel"><div className="sec-panel-title"><Clock3 size={21}/><h2>Successful sign-ins</h2></div><p>Showing up to {preferences.history_limit} recent successful sign-ins in {preferences.display_timezone==='utc'?'UTC':'your browser’s timezone'}.</p>
-   <div className="sec-history">{mine?.events.length?mine.events.slice(0,preferences.history_limit).map((e,i)=><div key={e.id} className="sec-event"><span className="sec-event-dot"/><div><strong>{niceDate(e.created_at,preferences.display_timezone)}</strong><small>{i===0?'Most recent sign-in':'Successful sign-in'}</small></div></div>):<p>No login activity has been recorded yet.</p>}</div>
+   <div className="sec-panel"><div className="sec-panel-title"><Clock3 size={21}/><h2>Successful sign-ins</h2></div><p>Showing up to {preferences.history_limit} recent successful sign-ins in {preferences.display_timezone==='local'?'your browser’s timezone':preferences.display_timezone==='utc'?'UTC':preferences.display_timezone}.</p>
+   <div className="sec-history">{mine?.events.length?mine.events.slice(0,preferences.history_limit).map((e,i)=><div key={e.id} className="sec-event"><span className="sec-event-dot"/><div><strong>{niceDate(e.created_at,preferences.display_timezone)}</strong><small>{i===0?'Most recent sign-in':'Successful sign-in'}</small></div></div>):<p>{loading||!mine&&!error?'Loading sign-ins…':error?'Sign-in history could not be loaded.':'No login activity has been recorded yet.'}</p>}</div>
    <small className="sec-note">A record older than {mine?.retention_days||180} days is removed when you next sign in. Older activity may be unavailable.</small>
    <div className="sec-report">
     <div className="sec-buttons"><button type="button" aria-expanded={exportOpen} aria-controls="sec-signin-report" onClick={()=>setExportOpen(value=>!value)}><Download size={15} aria-hidden="true"/> {exportOpen?'Hide report options':'Export my sign-ins'}</button></div>
@@ -187,16 +234,18 @@ export function AccountSecurityCenter({mode,navigate,onRevoke}:{mode:'me'|'admin
      <div className="sec-buttons"><button className="sec-primary" type="submit" disabled={exporting}>{exporting?'Preparing report…':'Download sign-ins CSV'}</button></div>
     </form>}
    </div></div>
-   <div className="sec-panel"><div className="sec-panel-title"><ShieldCheck size={21}/><h2>Session controls</h2></div><p>Sessions normally expire after {mine?.session_hours??8} hours. If you suspect unauthorized access, sign out all sessions, including this browser.</p>
-   <button type="button" className="sec-danger" onClick={()=>void revoke()} disabled={revoking}>{revoking?'Signing out…':'Sign out all sessions'}</button>
-   <div className="sec-links"><button type="button" aria-expanded={showPassword} onClick={()=>{setShowPassword(v=>!v);setPasswordError('');setCurrentPassword('');setNewPassword('');setConfirmPassword('')}} disabled={passwordSaving}><KeyRound size={16}/> Change password</button><button onClick={()=>navigate('profile')}><Users size={16}/> My profile <ArrowRight size={15}/></button></div>
+   <div className="sec-panel"><div className="sec-panel-title"><ShieldCheck size={21}/><h2>Session controls</h2></div><p>Sessions normally expire after {mine?.session_hours??8} hours. Ordinary Sign out revokes this browser session only. If you suspect unauthorized access, sign out all sessions, including this browser.</p>
+   <p className="sec-note">This session expires: {mine?.current_session_expires_at?<time dateTime={mine.current_session_expires_at}>{niceDate(mine.current_session_expires_at,preferences.display_timezone)}</time>:loading?'Checking…':'Not available'}.</p>
+   {sessionError&&<p className="sec-error" role="alert">{sessionError}</p>}
+   <button type="button" className="sec-danger" onClick={()=>void revoke()} disabled={revoking||passwordSaving}>{revoking?'Signing out…':'Sign out all sessions'}</button>
+   <div className="sec-links"><button type="button" aria-expanded={showPassword} onClick={()=>{setShowPassword(v=>!v);setPasswordError('');setCurrentPassword('');setNewPassword('');setConfirmPassword('')}} disabled={passwordSaving||revoking}><KeyRound size={16}/> Change password</button><button onClick={()=>navigate('profile')}><Users size={16}/> My profile <ArrowRight size={15}/></button></div>
    {showPassword&&<form className="sec-edit-form" onSubmit={e=>{e.preventDefault();void changePassword()}}>
     {passwordError&&<p className="sec-error" role="alert">{passwordError}</p>}
     <label>Current password<input required type="password" autoComplete="current-password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)}/></label>
     <label>New password<input required type="password" autoComplete="new-password" minLength={12} maxLength={128} value={newPassword} onChange={e=>setNewPassword(e.target.value)}/></label>
     <label>Confirm new password<input required type="password" autoComplete="new-password" minLength={12} maxLength={128} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)}/></label>
     <small className="sec-note">Use at least 12 characters, including a letter and a number. Changing your password signs out all sessions.</small>
-    <div className="sec-buttons"><button type="submit" className="sec-primary" disabled={passwordSaving}>{passwordSaving?'Changing password…':'Update password'}</button></div>
+    <div className="sec-buttons"><button type="submit" className="sec-primary" disabled={passwordSaving||revoking}>{passwordSaving?'Changing password…':'Update password'}</button></div>
    </form>}
    <p className="sec-note">SASS HRM records successful login timestamps only—not passwords, IP addresses, exact device locations, or browser fingerprints. MFA and enterprise SSO are not yet implemented.</p></div>
    <div className="sec-panel sec-personal-controls">
@@ -211,9 +260,9 @@ export function AccountSecurityCenter({mode,navigate,onRevoke}:{mode:'me'|'admin
        const updated=await api<DisplayPreferences>('/security/me/preferences','PUT',preferenceForm);
        setPreferences(updated);setPreferenceForm(updated);return 'Display settings saved.';
       })}}>
-       <label>Number of sign-ins<select value={preferenceForm.history_limit} onChange={e=>setPreferenceForm(p=>({...p,history_limit:Number(e.target.value) as DisplayPreferences['history_limit']}))}><option>10</option><option>20</option><option>30</option></select></label>
-       <label>Time zone<select value={preferenceForm.display_timezone} onChange={e=>setPreferenceForm(p=>({...p,display_timezone:e.target.value as DisplayPreferences['display_timezone']}))}><option value="local">Browser time zone</option><option value="utc">UTC</option></select></label>
-       <div className="sec-buttons"><button className="sec-primary" disabled={saving}>Save display settings</button></div>
+       <label>Number of sign-ins<select disabled={saving} value={preferenceForm.history_limit} onChange={e=>setPreferenceForm(p=>({...p,history_limit:Number(e.target.value) as DisplayPreferences['history_limit']}))}><option>10</option><option>20</option><option>30</option></select></label>
+       <TimezonePicker disabled={saving} label="Time zone" includeBrowserTime value={preferenceForm.display_timezone==='utc'?'UTC':preferenceForm.display_timezone} onChange={display_timezone=>setPreferenceForm(p=>({...p,display_timezone}))}/>
+       <div className="sec-buttons"><button className="sec-primary" disabled={saving||!displayChanged}>Save display settings</button><button type="button" disabled={saving||!displayChanged} onClick={()=>setPreferenceForm(preferences)}>Discard display changes</button></div>
       </form>
       <div className="sec-checklist-settings">
        <div className="sec-panel-title"><Settings2 size={19}/><h2 id="sec-checklist-settings-title">Checklist settings</h2></div>
@@ -253,10 +302,11 @@ export function AccountSecurityCenter({mode,navigate,onRevoke}:{mode:'me'|'admin
      </section>
     </div>}
    </div>
-  </div>:<div className="sec-panel"><div className="sec-panel-title"><LockKeyhole size={20}/><h2>Account sign-in activity</h2></div><p>Read-only administrator review. Manage account creation, suspensions, and password resets from Account Provisioning.</p>
+  </div>:<div className="sec-panel"><div className="sec-panel-title"><LockKeyhole size={20}/><h2>Account sign-in activity</h2></div><p>Review successful sign-ins and record manual findings. Manage account creation, suspensions, and password resets from Account Provisioning.</p>
    <form className="sec-filters" onSubmit={e=>{e.preventDefault();setQuery(term)}}><input aria-label="Find account" value={term} maxLength={100} onChange={e=>setTerm(e.target.value)} placeholder="Search name, staff ID or sign-in email"/><select aria-label="Account status" value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All accounts</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="never">No recorded sign-in</option></select><button type="submit">Search accounts</button></form>
-   <div className="sec-table-wrap"><table><thead><tr><th>Employee</th><th>Role</th><th>State</th><th>Last successful sign-in</th><th>Recorded sign-ins</th></tr></thead><tbody>{accounts.length?accounts.map(a=><tr key={a.id}><td><strong>{a.name}</strong><small>{a.code}</small></td><td>{a.role}</td><td>{a.account_active?'Active':'Inactive'}</td><td>{niceDate(a.last_login)}</td><td>{a.successful_logins}</td></tr>):<tr><td colSpan={5}>No matching accounts.</td></tr>}</tbody></table></div>
-   {accounts.length===100&&<p className="sec-note">Showing the first 100 results. Narrow your search to find a specific account.</p>}
+   <div className="sec-table-wrap"><table><thead><tr><th>Employee</th><th>Role</th><th>State</th><th>Last successful sign-in</th><th>Recorded sign-ins</th><th>Investigation</th></tr></thead><tbody>{accounts?.length?accounts.map(a=><tr key={a.id}><td><strong>{a.name}</strong><small>{a.code}</small></td><td>{a.role}</td><td>{a.account_deleted_at?'Permanently deleted':a.account_active?'Active':'Inactive'}</td><td>{niceDate(a.last_login)}</td><td>{a.successful_logins}</td><td><button type="button" disabled={Boolean(a.account_deleted_at)||!a.successful_logins} onClick={()=>setReviewAccount(reviewAccount===a.id?null:a.id)}>{reviewAccount===a.id?'Close review':'Review sign-ins'}</button></td></tr>):<tr><td colSpan={6}>{error?'Account activity unavailable.':loading||!accounts?'Loading accounts…':'No matching accounts.'}</td></tr>}</tbody></table></div>
+   {accounts?.find(a=>a.id===reviewAccount)&&<LoginReviewPanel key={reviewAccount} account={accounts.find(a=>a.id===reviewAccount)!}/>}
+   {accounts?.length===100&&<p className="sec-note">Showing the first 100 results. Narrow your search to find a specific account.</p>}
    <div className="sec-links"><button onClick={()=>navigate('accounts')}>Open Account Provisioning <ArrowRight size={15}/></button><button onClick={()=>navigate('audit')}>Open Audit Trail <ArrowRight size={15}/></button></div>
    <p className="sec-note">This page records successful sign-ins only. It cannot determine the exact device, the user's physical location, or all currently open sessions. Login history begins when this upgrade is installed.</p>
   </div>}

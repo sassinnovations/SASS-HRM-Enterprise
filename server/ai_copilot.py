@@ -1,4 +1,4 @@
-"""SASS AI Copilot v2: role-filtered 73-feature guidance, approved RAG and confirmed owner-scoped actions.
+"""SASS AI Copilot v2: role-filtered feature guidance, approved RAG and confirmed owner-scoped actions.
 
 No arbitrary HTTP tools, SQL execution, autonomous hiring/payroll/approval actions, or
 unrestricted access to other employees. Source evidence is always treated as data.
@@ -25,9 +25,10 @@ from pydantic import BaseModel, Field, ValidationError
 
 from main import JWT_SECRET, app, audit, current_user, db, require_hr, rows
 
-REGISTRY = Path(__file__).resolve().parent.parent / 'docs' / 'FEATURE_SCREEN_DATABASE_CONTRACTS.csv'
+from leave_rules import personal_leave_summary
+from feature_registry import canonical_feature_contracts, canonical_feature_key
 CRUD_REGISTRY = Path(__file__).resolve().parent.parent / 'docs' / 'FEATURE_CRUD_ENDPOINT_MATRIX.csv'
-ADMIN_ONLY = frozenset('dataquality workflowsettings profilemgmt accounts companysetup orgsettings settingscenter talentsettings compensationsettings securityaudit audit readiness'.split())
+ADMIN_ONLY = frozenset('dataquality excelcenter products projects workflowsettings profilemgmt accounts companysetup orgsettings settingscenter talentsettings compensationsettings securityaudit audit readiness'.split())
 # Developer requires a separate explicit grant, not only the admin role.
 MANAGEMENT_ONLY = frozenset('recruitment candidatesearch interviews tasktemplates approvals reports'.split())
 SENSITIVE_FEATURES = frozenset('voice discipline vault privateprofile securityaudit accounts developer'.split())
@@ -37,7 +38,7 @@ ALIASES = {
     'employee code': 'employees hris', 'staff directory': 'employees',
     'office': 'orgsettings organization', 'pay': 'payroll payrollengine',
     'salary': 'payrollengine', 'shift': 'shifts', 'holiday': 'leave calendar',
-    'task': 'tasks tasktemplates', 'ticket': 'helpdesk requestdesk',
+    'task': 'tasks tasktemplates', 'ticket': 'helpdesk requestdesk', 'helpdesk': 'requestdesk service center',
     'rag': 'assistant knowledge', 'policy': 'policies', 'document': 'documents vault',
     'meeting': 'calendar', 'event': 'calendar', 'schedule': 'calendar shifts',
     'check-in': 'attendance', 'check-out': 'attendance', 'work arrangement': 'workmode work arrangement',
@@ -126,8 +127,7 @@ def utcnow() -> str:
 
 
 def catalog() -> list[dict[str, str]]:
-    with REGISTRY.open(encoding='utf-8-sig', newline='') as f:
-        return list(csv.DictReader(f))
+    return canonical_feature_contracts()
 
 
 def declared_methods(feature_key: str) -> list[str]:
@@ -158,6 +158,7 @@ def allowed_action(operation: str, user: dict) -> bool:
 
 
 def knowledge_visible(audience: str, feature_key: str, user: dict) -> bool:
+    feature_key = canonical_feature_key(feature_key)
     if audience == 'Admin' and user['role'] != 'admin':
         return False
     if audience == 'Manager' and user['role'] not in ('admin', 'manager'):
@@ -168,6 +169,7 @@ def knowledge_visible(audience: str, feature_key: str, user: dict) -> bool:
 
 
 def knowledge_scope_valid(feature_key: str, audience: str) -> None:
+    feature_key = canonical_feature_key(feature_key)
     if feature_key and feature_key not in {row['feature_key'] for row in catalog()}:
         raise HTTPException(422, 'Choose a feature from the registered catalog')
     if audience not in ('All', 'Manager', 'Admin'):
@@ -349,7 +351,7 @@ def evidence(user: dict[str, Any]) -> list[dict]:
     for row in articles:
         if not knowledge_visible(row['audience'], row['feature_key'], user):
             continue
-        url = next((r['feature_url'] for r in catalog() if r['feature_key'] == row['feature_key']), '/ai/assistant')
+        url = next((r['feature_url'] for r in catalog() if r['feature_key'] == canonical_feature_key(row['feature_key'])), '/ai/assistant')
         for n, chunk in enumerate(chunks(row['content'][:24000])):
             docs.append({'kind': 'knowledge', 'id': str(row['id']), 'title': row['title'], 'url': url, 'feature_key':row['feature_key'], 'audience':row['audience'], 'text': f'{row["category"]}: {row["title"]}. {chunk}', 'part': n + 1})
     return docs
@@ -410,11 +412,8 @@ def self_lookup(user: dict, q: str) -> dict | None:
         return None
     if any(t in lower for t in ('leave balance', 'remaining leave', 'leave days', 'pending leave')):
         with db() as c:
-            ent = c.execute("SELECT days FROM leave_entitlements WHERE leave_type='Annual Leave'").fetchone()
-            approved = c.execute("SELECT COALESCE(SUM(days),0) FROM leave_requests WHERE employee_id=? AND status='Approved' AND leave_type='Annual Leave' AND substr(start_date,1,4)=?", (user['id'], str(date.today().year))).fetchone()[0]
-            pending = c.execute("SELECT COUNT(*) FROM leave_requests WHERE employee_id=? AND status='Pending'", (user['id'],)).fetchone()[0]
-        days = int(ent['days']) if ent else 0
-        return {'answer': f'Your configured annual-leave allowance is {days} days, with {approved} approved days and {pending} pending requests in {date.today().year}. Estimated remaining: {max(0,days-approved)} days; confirm accrual and carry-over with HR.', 'sources': [{'kind': 'own_record', 'title': 'My leave requests', 'url': '/compensation/leave-management'}], 'mode': 'data-backed'}
+            summary = personal_leave_summary(c, user['id'])
+        return {'answer': summary, 'sources': [{'kind': 'own_record', 'title': 'My leave balances', 'url': '/compensation/leave-management'}], 'mode': 'data-backed'}
     if any(t in lower for t in ('attendance today', 'check in', 'checked in', 'clocked')):
         with db() as c:
             r = c.execute('SELECT day,check_in,check_out,status FROM attendance WHERE employee_id=? AND day=?', (user['id'], date.today().isoformat())).fetchone()
@@ -659,8 +658,12 @@ class KnowledgeImportRow(BaseModel):
     audience: Literal['All', 'Manager', 'Admin'] = 'All'
 
 
+KNOWLEDGE_CSV_MAX_BYTES = 250_000  # raw CSV cap enforced by the browser before parsing
+KNOWLEDGE_IMPORT_MAX_ROWS = 50
+
+
 class KnowledgeBatch(BaseModel):
-    rows: list[KnowledgeImportRow] = Field(min_length=1, max_length=50)
+    rows: list[KnowledgeImportRow] = Field(min_length=1, max_length=KNOWLEDGE_IMPORT_MAX_ROWS)
 
 
 class KnowledgeBatchConfirm(KnowledgeBatch):
@@ -878,9 +881,10 @@ def action_form(operation: str, parameters: dict, user: dict) -> tuple[dict, str
         from main import LeaveCreate
         model = LeaveCreate.model_validate(parameters)
         params = model.model_dump(mode='json')
-        if (model.end_date - model.start_date).days not in range(0, 30) or model.start_date < date.today():
-            raise HTTPException(422, 'Leave dates must be in the future and cover 1–30 days')
-        return params, f'Submit {params["leave_type"]} leave from {params["start_date"]} to {params["end_date"]}. Reason: {params["reason"]}'
+        from leave_rules import validate_leave
+        with db() as c:
+            _, params['leave_type'] = validate_leave(c, model)
+        return params, f'Submit {params["leave_type"]} from {params["start_date"]} to {params["end_date"]}. Reason: {params["reason"]}'
     if operation == 'submit_service_request':
         from culture_suite import ServiceRequestCreate
         model = ServiceRequestCreate.model_validate(parameters)
@@ -1103,7 +1107,7 @@ def feature_suggestions(feature_key: str = '', user=Depends(current_user)):
     questions = ['How can SASS AI help me?', 'Show my leave balance',
                  'How do I find a feature?', 'Explain RAG with an example']
     if feature_key:
-        item = next((f for f in catalog() if f['feature_key'] == feature_key and permitted(f, user)), None)
+        item = next((f for f in catalog() if f['feature_key'] == canonical_feature_key(feature_key) and permitted(f, user)), None)
         if not item:
             raise HTTPException(404, 'Feature is not available to your account')
         name = item['feature_name']
@@ -1142,7 +1146,7 @@ def ai_copilot_health(user=Depends(require_hr)):
             'generation_enabled':bool(os.getenv('AI_API_KEY') and os.getenv('AI_COPILOT_GENERATION')=='1'),
             'retrieval_mode':'approved lexical RAG', 'vector_search_enabled':False,
             'private_records_sent_to_llm':False, 'live_mysql_validated':False,
-            'note':'Status counts are from the configured application DB; the endpoint does not verify all 73 end-to-end feature workflows.'}
+            'note':'Status counts are from the configured application DB; the endpoint does not verify all end-to-end feature workflows.'}
 
 
 def _feature_connection(row: dict[str,str], routes: set[str], conn) -> dict[str, Any]:
@@ -1209,6 +1213,7 @@ def actions_catalog(user=Depends(current_user)):
 def my_action_options(user=Depends(current_user)):
     """Owner-scoped choices for the action forms; never returns other staff's records."""
     with db() as c:
+        leave_categories = [r['leave_type'] for r in c.execute('SELECT leave_type FROM leave_entitlements WHERE active=1 ORDER BY leave_type').fetchall()]
         events = c.execute('SELECT id,day,title,start_time,notes FROM personal_calendar_events WHERE employee_id=? ORDER BY day DESC,id DESC LIMIT 75', (user['id'],)).fetchall()
         modes = c.execute("SELECT id,requested_mode FROM work_mode_requests WHERE employee_id=? AND status='Pending' ORDER BY id DESC LIMIT 25", (user['id'],)).fetchall()
         notifications = c.execute('SELECT id,title FROM notifications WHERE employee_id=? AND is_read=0 ORDER BY id DESC LIMIT 50',(user['id'],)).fetchall()
@@ -1230,13 +1235,14 @@ def my_action_options(user=Depends(current_user)):
                 'service_categories': [dict(x) for x in c.execute('SELECT id,name,description,active FROM service_categories ORDER BY name LIMIT 300').fetchall()],
                 'task_templates': [dict(x) for x in c.execute('SELECT id,title,guidance,priority,due_offset_days,active FROM hr_task_templates ORDER BY title LIMIT 300').fetchall()],
             }
-    return {'personal_events': [dict(x) for x in events], 'pending_work_mode': [dict(x) for x in modes],
+    return {'leave_categories':leave_categories, 'personal_events': [dict(x) for x in events], 'pending_work_mode': [dict(x) for x in modes],
             'pending_corrections':[dict(x) for x in corrections], 'my_tasks':[dict(x) for x in tasks],
             'assignable_staff':[dict(x) for x in staff], 'unread_notifications':[dict(x) for x in notifications], **admin_catalogs}
 
 
 @app.get('/api/ai/copilot/features/{feature_key}/guide')
 def feature_guide(feature_key: str, user=Depends(current_user)):
+    feature_key = canonical_feature_key(feature_key)
     row = next((item for item in catalog() if item['feature_key']==feature_key), None)
     if not row or not permitted(row, user):
         raise HTTPException(404, 'Feature unavailable to this account')
@@ -1247,7 +1253,7 @@ def feature_guide(feature_key: str, user=Depends(current_user)):
             LEFT JOIN ai_knowledge_scopes s ON s.article_id=a.id
             WHERE a.status='Published' ORDER BY a.id DESC LIMIT 200''').fetchall()
     related = [dict(a) for a in published if knowledge_visible(a['audience'], a['feature_key'], user)
-               and (a['feature_key'] == feature_key or (not a['feature_key'] and any(t in (a['title']+' '+a['category']).lower() for t in terms(row['feature_name'])[:2])))][:6]
+               and (canonical_feature_key(a['feature_key']) == canonical_feature_key(feature_key) or (not a['feature_key'] and any(t in (a['title']+' '+a['category']).lower() for t in terms(row['feature_name'])[:2])))][:6]
     return {'key':feature_key, 'title':row['feature_name'], 'domain':row['domain'], 'url':row['feature_url'],
             'settings_key':row['settings_page'], 'actions':actions, 'knowledge':related,
             'declared_api_methods':declared_methods(feature_key),
@@ -1267,13 +1273,13 @@ def feature_control_plan(body: FeaturePlanIn, user=Depends(current_user)):
 
     A plan is not permission to access the target: existing HRM screens/APIs enforce final authorization.
     """
-    item = next((r for r in catalog() if r['feature_key'] == body.feature_key), None)
+    item = next((r for r in catalog() if r['feature_key'] == canonical_feature_key(body.feature_key)), None)
     if not item or not permitted(item, user):
         raise HTTPException(404, 'Feature unavailable to this account')
     linked = next((r for r in catalog() if r['feature_key'] == item['settings_page'] and permitted(r,user)),None)
     target = (linked or item) if body.intent == 'settings' else item
     actions = [{'operation':key,'label':a['label'],'effect':a['effect']}
-               for key,a in ACTION_CATALOG.items() if a['feature'] == body.feature_key and allowed_action(key,user)
+               for key,a in ACTION_CATALOG.items() if a['feature'] == canonical_feature_key(body.feature_key) and allowed_action(key,user)
                and (body.intent not in ('create','edit','delete') or a['effect'] == {'create':'create','edit':'update','delete':'delete'}[body.intent])]
     methods = declared_methods(body.feature_key)
     note = ('Open the existing authorized screen to perform this operation. Not all screens implement this action; '
@@ -1513,7 +1519,7 @@ async def answer_question(body: AskBody, user: dict):
                                  'url':p['target_url']} for p in plans],
                     'actions':[{'operation':a['operation'],'label':a['label']} for a in direct],
                     'mode':'feature-plan', 'executed':False}
-    context = next((row for row in catalog() if row['feature_key'] == body.feature_key and permitted(row,user)), None) if body.feature_key else None
+    context = next((row for row in catalog() if row['feature_key'] == canonical_feature_key(body.feature_key) and permitted(row,user)), None) if body.feature_key else None
     # Short or deictic questions can be grounded to the HRM feature the user is actually viewing.
     deictic = ('this page','this feature','on this screen','this module','do here','use this','current page')
     contextual = bool(context and (any(term in lower for term in deictic) or len(terms(question)) < 3))

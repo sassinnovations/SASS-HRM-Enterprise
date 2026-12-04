@@ -31,11 +31,17 @@ assert any('Reload app</button>' in value for _,_,value in controls),'Error boun
 required={
  'CandidateLibrary.tsx', 'WorkspaceControl.tsx', 'WorkforcePlanning.tsx', 'WorkflowReminders.tsx',
  'TalentTools.tsx', 'CompensationTools.tsx', 'CompensationSettings.tsx',
- 'AdminSettingsCenter.tsx', 'AdminSetup.tsx', 'OrganizationSettings.tsx',
+ 'AdminSettingsCenter.tsx', 'AdminSetup.tsx', 'OrganizationSettings.tsx', 'ExpensesClaims.tsx',
  'OperationsExtra.tsx', 'EmployeeServicesV20.tsx', 'ProfileCenter.tsx',
  'SelfServiceHub.tsx', 'PayrollExtra.tsx', 'CultureSuite.tsx',
  'CultureEnhancements.tsx', 'PersonalCalendar.tsx', 'SetupProgress.tsx', 'ServiceCenter.tsx',
 }
-missing=[name for name in required if 'useRefreshData(' not in (src/name).read_text(encoding='utf-8')]
+def subscribes(name):
+    text=(src/name).read_text(encoding='utf-8')
+    if 'useRefreshData(' in text:
+        return True
+    editor=(src/'useModuleSettings.ts').read_text(encoding='utf-8')
+    return 'useModuleSettings(' in text and 'useRefreshData(reload)' in editor
+missing=[name for name in required if not subscribes(name)]
 assert not missing,f'Pages without local refresh subscriptions: {missing}'
 print(f'PASS: one visible Refresh data control; {len(required)} module files subscribe to in-page data refresh; only the error boundary retains crash recovery.')

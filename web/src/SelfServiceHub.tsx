@@ -18,7 +18,7 @@ type DraftViewSettings={module_filter:string;draft_view:DraftView;sort_order:Dra
 const DEFAULT_DRAFT_VIEW:DraftViewSettings={module_filter:'all',draft_view:'all',sort_order:'newest'};
 const kinds=[['all','All activity'],['leave','Leave'],['helpdesk','Helpdesk'],['expenses','Expenses'],['offboarding','Offboarding'],['workmode','Work mode'],['requestdesk','Request Desk'],['corrections','Attendance corrections'],['tasks','HR tasks']];
 const statuses=[['all','All statuses'],['active','Active'],['completed','Completed or closed']];
-const shortcutChoices=[['dashboard','Overview'],['calendar','My calendar'],['profile','My profile'],['inbox','Notifications'],['selfservice','My requests'],['leave','Leave'],['attendance','Attendance'],['timesheets','Timesheets'],['helpdesk','HR helpdesk'],['requestdesk','Request Desk'],['expenses','Expenses'],['onboarding','Onboarding'],['tasks','HR tasks'],['workmode','Work arrangements'],['training','Learning'],['settings','My settings']];
+const shortcutChoices=[['dashboard','Overview'],['calendar','My calendar'],['profile','My profile'],['inbox','Notifications'],['selfservice','My requests'],['leave','Leave'],['attendance','Attendance'],['timesheets','Timesheets'],['helpdesk','HR helpdesk'],['requestdesk','Request Desk'],['expenses','Expenses'],['onboarding','Onboarding'],['tasks','HR tasks'],['workmode','Work arrangements'],['training','Learning'],['settings','My settings'],['coverage','Team leave & coverage'],['mysecurity','My Account Security']];
 const KIND_PAGE:Record<string,string>={leave:'leave',helpdesk:'helpdesk',expenses:'expenses',offboarding:'offboarding',workmode:'workmode',requestdesk:'requestdesk',corrections:'corrections',tasks:'tasks'};
 const DRAFT_KINDS=kinds.filter(([key])=>!['all','offboarding','tasks'].includes(key));
 const DEFAULT_SETTINGS:HistorySettings={default_kind:'all',default_status:'all',page_size:20};
@@ -27,12 +27,13 @@ const API=(import.meta.env.VITE_API_URL||'').replace(/\/$/,'')+'/api';
 
 function token(){return sessionStorage.getItem('sass_token')||''}
 
+class SelfServiceError extends Error {constructor(message:string,readonly status:number){super(message)}}
 async function call<T>(path:string,method='GET',payload?:unknown,signal?:AbortSignal):Promise<T>{
  const response=await hrmFetch(API+path,{method,signal,headers:{'Authorization':`Bearer ${token()}`,'Content-Type':'application/json'},...(payload===undefined?{}:{body:JSON.stringify(payload)})});
  const result=await response.json().catch(()=>({}));
  if(!response.ok){
   const message=typeof result.detail==='string'?result.detail:Array.isArray(result.detail)&&result.detail.length?result.detail[0].msg:null;
-  throw new Error(message||`Request failed (${response.status})`);
+  throw new SelfServiceError(message||`Request failed (${response.status})`,response.status);
  }
  return result as T;
 }
@@ -52,11 +53,12 @@ export function SelfServiceHub({navigate}:{navigate:(page:string)=>void}){
  const [queryInput,setQueryInput]=useState('');
  const [search,setSearch]=useState('');
  const [offset,setOffset]=useState(0);
- const [data,setData]=useState<Result|null>(null);
+ const [snapshot,setSnapshot]=useState<{view:string;data:Result}|null>(null);
  const [settings,setSettings]=useState(DEFAULT_SETTINGS);
  const [settingsInput,setSettingsInput]=useState(DEFAULT_SETTINGS);
  const [showSettings,setShowSettings]=useState(false);
  const [settingsReady,setSettingsReady]=useState(false);
+ const [settingsLoaded,setSettingsLoaded]=useState(false);
  const [settingsError,setSettingsError]=useState('');
  const [settingsSaving,setSettingsSaving]=useState(false);
  const [shortcuts,setShortcuts]=useState<string[]>([]);
@@ -65,6 +67,9 @@ export function SelfServiceHub({navigate}:{navigate:(page:string)=>void}){
  const [shortcutsLoaded,setShortcutsLoaded]=useState(false);
  const [shortcutSaving,setShortcutSaving]=useState(false);
  const [shortcutError,setShortcutError]=useState('');
+ const [shortcutConflict,setShortcutConflict]=useState(false);
+ const [exporting,setExporting]=useState(false);
+ const [exportError,setExportError]=useState('');
  const [loading,setLoading]=useState(true);
  const [activityError,setActivityError]=useState('');
  const [notice,setNotice]=useState('');
@@ -78,7 +83,7 @@ export function SelfServiceHub({navigate}:{navigate:(page:string)=>void}){
   setSettingsError('');
   try{
    const prefs=await call<HistorySettings>('/self-service/settings','GET',undefined,signal);
-   if(!signal?.aborted)applySettings(prefs);
+   if(!signal?.aborted){applySettings(prefs);setSettingsLoaded(true)}
   }catch(e){if(!signal?.aborted)setSettingsError((e as Error).message)}
   finally{if(!signal?.aborted)setSettingsReady(true)}
  },[applySettings]);
@@ -87,7 +92,7 @@ export function SelfServiceHub({navigate}:{navigate:(page:string)=>void}){
   setShortcutError('');
   try{
    const links=await call<{pages:string[]}>('/self-service/shortcuts','GET',undefined,signal);
-   if(!signal?.aborted){setShortcuts(links.pages);setSavedShortcuts(links.pages);setShortcutsLoaded(true);}
+   if(!signal?.aborted){setShortcuts(links.pages);setSavedShortcuts(links.pages);setShortcutsLoaded(true);setShortcutConflict(false);setShortcutChoice('');}
   }catch(e){if(!signal?.aborted)setShortcutError((e as Error).message)}
  },[]);
 
@@ -98,6 +103,9 @@ export function SelfServiceHub({navigate}:{navigate:(page:string)=>void}){
   return ()=>controller.abort();
  },[loadPreferences,loadShortcuts]);
 
+ const scope=new URLSearchParams({kind,status,search}).toString();
+ const view=scope+'&'+new URLSearchParams({offset:String(offset),limit:String(settings.page_size)});
+ const data=snapshot?.view===view?snapshot.data:null;
  const loadActivity=useCallback(async()=>{
   if(!settingsReady)return;
   activityRequest.current?.abort();
@@ -105,25 +113,28 @@ export function SelfServiceHub({navigate}:{navigate:(page:string)=>void}){
   activityRequest.current=controller;
   setLoading(true);setActivityError('');
   try{
-   const params=new URLSearchParams({kind,status,search,offset:String(offset),limit:String(settings.page_size)});
-   const activity=await call<Result>(`/self-service/activity?${params}`,'GET',undefined,controller.signal);
+   const activity=await call<Result>(`/self-service/activity?${view}`,'GET',undefined,controller.signal);
    if(!controller.signal.aborted){
     if(offset&&offset>=activity.total){setOffset(Math.max(0,Math.floor((activity.total-1)/settings.page_size)*settings.page_size));return;}
-    setData(activity);
+    setSnapshot({view,data:activity});
    }
-  }catch(e){if(!controller.signal.aborted){setData(null);setActivityError((e as Error).message);}}
+  }catch(e){if(!controller.signal.aborted){setSnapshot(null);setActivityError((e as Error).message);}}
   finally{if(!controller.signal.aborted)setLoading(false)}
- },[kind,status,search,offset,settings.page_size,settingsReady]);
+ },[view,offset,settings.page_size,settingsReady]);
  useEffect(()=>{void loadActivity();return ()=>activityRequest.current?.abort()},[loadActivity]);
  useRefreshData(async()=>{
   await Promise.all([loadActivity(),...(!shortcutsLoaded&&!shortcutSaving?[loadShortcuts()]:[])]);
  });
 
  const saveSettings=async(reset=false)=>{
+  if(!settingsLoaded||settingsSaving)return;
   setSettingsSaving(true);setSettingsError('');setNotice('');
   try{
    const prefs=await call<HistorySettings>('/self-service/settings',reset?'DELETE':'PUT',reset?undefined:settingsInput);
-   applySettings(prefs);setNotice(reset?'History settings reset.':'History settings saved.');
+   setSettings(prefs);setSettingsInput(prefs);setOffset(0);
+   if(reset||prefs.default_kind!==settings.default_kind)setKind(prefs.default_kind);
+   if(reset||prefs.default_status!==settings.default_status)setStatus(prefs.default_status);
+   setNotice(reset?'History settings reset.':'History settings saved.');
   }catch(e){setSettingsError((e as Error).message)}
   finally{setSettingsSaving(false)}
  };
@@ -137,23 +148,25 @@ export function SelfServiceHub({navigate}:{navigate:(page:string)=>void}){
   });
  };
  const saveShortcuts=async()=>{
+  if(shortcutConflict||shortcutSaving||!shortcutsLoaded)return;
   setShortcutSaving(true);setShortcutError('');setNotice('');
   try{
-   const result=await call<{pages:string[]}>('/self-service/shortcuts','PUT',{pages:shortcuts});
+   const result=await call<{pages:string[]}>('/self-service/shortcuts','PUT',{pages:shortcuts,expected_pages:savedShortcuts});
    setSavedShortcuts(result.pages);setShortcuts(result.pages);setNotice('Shortcuts saved to your account.');
-  }catch(e){setShortcutError((e as Error).message)}
+  }catch(e){if(e instanceof SelfServiceError&&e.status===409)setShortcutConflict(true);setShortcutError((e as Error).message)}
   finally{setShortcutSaving(false)}
  };
- const download=async()=>{
-  setActivityError('');
+ const download=async(filtered:boolean)=>{
+  if(exporting)return;
+  setExporting(true);setExportError('');
   try{
-   const response=await hrmFetch(API+'/self-service/activity.csv',{headers:{Authorization:`Bearer ${token()}`}});
+   const response=await hrmFetch(API+'/self-service/activity.csv'+(filtered?`?${scope}`:''),{headers:{Authorization:`Bearer ${token()}`}});
    if(!response.ok)throw new Error('Could not export your request history.');
    const blob=await response.blob();const url=URL.createObjectURL(blob);
-   const anchor=document.createElement('a');anchor.href=url;anchor.download='sass-my-requests.csv';
+   const anchor=document.createElement('a');anchor.href=url;anchor.download=filtered?'sass-my-requests-filtered.csv':'sass-my-requests.csv';
    document.body.appendChild(anchor);anchor.click();anchor.remove();
    window.setTimeout(()=>URL.revokeObjectURL(url),1000);
-  }catch(e){setActivityError((e as Error).message)}
+  }catch(e){setExportError((e as Error).message)}finally{setExporting(false)}
  };
  const link=(page:string,event:React.MouseEvent<HTMLAnchorElement>)=>{
   if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
@@ -169,29 +182,30 @@ export function SelfServiceHub({navigate}:{navigate:(page:string)=>void}){
    {notice&&<div role="status" className="ssh-notice">{notice}</div>}
    {(showSettings||settingsError)&&<section className="ssh-panel" id="ssh-history-settings" aria-labelledby="ssh-settings-title">
     <div className="ssh-panel-header"><div><h2 id="ssh-settings-title">History settings</h2><p>Choose the category, status and page size to use when you open My requests.</p></div></div>
-    {settingsError&&<p role="alert" className="ssh-error">{settingsError}</p>}
+    {settingsError&&<p role="alert" className="ssh-error">{settingsError} {!settingsLoaded&&<button type="button" className="ssh-outline" onClick={()=>void loadPreferences()}>Retry history settings</button>}</p>}
     <form className="ssh-control-grid" onSubmit={e=>{e.preventDefault();void saveSettings();}}>
-     <label>Default category<select disabled={!settingsReady||settingsSaving} value={settingsInput.default_kind} onChange={e=>setSettingsInput({...settingsInput,default_kind:e.target.value})}>{kinds.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-     <label>Default status<select disabled={!settingsReady||settingsSaving} value={settingsInput.default_status} onChange={e=>setSettingsInput({...settingsInput,default_status:e.target.value as HistoryStatus})}>{statuses.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-     <label>Rows per page<select disabled={!settingsReady||settingsSaving} value={settingsInput.page_size} onChange={e=>setSettingsInput({...settingsInput,page_size:Number(e.target.value)})}>{[10,20,50].map(size=><option key={size} value={size}>{size}</option>)}</select></label>
-     <div className="ssh-actions"><button className="ssh-primary" type="submit" disabled={!settingsReady||settingsSaving||!settingsChanged}>Save settings</button><button type="button" className="ssh-outline" disabled={!settingsReady||settingsSaving} onClick={()=>void saveSettings(true)}>Restore defaults</button></div>
+     <label>Default category<select disabled={!settingsLoaded||settingsSaving} value={settingsInput.default_kind} onChange={e=>setSettingsInput({...settingsInput,default_kind:e.target.value})}>{kinds.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+     <label>Default status<select disabled={!settingsLoaded||settingsSaving} value={settingsInput.default_status} onChange={e=>setSettingsInput({...settingsInput,default_status:e.target.value as HistoryStatus})}>{statuses.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+     <label>Rows per page<select disabled={!settingsLoaded||settingsSaving} value={settingsInput.page_size} onChange={e=>setSettingsInput({...settingsInput,page_size:Number(e.target.value)})}>{[10,20,50].map(size=><option key={size} value={size}>{size}</option>)}</select></label>
+     <div className="ssh-actions"><button className="ssh-primary" type="submit" disabled={!settingsLoaded||settingsSaving||!settingsChanged}>Save settings</button><button type="button" className="ssh-outline" disabled={!settingsLoaded||settingsSaving} onClick={()=>void saveSettings(true)}>Restore defaults</button></div>
     </form>
    </section>}
    <RequestDrafts openPage={link}/>
-   <section className="ssh-panel"><div className="ssh-panel-header"><div><h2>My request history</h2><p>Recent submitted records across employee workflows. The export includes all of these records, regardless of the current filters.</p></div><button type="button" className="ssh-outline" onClick={()=>void download()}><Download size={16}/> Export my CSV</button></div>
-    {activityError&&<p role="alert" className="ssh-error">{activityError}</p>}
+   <section className="ssh-panel"><div className="ssh-panel-header"><div><h2>My request history</h2><p>Recent submitted records across employee workflows. Export all recent records, or export only matches for the applied filters (all pages).</p></div><div className="ssh-actions"><button type="button" className="ssh-outline" disabled={exporting} onClick={()=>void download(false)}><Download size={16}/> Export my CSV</button><button type="button" className="ssh-outline" disabled={exporting||loading||!data?.total} onClick={()=>void download(true)}><Download size={16}/> Export filtered CSV</button></div></div>
+    {activityError&&<p role="alert" className="ssh-error">{activityError} <button type="button" className="ssh-outline" onClick={()=>void loadActivity()}>Retry request history</button></p>}
+    {exportError&&<p role="alert" className="ssh-error">{exportError}</p>}
     <form className="ssh-filterbar" onSubmit={e=>{e.preventDefault();setOffset(0);setSearch(queryInput.trim())}}>
      <label><span><Filter size={14}/> Category</span><select value={kind} disabled={!settingsReady} onChange={e=>{setKind(e.target.value);setOffset(0)}}>{kinds.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
      <label><span>Status</span><select value={status} disabled={!settingsReady} onChange={e=>{setStatus(e.target.value as HistoryStatus);setOffset(0)}}>{statuses.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
      <label className="ssh-search"><span>Search</span><div><Search size={16}/><input value={queryInput} maxLength={100} placeholder="Title or status" onChange={e=>setQueryInput(e.target.value)}/></div></label>
      <div className="ssh-actions"><button className="ssh-primary" type="submit">Search</button><button className="ssh-outline" type="button" onClick={historyDefaults}>Reset filters</button></div>
     </form>
-    <div className="ssh-results-count" aria-live="polite">{loading?'Loading records…':activityError?'Request history unavailable':`${data?.total??0} matching records`} <small>Up to 250 recent records per category</small></div>
-    {!loading&&!activityError&&<div className="ssh-list">{!data?.items.length?<div className="ssh-empty">No matching records. Try a different category or search.</div>:data.items.map(item=><article className="ssh-item" key={`${item.kind}-${item.id}`}><div className="ssh-entry-icon"><CalendarDays size={18}/></div><div className="ssh-entry-copy"><strong>{item.title}</strong><span>{kindLabel(item.kind)} · Created {displayDate(item.created_at)} · Relevant date {displayDate(item.due_on)}</span></div><span className={`ssh-state ${statusClass(item.status)}`}>{item.status}</span><a href={pageUrl(KIND_PAGE[item.kind])} onClick={e=>link(KIND_PAGE[item.kind],e)} aria-label={`Open ${kindLabel(item.kind)} module`} className="ssh-open">Open <ArrowRight size={14}/></a></article>)}</div>}
+    <div className="ssh-results-count" aria-live="polite">{activityError?'Request history unavailable':loading||!data?'Loading records…':`${data.total} matching records`} <small>Up to 250 recent records per category</small></div>
+    {!loading&&!activityError&&data&&<div className="ssh-list">{!data?.items.length?<div className="ssh-empty">No matching records. Try a different category or search.</div>:data.items.map(item=><article className="ssh-item" key={`${item.kind}-${item.id}`}><div className="ssh-entry-icon"><CalendarDays size={18}/></div><div className="ssh-entry-copy"><strong>{item.title}</strong><span>{kindLabel(item.kind)} · Created {displayDate(item.created_at)} · Relevant date {displayDate(item.due_on)}</span></div><span className={`ssh-state ${statusClass(item.status)}`}>{item.status}</span><a href={pageUrl(KIND_PAGE[item.kind])} onClick={e=>link(KIND_PAGE[item.kind],e)} aria-label={`Open ${kindLabel(item.kind)} module`} className="ssh-open">Open <ArrowRight size={14}/></a></article>)}</div>}
     <div className="ssh-pager"><button type="button" className="ssh-outline" disabled={loading||offset===0} onClick={()=>setOffset(Math.max(0,offset-settings.page_size))}>Previous</button><span>{!loading&&data?.total?`${data.offset+1}–${Math.min(data.offset+data.limit,data.total)} of ${data.total}`:''}</span><button type="button" className="ssh-outline" disabled={loading||!data||offset+settings.page_size>=data.total} onClick={()=>setOffset(offset+settings.page_size)}>Next</button></div>
    </section>
-   <section className="ssh-panel"><div className="ssh-panel-header"><div><h2>My shortcuts</h2><p>Add, replace, reorder or remove up to eight modules. Save to apply the changes to your account.</p></div><button type="button" className="ssh-primary" disabled={!shortcutsLoaded||shortcutSaving||!shortcutsChanged} onClick={()=>void saveShortcuts()}><Bookmark size={15}/>{shortcutSaving?'Saving…':'Save shortcuts'}</button></div>
-    {shortcutError&&<p role="alert" className="ssh-error">{shortcutError} {!shortcutsLoaded&&<button type="button" className="ssh-outline" onClick={()=>void loadShortcuts()}>Retry</button>}</p>}
+   <section className="ssh-panel"><div className="ssh-panel-header"><div><h2>My shortcuts</h2><p>Add, replace, reorder or remove up to eight modules. Save to apply the changes to your account.</p></div><button type="button" className="ssh-primary" disabled={!shortcutsLoaded||shortcutSaving||shortcutConflict||!shortcutsChanged} onClick={()=>void saveShortcuts()}><Bookmark size={15}/>{shortcutSaving?'Saving…':'Save shortcuts'}</button></div>
+    {shortcutError&&<p role="alert" className="ssh-error">{shortcutError} {(!shortcutsLoaded||shortcutConflict)&&<button type="button" className="ssh-outline" onClick={()=>void loadShortcuts()}>{shortcutConflict?'Discard draft and load saved shortcuts':'Retry'}</button>}</p>}
     <div className="ssh-shortcuts-selected">{savedShortcuts.length?savedShortcuts.map(page=><a key={page} href={pageUrl(page)} onClick={e=>link(page,e)}>{shortcutLabel(page)} <ArrowRight size={15}/></a>):<span>{shortcutsLoaded?'Nothing pinned yet.':'Loading shortcuts…'}</span>}</div>
     {shortcutsLoaded&&<>
      <form className="ssh-shortcut-add" onSubmit={e=>{e.preventDefault();if(shortcutChoice&&shortcuts.length<8&&!shortcuts.includes(shortcutChoice))setShortcuts([...shortcuts,shortcutChoice]);setShortcutChoice('');}}>

@@ -75,12 +75,37 @@ def install_schema(connection):
                         if cur.fetchone()['n']:
                             continue
                     cur.execute(statement)
+                # Older installations retain the same names and allowances.
+                from leave_rules import CATEGORY_COLUMNS
+                cur.execute("SELECT column_name AS name FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='leave_entitlements'")
+                current = {row['name'] for row in cur.fetchall()}
+                for name, definition in CATEGORY_COLUMNS.items():
+                    if name not in current:
+                        cur.execute(f'ALTER TABLE leave_entitlements ADD COLUMN {name} {definition}')
+                # Existing personal display preferences used only 'local' and 'utc'.
+                # Widen in place without changing any rows or touching sign-in audit data.
+                cur.execute("""SELECT CHARACTER_MAXIMUM_LENGTH AS max_length FROM information_schema.columns
+                    WHERE table_schema=DATABASE() AND table_name='employee_security_preferences'
+                      AND column_name='display_timezone'""")
+                column = cur.fetchone()
+                if column and int(column['max_length']) < 80:
+                    cur.execute("ALTER TABLE employee_security_preferences MODIFY COLUMN display_timezone VARCHAR(80) NOT NULL DEFAULT 'local'")
                 # v5.0: preserve semantic deduplication when an admin removes an XLSX archive.
                 cur.execute("""SELECT COUNT(*) AS n FROM information_schema.columns
                     WHERE table_schema=DATABASE() AND table_name='candidate_import_batches'
                       AND column_name='content_sha256'""")
                 if cur.fetchone()['n'] == 0:
                     cur.execute('ALTER TABLE candidate_import_batches ADD COLUMN content_sha256 CHAR(64) NULL')
+                # Add a permanent sign-in deletion marker without deleting HR records.
+                cur.execute("""SELECT COUNT(*) AS n FROM information_schema.columns
+                    WHERE table_schema=DATABASE() AND table_name='employees' AND column_name='account_deleted_at'""")
+                if cur.fetchone()['n'] == 0:
+                    cur.execute('ALTER TABLE employees ADD COLUMN account_deleted_at VARCHAR(64) NULL')
+                # Preserve document review history when removing an entry from the register.
+                cur.execute("""SELECT COUNT(*) AS n FROM information_schema.columns
+                    WHERE table_schema=DATABASE() AND table_name='documents' AND column_name='deleted_at'""")
+                if cur.fetchone()['n'] == 0:
+                    cur.execute('ALTER TABLE documents ADD COLUMN deleted_at VARCHAR(64) NULL')
                 # v4.3 additive migration: existing employee accounts retain IDs, password hashes and sessions.
                 cur.execute('''SELECT COUNT(*) AS n FROM information_schema.columns
                     WHERE table_schema=DATABASE() AND table_name='employees' AND column_name='work_email' ''')
@@ -119,6 +144,8 @@ def install_schema(connection):
                             (34,'Personal workspace settings and role-scoped manual controls',datetime.now(timezone.utc).isoformat()))
                 cur.execute('INSERT IGNORE INTO schema_migrations(version,description,applied_at) VALUES(%s,%s,%s)',
                             (35,'Persistent filters, draft organization and private calendar categories',datetime.now(timezone.utc).isoformat()))
+                cur.execute('INSERT IGNORE INTO schema_migrations(version,description,applied_at) VALUES(%s,%s,%s)',
+                            (37,'Leave category settings and archival',datetime.now(timezone.utc).isoformat()))
                 cur.execute('INSERT IGNORE INTO schema_migrations(version,description,applied_at) VALUES(%s,%s,%s)',
                             (36,'Personal defaults for request drafts and calendar agenda views',datetime.now(timezone.utc).isoformat()))
                 cur.execute('INSERT IGNORE INTO schema_migrations(version,description,applied_at) VALUES(%s,%s,%s)',

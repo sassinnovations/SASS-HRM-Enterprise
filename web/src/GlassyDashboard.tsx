@@ -1,8 +1,9 @@
-import {useCallback,useEffect,useId,useState} from 'react';
+import {useCallback,useEffect,useId,useState,useRef} from 'react';
 import type {ReactNode} from 'react';
 import {Activity,ArrowRight,ArrowUpRight,BarChart3,Building2,CalendarDays,CalendarCheck2,ChartNoAxesCombined,Clock3,Download,FolderKanban,GraduationCap,Headphones,LayoutDashboard,Megaphone,Package,ShieldCheck,Sparkles,UsersRound} from 'lucide-react';
 import {useRefreshData} from './useRefreshData';
 import './glassy-dashboard.css';
+import {hrmFetch} from './apiTransport';
 
 type Row=Record<string,any>;
 type Tab='overview'|'companies'|'reports'|'support'|'products'|'projects';
@@ -46,6 +47,9 @@ function Trend({series,ready}:{series:Series;ready:boolean}){
  {xy.map(([x,y],i)=><circle key={i} cx={x} cy={y} r="4" fill="#ddd8ff" stroke="#7a68ee" strokeWidth="2"/>)}</svg>
  <figcaption>{series.map(s=><span key={s.label}><b>{s.value}</b>{s.label}</span>)}</figcaption></figure>
 }
+type WidgetKey='people'|'attendance'|'leave'|'work';
+type Widget={widget_key:WidgetKey;visible:boolean};
+const defaultWidgets:Widget[]=(['people','attendance','leave','work'] as const).map(widget_key=>({widget_key,visible:true}));
 const caseStates=['all','active','completed'] as const;
 export default function GlassyDashboard(p:Props){
  const [tab,setTab]=useState<Tab>('overview');
@@ -56,6 +60,15 @@ export default function GlassyDashboard(p:Props){
  const [caseStatus,setCaseStatus]=useState<'loading'|'ready'|'error'>('loading');
  const [retry,setRetry]=useState(0);
  const [assetFilter,setAssetFilter]=useState('all');
+ const [widgets,setWidgets]=useState<Widget[]>(defaultWidgets);
+ const [widgetDraft,setWidgetDraft]=useState<Widget[]>(defaultWidgets);
+ const [widgetReady,setWidgetReady]=useState(false);const [widgetEditing,setWidgetEditing]=useState(false);const [widgetBusy,setWidgetBusy]=useState(false);const [widgetError,setWidgetError]=useState('');const widgetLock=useRef(false);const widgetVersion=useRef(0);
+ const loadWidgets=useCallback(async()=>{if(widgetLock.current)return;const version=++widgetVersion.current;try{const data=await p.api<Widget[]>('/workspace/dashboard-widgets');if(version===widgetVersion.current){setWidgets(data);setWidgetReady(true);setWidgetError('')}}catch(e){if(version===widgetVersion.current){setWidgetReady(false);setWidgetError((e as Error).message)}}},[p.api]);
+ useEffect(()=>{void loadWidgets();return()=>{++widgetVersion.current}},[loadWidgets]);
+ useRefreshData(loadWidgets);
+ function editWidgets(){setWidgetDraft(widgets.map(x=>({...x})));setWidgetEditing(true)}
+ function moveWidget(i:number,delta:number){setWidgetDraft(old=>{const next=[...old];const j=i+delta;if(j>=0&&j<next.length){[next[i],next[j]]=[next[j],next[i]]}return next})}
+ async function saveWidgets(){if(widgetLock.current||!widgetReady)return;widgetLock.current=true;setWidgetBusy(true);++widgetVersion.current;setWidgetError('');try{const token=sessionStorage.getItem('sass_token');const response=await hrmFetch((import.meta.env.VITE_API_URL||'').replace(/\/$/,'')+'/api/workspace/dashboard-widgets',{method:'PUT',headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},body:JSON.stringify({widgets:widgetDraft})});if(!response.ok)throw new Error('Could not save dashboard layout (HTTP '+response.status+')');setWidgets(await response.json());setWidgetEditing(false)}catch(e){setWidgetError((e as Error).message);setWidgetReady(false);setWidgetEditing(false)}finally{widgetLock.current=false;setWidgetBusy(false)}}
  const refreshCases=useCallback(()=>setRetry(x=>x+1),[]);
  useRefreshData(refreshCases);
  useEffect(()=>{
@@ -102,12 +115,15 @@ export default function GlassyDashboard(p:Props){
    </div>
   </div>
   {tab==='overview'&&<>
-   <div className="gd-metrics">
-    <Metric label={manager?'Workforce':'My profile'} value={manager?(reportReady?p.report?.stats?.employees:null):'Active'} note={manager?'People in reporting scope':'Your workspace account'} tone="violet" onClick={go(manager?'employees':'profile')}><UsersRound size={18}/></Metric>
-    <Metric label="Present today" value={total('attendance',r=>r.day===p.today&&r.status==='Present')} note="From attendance records" tone="mint" onClick={go('attendance')}><Clock3 size={18}/></Metric>
-    <Metric label="Pending leave" value={total('leave',r=>r.status==='Pending')} note="Requests awaiting a decision" tone="amber" onClick={go('leave')}><CalendarDays size={18}/></Metric>
-    <Metric label={manager?'Open jobs':'My learning'} value={manager?total('jobs',r=>r.status==='Open'):total('enrollments',r=>r.status!=='Completed')} note={manager?'Open recruiting roles':'Active enrollments'} tone="blue" onClick={go(manager?'recruitment':'training')}>{manager?<BarChart3 size={18}/>:<GraduationCap size={18}/>}</Metric>
+   <div className="gd-widget-settings"><button type="button" className="gd-action" disabled={!widgetReady||widgetBusy} onClick={()=>widgetEditing?setWidgetEditing(false):editWidgets()}>{widgetEditing?'Cancel layout changes':'Customize summary cards'}</button>{!widgetReady&&<button type="button" className="gd-action" onClick={()=>void loadWidgets()}>Reload preferences</button>}{widgetError&&<p role="alert">{widgetError}</p>}
+    {widgetEditing&&<div><p>Choose visible cards and their order. This changes your own overview only. If you save in multiple tabs, the most recent save wins.</p>{widgetDraft.map((item,i)=><div key={item.widget_key} className="gd-widget-row"><label><input type="checkbox" checked={item.visible} disabled={widgetBusy} onChange={e=>setWidgetDraft(old=>old.map(x=>x.widget_key===item.widget_key?{...x,visible:e.target.checked}:x))}/>{{people:manager?'Workforce':'My profile',attendance:'Present today',leave:'Pending leave',work:manager?'Open jobs':'My learning'}[item.widget_key]}</label><button type="button" disabled={widgetBusy||i===0} onClick={()=>moveWidget(i,-1)}>Up</button><button type="button" disabled={widgetBusy||i===widgetDraft.length-1} onClick={()=>moveWidget(i,1)}>Down</button></div>)}<button type="button" className="gd-action" disabled={widgetBusy} onClick={()=>setWidgetDraft(defaultWidgets.map(x=>({...x})))}>Reset defaults</button><button type="button" className="gd-action gd-primary" disabled={widgetBusy||!widgetReady} onClick={()=>void saveWidgets()}>Save layout</button></div>}
    </div>
+   <div className="gd-metrics">{widgets.filter(w=>w.visible).map(w=>({
+    people: <Metric key={w.widget_key} label={manager?'Workforce':'My profile'} value={manager?(reportReady?p.report?.stats?.employees:null):'Active'} note={manager?'People in reporting scope':'Your workspace account'} tone="violet" onClick={go(manager?'employees':'profile')}><UsersRound size={18}/></Metric>,
+    attendance: <Metric key={w.widget_key} label="Present today" value={total('attendance',r=>r.day===p.today&&r.status==='Present')} note="From attendance records" tone="mint" onClick={go('attendance')}><Clock3 size={18}/></Metric>,
+    leave: <Metric key={w.widget_key} label="Pending leave" value={total('leave',r=>r.status==='Pending')} note="Requests awaiting a decision" tone="amber" onClick={go('leave')}><CalendarDays size={18}/></Metric>,
+    work: <Metric key={w.widget_key} label={manager?'Open jobs':'My learning'} value={manager?total('jobs',r=>r.status==='Open'):total('enrollments',r=>r.status!=='Completed')} note={manager?'Open recruiting roles':'Active enrollments'} tone="blue" onClick={go(manager?'recruitment':'training')}>{manager?<BarChart3 size={18}/>:<GraduationCap size={18}/>}</Metric>
+   }[w.widget_key]))}</div>
    <div className="gd-grid"><Panel title="Announcements" desc="News from your people team" action={<Action onClick={go('organization')}><Megaphone size={14}/> Announcements</Action>}><div className="gd-list">{configured('announcements')&&rows('announcements').length?rows('announcements').slice(0,3).map(r=><div key={r.id}><div><b>{r.title}</b><small>{r.body}</small></div><span>{p.formatDate(r.created_at)}</span></div>):<Empty>{configured('announcements')?'No announcements published yet.':'Announcements are not available yet.'}</Empty>}</div></Panel>
    <Panel title="Quick actions" desc="Jump straight into a workflow"><div className="gd-links">{[
     {name:'Employee HRIS',key:'employees',Icon:UsersRound},{name:'Time & attendance',key:'attendance',Icon:Clock3},{name:'Learning & training',key:'training',Icon:GraduationCap},{name:'Career development',key:'career',Icon:ChartNoAxesCombined},

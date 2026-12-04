@@ -8,9 +8,9 @@ from mysql_feature_schema_integrity import (SCHEMA, FRESH, MANUAL, PLANNING_ADD_
 from schema_audit import split_top_level
 
 required, indexes, fks = check_file_package()
-assert len(required) == 288
-assert sum(map(len, required.values())) == 2318
-assert len(indexes) == 337 and len(fks) == 522
+assert len(required) == 380
+assert sum(map(len, required.values())) == 2968
+assert len(indexes) == 492 and len(fks) == 650
 assert SCHEMA.read_bytes() == MANUAL.read_bytes()
 
 patch = PLANNING_ADD_ONLY.read_text(encoding='utf-8')

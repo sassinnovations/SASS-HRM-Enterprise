@@ -12,9 +12,9 @@ type Match={candidate_id:number;name:string;job_title:string;stage:string;locati
  score_percent:number;matched_skills:string[];missing_skills:string[];preferred_skills_matched:string[];
  components:{name:string;weight:number;evidence_percent:number}[]};
 type Ranked={jd_id:number;job_title:string;total_candidates:number;matches_in_range:number;min_score:number;
- items:Match[];method:string;disclaimer:string};
+ items:Match[];method:string;disclaimer:string;opening_skill_requirements?:{skill_name:string;minimum_years:number;is_required:boolean}[];skill_years_notice?:string};
 type SavedRun={id:number;scoring_version:string;candidate_count:number;saved_matches:number;created_at:string};
-type SavedMatch={id:number;candidate_id:number|null;name:string|null;job_title:string|null;match_score:number;reviewed_status:string;evidence_summary:string};
+type SavedMatch={id:number;candidate_id:number|null;name:string|null;job_title:string|null;match_score:number;reviewed_status:string;evidence_summary:string;components?:{name:string;evidence_percent:number;weight_fraction:number}[]};
 type SavedDetails={run:{id:number;created_at:string};items:SavedMatch[];notice:string};
 type ShortlistEntry={id:number;candidate_id:number;candidate_name:string;decision:string;rationale:string;decided_at:string};
 type Preview={filename:string;sha256:string;total_rows:number;valid_rows:number;invalid_rows:number;duplicates:number;
@@ -55,7 +55,7 @@ export function JobDescriptions({isHR,context='search',onOpenCandidate}:
   const [selected,setSelected]=useState<JD|null>(null);const [editor,setEditor]=useState<FormData|null>(null);
   const [editingId,setEditingId]=useState<number|null>(null);
   const [matching,setMatching]=useState<Ranked|null>(null);const [minScore,setMinScore]=useState(0);
-  const [savedRuns,setSavedRuns]=useState<SavedRun[]>([]);
+  const [savedRuns,setSavedRuns]=useState<SavedRun[]>([]);const historyRequest=useRef(0);
   const [savedDetail,setSavedDetail]=useState<SavedDetails|null>(null);
   const [shortlist,setShortlist]=useState<ShortlistEntry[]>([]);
   const [decisionCandidate,setDecisionCandidate]=useState<Match|null>(null);
@@ -99,17 +99,18 @@ export function JobDescriptions({isHR,context='search',onOpenCandidate}:
     finally{setBusy(false)}
   };
   const loadSaved=async(jd:JD)=>{
+    const requestId=++historyRequest.current;
     try{const [runs,decisions]=await Promise.all([
       request<SavedRun[]>(`/${jd.id}/match-runs`),request<ShortlistEntry[]>(`/${jd.id}/shortlist`)]);
-      setSavedRuns(runs);setShortlist(decisions)}
-    catch(e){setError(e instanceof Error?e.message:'Could not load matching history')}
+      if(requestId===historyRequest.current){setSavedRuns(runs);setShortlist(decisions)}}
+    catch(e){if(requestId===historyRequest.current)setError(e instanceof Error?e.message:'Could not load matching history')}
   };
   const saveMatch=async()=>{
-    if(!selected)return;
+    if(!selected||!matching||matching.jd_id!==selected.id)return;
     setBusy(true);setError('');
     try{const r=await request<{saved_matches:number}>(`/${selected.id}/match-runs`,{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({limit:100,min_score:minScore})},120000);
+      body:JSON.stringify({limit:100,min_score:matching.min_score})},120000);
       setNotice(`Saved ${r.saved_matches} point-in-time ATS match estimates for human review.`);
       await loadSaved(selected)}
     catch(e){setError(e instanceof Error?e.message:'Could not save match run')}
@@ -145,7 +146,7 @@ export function JobDescriptions({isHR,context='search',onOpenCandidate}:
     finally{setBusy(false)}
   };
   const selectJD=(jd:JD)=>{setSelected(jd);setMatching(null);setSavedDetail(null);setSavedRuns([]);
-    setDecisionCandidate(null);setError('');void match(jd);void loadSaved(jd)};
+    setDecisionCandidate(null);setReviewResult(null);setReviewNote('');setShortlist([]);setError('');void match(jd);void loadSaved(jd)};
   const openForm=(jd?:JD)=>{
     if(jd){setEditingId(jd.id);setEditor({title:jd.title,description:jd.description,department:jd.department,
       location:jd.location,employment_type:jd.employment_type,required_skills:jd.required_skills,
@@ -192,7 +193,11 @@ export function JobDescriptions({isHR,context='search',onOpenCandidate}:
   };
   const previewUpload=async()=>{
     if(!uploadFile)return;
-    setBusy(true);setError('');setPreview(null);
+    setPreview(null);setNotice('');
+    if(!/\.(xlsx|csv)$/i.test(uploadFile.name)||uploadFile.size===0||uploadFile.size>512*1024*1024||uploadFile.name.length>180){
+      setError('Choose a non-empty XLSX or CSV file up to 512 MiB with a filename no longer than 180 characters.');return;
+    }
+    setBusy(true);setError('');
     try{
       const filename=encodeURIComponent(uploadFile.name);
       setPreview(await request<Preview>('/import/preview',{
@@ -209,7 +214,7 @@ export function JobDescriptions({isHR,context='search',onOpenCandidate}:
           'Content-Type':'application/octet-stream'},body:uploadFile},3600000);
       setNotice(`Imported ${result.imported.toLocaleString()} JD(s); skipped ${result.skipped.toLocaleString()} row(s), including ${result.invalid_skipped.toLocaleString()} invalid row(s). No candidate records were modified.`);
       setUploadFile(null);setPreview(null);if(fileRef.current)fileRef.current.value='';setPage(1);reload();
-    }catch(e){setError(e instanceof Error?e.message:'JD import failed')}
+    }catch(e){const detail=e instanceof Error?e.message:'JD import failed';setError(detail+' If the connection timed out, check import history and the JD list before retrying.')}
     finally{setBusy(false)}
   };
   const triggerExport=async(path:string,name:string)=>{
@@ -240,8 +245,8 @@ export function JobDescriptions({isHR,context='search',onOpenCandidate}:
         <label>Invalid rows <select value={invalidMode} onChange={e=>setInvalidMode(e.target.value as 'reject'|'skip')}>
           <option value="reject">Reject the full import (safer)</option><option value="skip">Skip invalid rows after preview</option>
         </select></label></div>
-      <p>Up to <b>1,000,000 rows</b> in the first worksheet, maximum <b>512 MB</b> uploaded file. Large imports can take many minutes and require sufficient server disk space and database capacity.</p>
-      <div className="jd-actions"><input ref={fileRef} aria-label="JD Excel or CSV file" type="file" accept=".xlsx,.csv" onChange={e=>{setUploadFile(e.target.files?.[0]||null);setPreview(null)}}/>
+      <p>Up to <b>1,000,000 rows</b> in the Job Descriptions worksheet (or first worksheet if absent), maximum <b>512 MiB</b> uploaded file. Large imports can take many minutes and require sufficient server disk space and database capacity.</p>
+      <div className="jd-actions"><input ref={fileRef} aria-label="JD Excel or CSV file" disabled={busy} type="file" accept=".xlsx,.csv" onChange={e=>{setUploadFile(e.target.files?.[0]||null);setPreview(null);setError('');setNotice('')}}/>
         <button className="jd-primary" disabled={!uploadFile||busy} onClick={()=>void previewUpload()}><Upload size={15}/> Preview upload</button></div>
       {preview&&<div className="jd-import-preview"><b>Preview: {preview.filename}</b>
         <p>{preview.total_rows.toLocaleString()} rows · {preview.valid_rows.toLocaleString()} valid · {preview.duplicates.toLocaleString()} duplicates · {preview.invalid_rows.toLocaleString()} invalid ({preview.issues.length} shown)</p>
@@ -271,9 +276,10 @@ export function JobDescriptions({isHR,context='search',onOpenCandidate}:
       <p>{selected.description}</p><small>{selected.required_skills?'Required skills: '+selected.required_skills:'Skills inferred from JD text where recognized'}</small></div>
       <div className="jd-actions"><label>Minimum score <select value={minScore} onChange={e=>setMinScore(Number(e.target.value))}>{[0,25,40,50,60,70,80,90].map(v=><option value={v} key={v}>{v}%</option>)}</select></label>
         <button className="jd-primary" disabled={busy} onClick={()=>void match(selected)}><Target size={15}/> Recalculate ATS %</button>
-        <button disabled={busy||!matching} onClick={()=>void saveMatch()}>Save ATS results to MySQL</button>
-        <button onClick={()=>{setSelected(null);setMatching(null)}} aria-label="Close results"><X size={15}/></button></div></div>
+        <button disabled={busy||!matching} onClick={()=>void saveMatch()}>Recalculate and save ATS results to MySQL</button>
+        <button disabled={busy} onClick={()=>{historyRequest.current++;setSelected(null);setMatching(null);setReviewResult(null);setDecisionCandidate(null)}} aria-label="Close results"><X size={15}/></button></div></div>
       {matching&&<><p className="jd-match-disclaimer">{matching.disclaimer} Scored {matching.total_candidates} candidate(s), showing up to {matching.items.length} matches at or above {matching.min_score}%.</p>
+        {!!matching.opening_skill_requirements?.length&&<details className="jd-review-box"><summary>Active opening skill requirements</summary>{matching.opening_skill_requirements.map(r=><div key={r.skill_name}>{r.skill_name} · {r.is_required?'Required':'Preferred'} · {r.minimum_years} year(s) requested</div>)}<small>{matching.skill_years_notice}</small></details>}
         <div className="jd-table-wrap"><table><thead><tr><th>Candidate</th><th>ATS match estimate</th><th>Skill evidence</th><th>Review</th></tr></thead><tbody>
           {matching.items.map((m,index)=><tr key={m.candidate_id}>
             <td><strong>{index+1}. {m.name}</strong><small>{m.job_title} · {m.stage}{m.experience_years!==null?` · ${m.experience_years} years`:''}</small></td>
@@ -294,11 +300,11 @@ export function JobDescriptions({isHR,context='search',onOpenCandidate}:
       <div className="jd-review-box"><h4>Saved ATS matches and review history</h4>
         <p className="jd-match-disclaimer">Saved estimates are historical; recalculating does not automatically change old reviews or hiring stages.</p>
         <div className="jd-actions"><button disabled={busy} onClick={()=>void loadSaved(selected)}>Refresh history</button>
-          {savedRuns.map(r=><button key={r.id} onClick={()=>void openSaved(r.id)} disabled={busy}>Run #{r.id} · {r.saved_matches} matches</button>)}</div>
+          {savedRuns.map(r=><button key={r.id} onClick={()=>void openSaved(r.id)} disabled={busy}>Run #{r.id} · {r.saved_matches} matches · {r.scoring_version}</button>)}</div>
         {savedDetail&&<><small>{savedDetail.notice}</small><div className="jd-table-wrap"><table><thead>
           <tr><th>Candidate</th><th>Saved ATS estimate</th><th>Human review</th></tr></thead><tbody>
           {savedDetail.items.map(r=><tr key={r.id}><td>{r.name||'Candidate removed'}</td>
-          <td>{r.match_score}%</td><td>{r.reviewed_status}
+          <td>{r.match_score}%<details><summary>Saved score factors</summary>{r.components?.length?r.components.map(c=><div key={c.name}>{c.name}: {c.evidence_percent}% evidence · {(100*c.weight_fraction).toFixed(2)}% weight</div>):<small>No factor snapshot for this older run.</small>}</details></td><td>{r.reviewed_status}
           <button onClick={()=>{setReviewResult(r.id);setReviewNote('')}} disabled={busy}>Record review</button></td></tr>)}
           {!savedDetail.items.length&&<tr><td colSpan={3}>No saved candidates in this run.</td></tr>}
           </tbody></table></div></>}

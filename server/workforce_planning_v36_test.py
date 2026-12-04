@@ -44,10 +44,17 @@ with tempfile.TemporaryDirectory() as d:
         org=client.get(path,headers=admin).json()
         assert org['summary']['people_with_leave']==2
         assert client.get(path+'&department=Finance',headers=admin).json()['summary']['people_with_leave']==1
-        assert client.put('/api/workforce/leave-coverage/settings',headers=one,json={'warning_threshold':1}).status_code==403
-        assert client.put('/api/workforce/leave-coverage/settings',headers=manager,json={'warning_threshold':1}).status_code==403
-        assert client.put('/api/workforce/leave-coverage/settings',headers=admin,json={'warning_threshold':0}).status_code==422
-        assert client.put('/api/workforce/leave-coverage/settings',headers=admin,json={'warning_threshold':1}).status_code==200
+        settings='/api/workforce/leave-coverage/settings'
+        assert org['settings_updated_at'] is None
+        assert client.put(settings,headers=one,json={'warning_threshold':1,'expected_updated_at':None}).status_code==403
+        assert client.put(settings,headers=manager,json={'warning_threshold':1}).status_code==403
+        assert client.put(settings,headers=admin,json={'warning_threshold':0}).status_code==422
+        initial=client.put(settings,headers=admin,json={'warning_threshold':1,'expected_updated_at':None})
+        assert initial.status_code==200,initial.text
+        revision=initial.json()['updated_at']
+        assert revision and client.get(path,headers=admin).json()['settings_updated_at']==revision
+        assert client.put(settings,headers=admin,json={'warning_threshold':4,'weekdays_only':True,'expected_updated_at':None}).status_code==409
+        assert client.get(settings,headers=admin).json()==initial.json()
         assert client.get(path,headers=manager).json()['summary']['coverage_warning_days']>=1
         prefs='/api/workforce/leave-coverage/preferences'
         assert client.get(prefs).status_code==401
@@ -75,8 +82,11 @@ with tempfile.TemporaryDirectory() as d:
                         if day['day']==saturday.isoformat())
         assert weekend_warning()['coverage_warning']
         r=client.put('/api/workforce/leave-coverage/settings',headers=admin,
-                     json={'warning_threshold':1,'weekdays_only':True})
+                     json={'warning_threshold':1,'weekdays_only':True,'expected_updated_at':revision})
         assert r.status_code==200 and r.json()['weekdays_only']
+        assert r.json()['updated_at']!=revision
+        assert client.put(settings,headers=admin,json={'warning_threshold':49,'weekdays_only':False,'expected_updated_at':revision}).status_code==409
+        assert client.get(settings,headers=admin).json()==r.json()
         assert not weekend_warning()['coverage_warning']
         assert weekend_warning()['on_leave'][0]['leave_type'] is None
         assert client.put('/api/workforce/leave-coverage/settings',headers=admin,

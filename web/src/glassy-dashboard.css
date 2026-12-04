@@ -78,3 +78,5 @@
 .gd .gd-row-link>span:first-child{min-width:0;overflow-wrap:anywhere}
 .gd .gd-row-link:hover{background:#f6f7ff;border-color:var(--glass-accent)}
 .gd>.gd-panel{margin-bottom:13px}
+
+.gd-widget-settings{margin:8px 0;padding:8px 0}.gd-widget-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}.gd-widget-row label{min-width:160px;display:flex;gap:8px;align-items:center}.gd-widget-settings .gd-action{margin-right:8px}
