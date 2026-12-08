@@ -5,17 +5,10 @@ This does NOT test UI operations, write/read persistence, permissions at the own
 endpoint, or completeness of CRUD. Never claim full feature integration from it.
 """
 from __future__ import annotations
-import csv
-from pathlib import Path
 from fastapi import Depends, Query
 from main import app, require_hr, DB_ENGINE
 
-REGISTRY = Path(__file__).resolve().parent.parent / 'docs' / 'FEATURE_SCREEN_DATABASE_CONTRACTS.csv'
-
-
-def screen_contracts() -> list[dict]:
-    with REGISTRY.open(encoding='utf-8-sig', newline='') as handle:
-        return list(csv.DictReader(handle))
+from feature_registry import canonical_feature_contracts as screen_contracts
 
 
 def inspect_feature_screens(status: dict, registered_routes: set[tuple[str, str]]) -> dict:

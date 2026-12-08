@@ -1,0 +1,352 @@
+[
+  {
+    "feature": "globalsearch",
+    "table": "employee_search_alert_subscriptions",
+    "parents": "employee_id:employees;saved_search_id:employee_saved_searches",
+    "purpose": "employee search alert subscriptions",
+    "status": "manual_saved_search_reviews_implemented"
+  },
+  {
+    "feature": "reminders",
+    "table": "workflow_reminder_retry_jobs",
+    "parents": "dispatch_id:workflow_reminder_dispatches",
+    "purpose": "workflow reminder retry jobs",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "coverage",
+    "table": "leave_coverage_handover_tasks",
+    "parents": "plan_id:leave_coverage_manual_plans;assignee_id:employees",
+    "purpose": "leave coverage handover tasks",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "selfservice",
+    "table": "self_service_draft_attachments",
+    "parents": "draft_id:self_service_drafts",
+    "purpose": "self service draft attachments",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "calendar",
+    "table": "calendar_event_participants",
+    "parents": "event_id:personal_calendar_events;employee_id:employees",
+    "purpose": "calendar event participants",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "mysecurity",
+    "table": "employee_security_session_revocations",
+    "parents": "employee_id:employees",
+    "purpose": "employee security session revocations",
+    "status": "individual_session_revocation_implemented"
+  },
+  {
+    "feature": "securityaudit",
+    "table": "account_login_investigation_notes",
+    "parents": "login_event_id:account_login_events;reviewer_id:employees",
+    "purpose": "account login investigation notes",
+    "status": "manual_sign_in_review_implemented"
+  },
+  {
+    "feature": "dataquality",
+    "table": "hr_data_quality_rule_executions",
+    "parents": "policy_id:hr_data_quality_policies",
+    "purpose": "hr data quality rule executions",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "excelcenter",
+    "table": "module_data_export_jobs",
+    "parents": "requested_by:employees",
+    "purpose": "module data export jobs",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "excelcenter",
+    "table": "module_import_column_mappings",
+    "parents": "employee_id:employees",
+    "purpose": "module import column mappings",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "companysetup",
+    "table": "organization_work_locations",
+    "parents": "office_id:organization_offices",
+    "purpose": "organization work locations",
+    "status": "extension_crud_implemented"
+  },
+  {
+    "feature": "orgsettings",
+    "table": "organization_business_calendar_rules",
+    "parents": "office_id:organization_offices",
+    "purpose": "organization business calendar rules",
+    "status": "extension_crud_implemented"
+  },
+  {
+    "feature": "workflowsettings",
+    "table": "hr_approval_route_definitions",
+    "parents": "department_id:departments",
+    "purpose": "hr approval route definitions",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "workflowsettings",
+    "table": "hr_approval_route_steps",
+    "parents": "route_id:hr_approval_route_definitions;approver_id:employees",
+    "purpose": "hr approval route steps",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "approvals",
+    "table": "hr_approval_delegation_windows",
+    "parents": "delegator_id:employees;delegate_id:employees",
+    "purpose": "hr approval delegation windows",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "compliance",
+    "table": "policy_acknowledgement_campaigns",
+    "parents": "policy_id:policies;owner_id:employees",
+    "purpose": "policy acknowledgement campaigns",
+    "status": "manual_policy_campaign_tracking_implemented"
+  },
+  {
+    "feature": "reports",
+    "table": "hr_report_delivery_schedules",
+    "parents": "report_id:hr_saved_report_definitions;recipient_id:employees",
+    "purpose": "hr report delivery schedules",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "readiness",
+    "table": "database_finding_remediation_actions",
+    "parents": "finding_id:database_verification_findings;owner_id:employees",
+    "purpose": "database finding remediation actions",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "candidatesearch",
+    "table": "candidate_import_field_mappings",
+    "parents": "batch_id:candidate_import_batches",
+    "purpose": "candidate import field mappings",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "recruitment",
+    "table": "recruitment_match_score_components",
+    "parents": "result_id:recruitment_match_results",
+    "purpose": "recruitment match score components",
+    "status": "saved_match_component_history_implemented"
+  },
+  {
+    "feature": "recruitment",
+    "table": "recruitment_job_publication_channels",
+    "parents": "job_id:jobs",
+    "purpose": "recruitment job publication channels",
+    "status": "extension_crud_implemented"
+  },
+  {
+    "feature": "interviews",
+    "table": "interview_reschedule_proposals",
+    "parents": "interview_id:interviews;proposed_by:employees",
+    "purpose": "interview reschedule proposals",
+    "status": "extension_crud_implemented"
+  },
+  {
+    "feature": "onboarding",
+    "table": "onboarding_equipment_requests",
+    "parents": "onboarding_id:onboarding;asset_id:assets",
+    "purpose": "onboarding equipment requests",
+    "status": "extension_crud_implemented"
+  },
+  {
+    "feature": "offboarding",
+    "table": "offboarding_access_revocation_tasks",
+    "parents": "offboarding_id:offboarding;owner_id:employees",
+    "purpose": "offboarding access revocation tasks",
+    "status": "extension_crud_implemented"
+  },
+  {
+    "feature": "requestdesk",
+    "table": "service_request_satisfaction_ratings",
+    "parents": "request_id:service_requests;employee_id:employees",
+    "purpose": "service request satisfaction ratings",
+    "status": "owner_feedback_implemented"
+  },
+  {
+    "feature": "tasktemplates",
+    "table": "hr_task_template_revisions",
+    "parents": "template_id:hr_task_templates;author_id:employees",
+    "purpose": "hr task template revisions",
+    "status": "template_revision_history_implemented"
+  },
+  {
+    "feature": "attendance",
+    "table": "attendance_device_ingestion_batches",
+    "parents": "device_id:attendance_device_registry",
+    "purpose": "attendance device ingestion batches",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "corrections",
+    "table": "attendance_correction_supporting_files",
+    "parents": "correction_id:attendance_corrections",
+    "purpose": "attendance correction supporting files",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "shifts",
+    "table": "shift_employee_availability_windows",
+    "parents": "employee_id:employees",
+    "purpose": "shift employee availability windows",
+    "status": "extension_crud_implemented"
+  },
+  {
+    "feature": "leave",
+    "table": "leave_request_handover_items",
+    "parents": "leave_request_id:leave_requests;cover_employee_id:employees",
+    "purpose": "leave request handover items",
+    "status": "extension_crud_implemented"
+  },
+  {
+    "feature": "timesheets",
+    "table": "timesheet_entry_revision_history",
+    "parents": "entry_id:timesheet_entries;changed_by:employees",
+    "purpose": "timesheet entry revision history",
+    "status": "timesheet_revision_history_implemented"
+  },
+  {
+    "feature": "payrollengine",
+    "table": "payroll_run_component_totals",
+    "parents": "pay_run_id:pay_runs_v2;component_id:payroll_component_catalog",
+    "purpose": "payroll run component totals",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "payrollengine",
+    "table": "payroll_bank_reconciliation_entries",
+    "parents": "disbursement_item_id:payroll_disbursement_items",
+    "purpose": "payroll bank reconciliation entries",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "payroll",
+    "table": "payslip_employee_dispute_requests",
+    "parents": "payslip_id:payslips;employee_id:employees",
+    "purpose": "payslip employee dispute requests",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "benefits",
+    "table": "benefit_enrollment_change_events",
+    "parents": "enrollment_id:benefit_enrollments;changed_by:employees",
+    "purpose": "benefit enrollment change events",
+    "status": "benefit_enrollment_history_implemented"
+  },
+  {
+    "feature": "expenses",
+    "table": "expense_line_receipt_links",
+    "parents": "line_item_id:expense_claim_line_items",
+    "purpose": "expense line receipt links",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "appraisals",
+    "table": "performance_appraisal_rating_breakdown",
+    "parents": "appraisal_id:performance_appraisals",
+    "purpose": "performance appraisal rating breakdown",
+    "status": "extension_crud_implemented"
+  },
+  {
+    "feature": "checkins",
+    "table": "performance_checkin_agenda_items",
+    "parents": "checkin_id:performance_checkins",
+    "purpose": "performance checkin agenda items",
+    "status": "extension_crud_implemented"
+  },
+  {
+    "feature": "growthplans",
+    "table": "development_milestone_completion_evidence",
+    "parents": "milestone_id:performance_development_milestones",
+    "purpose": "development milestone completion evidence",
+    "status": "extension_crud_implemented"
+  },
+  {
+    "feature": "training",
+    "table": "training_course_learning_units",
+    "parents": "course_id:courses",
+    "purpose": "training course learning units",
+    "status": "extension_crud_implemented"
+  },
+  {
+    "feature": "training",
+    "table": "training_enrollment_unit_progress",
+    "parents": "enrollment_id:enrollments;unit_id:training_course_learning_units",
+    "purpose": "training enrollment unit progress",
+    "status": "enrollment_progress_implemented"
+  },
+  {
+    "feature": "surveys",
+    "table": "employee_pulse_question_options",
+    "parents": "question_id:employee_pulse_question_bank",
+    "purpose": "employee pulse question options",
+    "status": "pulse_option_storage_implemented"
+  },
+  {
+    "feature": "assets",
+    "table": "asset_reservation_requests",
+    "parents": "asset_id:assets;employee_id:employees",
+    "purpose": "asset reservation requests",
+    "status": "extension_crud_implemented"
+  },
+  {
+    "feature": "products",
+    "table": "product_version_release_checklists",
+    "parents": "version_id:product_catalog_versions;owner_id:employees",
+    "purpose": "product version release checklists",
+    "status": "extension_crud_implemented"
+  },
+  {
+    "feature": "projects",
+    "table": "project_milestone_dependency_links",
+    "parents": "milestone_id:project_catalog_milestones;predecessor_id:project_catalog_milestones",
+    "purpose": "project milestone dependency links",
+    "status": "extension_crud_implemented"
+  },
+  {
+    "feature": "documents",
+    "table": "employee_document_retention_schedules",
+    "parents": "document_id:documents",
+    "purpose": "employee document retention schedules",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "vault",
+    "table": "secure_document_access_audit_events",
+    "parents": "vault_id:document_vault;actor_id:employees",
+    "purpose": "secure document access audit events",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "assistant",
+    "table": "ai_knowledge_ingestion_jobs",
+    "parents": "article_id:ai_knowledge_articles;requested_by:employees",
+    "purpose": "ai knowledge ingestion jobs",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "assistant",
+    "table": "ai_answer_evaluation_runs",
+    "parents": "article_id:ai_knowledge_articles;reviewer_id:employees",
+    "purpose": "ai answer evaluation runs",
+    "status": "foundation_only"
+  },
+  {
+    "feature": "assistant",
+    "table": "ai_action_confirmation_events",
+    "parents": "proposal_id:ai_action_proposals;actor_id:employees",
+    "purpose": "ai action confirmation events",
+    "status": "foundation_only"
+  }
+]

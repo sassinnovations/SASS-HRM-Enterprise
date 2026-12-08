@@ -2,9 +2,6 @@
 from __future__ import annotations
 
 import hashlib
-import os
-import smtplib
-from email.message import EmailMessage
 import secrets
 import sqlite3
 from datetime import date, datetime, timedelta, timezone
@@ -15,6 +12,9 @@ from pydantic import BaseModel, Field
 
 from main import app, db, rows, current_user, require_hr, require_manager, audit, hash_password, DB_ENGINE
 from enterprise import inform, needs, record, now, access_employee
+from leave_rules import CATEGORY_COLUMNS, category_by_name, leave_today, lock_clause, write_lock
+from identity_mail import (identity_mail_config, send_identity_email,
+                           IdentityMailConfigurationError, IdentityMailDeliveryError)
 
 
 @app.on_event('startup')
@@ -35,7 +35,9 @@ def init_platform_plus():
           window_start TEXT NOT NULL, locked_until TEXT);
         CREATE TABLE IF NOT EXISTS leave_entitlements (
           leave_type TEXT PRIMARY KEY, days INTEGER NOT NULL CHECK(days BETWEEN 0 AND 365),
-          updated_at TEXT NOT NULL);
+          updated_at TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1,
+          description VARCHAR(500) NOT NULL DEFAULT '', max_days INTEGER NOT NULL DEFAULT 30,
+          notice_days INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS ticket_messages (
           id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL, author_id INTEGER NOT NULL,
           message TEXT NOT NULL, created_at TEXT NOT NULL,
@@ -51,37 +53,29 @@ def init_platform_plus():
           FOREIGN KEY(employee_id) REFERENCES employees(id),
           FOREIGN KEY(skill_id) REFERENCES skill_catalog(id));
         ''')
+        if DB_ENGINE == 'sqlite':
+            write_lock(c, DB_ENGINE)
+            existing = {r['name'] for r in c.execute('PRAGMA table_info(leave_entitlements)').fetchall()}
+            for column, definition in CATEGORY_COLUMNS.items():
+                if column not in existing:
+                    c.execute(f'ALTER TABLE leave_entitlements ADD COLUMN {column} {definition}')
 
 
 # Activation secrets are delivered via TLS SMTP, never returned to the browser.
 def send_activation_email(destination: str, token: str, expiry: str):
-    host=os.getenv('SMTP_HOST','').strip()
-    username=os.getenv('SMTP_USER','').strip()
-    password=os.getenv('SMTP_PASSWORD','')
-    sender=os.getenv('SMTP_FROM','').strip()
-    origin=os.getenv('PUBLIC_APP_URL','').rstrip('/')
-    if not all((host,username,password,sender,origin)) or not origin.startswith('https://') and origin not in ('http://localhost:5173',):
-        raise HTTPException(503,'Employee invitation email is not configured. Set SMTP and PUBLIC_APP_URL in server/.env.')
-    message=EmailMessage()
-    message['From']=sender
-    message['To']=destination
-    message['Subject']='Activate your SASS HRM — SASS INNOVATIONS ENTERPRISE account'
-    message.set_content(f"""You have been invited to SASS HRM — SASS INNOVATIONS ENTERPRISE.
-
-Open {origin} and choose "Activate employee account".
-Activation token (valid until {expiry}):
-{token}
-
-If you were not expecting this invitation, contact HR.""")
     try:
-        with smtplib.SMTP(host,int(os.getenv('SMTP_PORT','587')),timeout=10) as smtp:
-            smtp.ehlo()
-            smtp.starttls()
-            smtp.ehlo()
-            smtp.login(username,password)
-            smtp.send_message(message)
-    except (OSError,smtplib.SMTPException) as err:
-        raise HTTPException(503,'Activation email could not be sent; check the configured SMTP service') from err
+        config = identity_mail_config()
+        send_identity_email(config, destination,
+            'Activate your SASS HRM — SASS INNOVATIONS ENTERPRISE account',
+            f'You have been invited to SASS HRM — SASS INNOVATIONS ENTERPRISE.\n\n'
+            f'Open {config.app_url} and choose "Activate employee account".\n'
+            f'Activation token (valid until {expiry}):\n{token}\n\n'
+            'If you were not expecting this invitation, contact HR.')
+    except IdentityMailConfigurationError as exc:
+        raise HTTPException(503,'Employee invitation email is not configured. Set SMTP and PUBLIC_APP_URL in server/.env.') from exc
+    except IdentityMailDeliveryError as exc:
+        raise HTTPException(503,'Activation email could not be sent; check the configured SMTP service') from exc
+
 
 # ---- Account provisioning (hashed one-time tokens) ----
 class InviteIn(BaseModel):
@@ -97,7 +91,7 @@ class AccountState(BaseModel):
 @app.get('/api/admin/accounts')
 def accounts(user=Depends(require_hr)):
     with db() as c:
-        return rows(c.execute('''SELECT e.id,e.code,e.name,e.email,COALESCE(e.work_email,e.email) AS work_email,e.designation,e.department,e.location,e.work_mode,e.join_date,e.role,COALESCE(t.tier,e.role) AS access_tier,e.account_active,e.session_version,
+        return rows(c.execute('''SELECT e.id,e.code,e.name,e.email,COALESCE(e.work_email,e.email) AS work_email,e.designation,e.department,e.location,e.work_mode,e.join_date,e.role,CASE WHEN e.account_deleted_at IS NULL THEN COALESCE(t.tier,e.role) ELSE NULL END AS access_tier,e.account_active,e.session_version,e.account_deleted_at,
               (SELECT COALESCE(MAX(g.enabled),0) FROM developer_grants g WHERE g.employee_id=e.id) AS developer_access,
               (SELECT COUNT(*) FROM account_invites ai WHERE ai.employee_id=e.id AND ai.used_at IS NULL
                AND ai.expires_at>?) AS pending_invites FROM employees e LEFT JOIN account_access_tiers t ON t.employee_id=e.id ORDER BY e.id''',(now(),)))
@@ -105,7 +99,10 @@ def accounts(user=Depends(require_hr)):
 @app.post('/api/admin/invitations',status_code=201)
 def issue_invite(body:InviteIn,user=Depends(require_hr)):
     with db() as c:
-        emp=record(c,'employees',body.employee_id)
+        write_lock(c, DB_ENGINE)
+        emp=c.execute('SELECT * FROM employees WHERE id=?'+lock_clause(DB_ENGINE),(body.employee_id,)).fetchone()
+        needs(emp is not None,'Account not found',404)
+        needs(not emp['account_deleted_at'],'This sign-in account was permanently deleted',409)
         needs(bool(emp['account_active']) or emp['session_version']==0,'Suspended accounts must be reactivated by HR before inviting',409)
         c.execute('UPDATE account_invites SET expires_at=? WHERE employee_id=? AND used_at IS NULL',(now(),body.employee_id))
         token=secrets.token_urlsafe(32)
@@ -123,9 +120,15 @@ def activate_account(body:ActivateIn):
           'Password needs a letter and a number',422)
     token_hash=hashlib.sha256(body.token.encode()).hexdigest()
     with db() as c:
-        invitation=c.execute('''SELECT ai.*,e.account_active,e.session_version FROM account_invites ai JOIN employees e ON e.id=ai.employee_id
-                                WHERE ai.token_hash=?''',(token_hash,)).fetchone()
-        if not invitation or invitation['used_at'] or invitation['expires_at']<=now() or (not invitation['account_active'] and invitation['session_version']!=0):
+        write_lock(c, DB_ENGINE)
+        candidate=c.execute('SELECT employee_id FROM account_invites WHERE token_hash=?',(token_hash,)).fetchone()
+        if not candidate:
+            raise HTTPException(400,'Invalid or expired activation link')
+        emp=c.execute('SELECT account_active,session_version,account_deleted_at FROM employees WHERE id=?'+lock_clause(DB_ENGINE),
+                      (candidate['employee_id'],)).fetchone()
+        invitation=c.execute('SELECT * FROM account_invites WHERE token_hash=?'+lock_clause(DB_ENGINE),(token_hash,)).fetchone()
+        if (not emp or emp['account_deleted_at'] or (not emp['account_active'] and emp['session_version']!=0)
+                or not invitation or invitation['used_at'] or invitation['expires_at']<=now()):
             raise HTTPException(400,'Invalid or expired activation link')
         c.execute('UPDATE employees SET password_hash=?,account_active=1,session_version=session_version+1 WHERE id=?',
                   (hash_password(body.new_password),invitation['employee_id']))
@@ -137,7 +140,10 @@ def activate_account(body:ActivateIn):
 def account_state(employee_id:int,body:AccountState,user=Depends(require_hr)):
     needs(employee_id!=user['id'] or body.active,'You cannot suspend your own account',409)
     with db() as c:
-        emp=record(c,'employees',employee_id)
+        write_lock(c, DB_ENGINE)
+        emp=c.execute('SELECT * FROM employees WHERE id=?'+lock_clause(DB_ENGINE),(employee_id,)).fetchone()
+        needs(emp is not None,'Account not found',404)
+        needs(not emp['account_deleted_at'],'This sign-in account was permanently deleted',409)
         if emp['role']=='admin' and not body.active:
             if DB_ENGINE == 'mysql':
                 count=len(c.execute("SELECT id FROM employees WHERE role='admin' AND account_active=1 ORDER BY id FOR UPDATE").fetchall())
@@ -159,37 +165,129 @@ def org_chart(user=Depends(current_user)):
     ids={p['id'] for p in people}
     return [{**p,'manager_id':p['manager_id'] if p['manager_id'] in ids else None} for p in people]
 
-class EntitlementIn(BaseModel):
-    days:int=Field(ge=0,le=365)
+class EntitlementSettings(BaseModel):
+    days: int = Field(ge=0,le=365)
+    description: str | None = Field(default=None,max_length=500)
+    max_days: int | None = Field(default=None,ge=1,le=365)
+    notice_days: int | None = Field(default=None,ge=0,le=365)
+
+
+class EntitlementCreate(EntitlementSettings):
+    leave_type: str = Field(min_length=2,max_length=80)
+
+
+class EntitlementEdit(EntitlementSettings):
+    leave_type: str | None = Field(default=None,min_length=2,max_length=80)
+
+
+class EntitlementState(BaseModel):
+    active: bool
+
+
+class EntitlementDelete(BaseModel):
+    confirm: Literal['DELETE']
+    reason: str = Field(min_length=5,max_length=300)
+
+
+def checked_leave_name(value):
+    name = value.strip()
+    needs(len(name) >= 2 and not any(ch in (chr(47), chr(92)) or ord(ch) < 32 or ord(ch) == 127 for ch in name),
+          'Use at least two characters for the category name, without slashes or control characters', 422)
+    return name
+
+
+LEAVE_CATEGORY_HISTORY = ('leave_requests', 'leave_accrual_ledger', 'leave_carryforward_events') if DB_ENGINE=='mysql' else ('leave_requests',)
+
+
+def category_has_history(conn, name):
+    return any(conn.execute(f'SELECT 1 FROM {table} WHERE LOWER(leave_type)=LOWER(?) LIMIT 1',(name,)).fetchone()
+               for table in LEAVE_CATEGORY_HISTORY)
+
 
 @app.get('/api/leave/entitlements')
 def leave_entitlements(user=Depends(current_user)):
     with db() as c:
-        return rows(c.execute('SELECT leave_type,days,updated_at FROM leave_entitlements ORDER BY leave_type'))
+        fields='leave_type,days,updated_at,active,description,max_days,notice_days'
+        query=f'SELECT {fields} FROM leave_entitlements'
+        if user['role']!='admin':
+            return rows(c.execute(query+' WHERE active=1 ORDER BY leave_type'))
+        result=rows(c.execute(query+' ORDER BY active DESC,leave_type'))
+        referenced={r['name'] for table in LEAVE_CATEGORY_HISTORY for r in c.execute(f'SELECT DISTINCT LOWER(leave_type) AS name FROM {table}').fetchall()}
+        return [{**item,'has_requests':item['leave_type'].lower() in referenced} for item in result]
 
-class EntitlementCreate(BaseModel):
-    leave_type:str=Field(min_length=2,max_length=80)
-    days:int=Field(ge=0,le=365)
 
 @app.post('/api/leave/entitlements',status_code=201)
 def create_leave_entitlement(body:EntitlementCreate,user=Depends(require_hr)):
+    name = checked_leave_name(body.leave_type)
     with db() as c:
+        write_lock(c, DB_ENGINE)
+        if c.execute('SELECT 1 FROM leave_entitlements WHERE LOWER(leave_type)=LOWER(?)',(name,)).fetchone():
+            raise HTTPException(409,'Leave category already exists')
         try:
-            c.execute('INSERT INTO leave_entitlements(leave_type,days,updated_at) VALUES(?,?,?)',
-                      (body.leave_type.strip(),body.days,now()))
-        except sqlite3.IntegrityError:
-            raise HTTPException(409,'Leave type already exists')
-        audit(c,user['id'],'leave.entitlement_created',f'leave_policy:{body.leave_type}',f'days={body.days}')
-    return {'leave_type':body.leave_type,'days':body.days}
+            c.execute('''INSERT INTO leave_entitlements(leave_type,days,updated_at,description,max_days,notice_days)
+                VALUES(?,?,?,?,?,?)''',(name,body.days,now(),(body.description or '').strip(),body.max_days or 30,body.notice_days or 0))
+        except sqlite3.IntegrityError as exc:
+            raise HTTPException(409,'Leave category already exists') from exc
+        audit(c,user['id'],'leave.entitlement_created',f'leave_policy:{name}',f'days={body.days}')
+    return {'leave_type':name,'days':body.days}
+
 
 @app.patch('/api/leave/entitlements/{leave_type}')
-def set_leave_entitlement(leave_type:str,body:EntitlementIn,user=Depends(require_hr)):
+def set_leave_entitlement(leave_type:str,body:EntitlementEdit,user=Depends(require_hr)):
     with db() as c:
-        exists=c.execute('SELECT 1 FROM leave_entitlements WHERE leave_type=?',(leave_type,)).fetchone()
-        needs(exists is not None,'Leave type not found',404)
-        c.execute('UPDATE leave_entitlements SET days=?,updated_at=? WHERE leave_type=?',(body.days,now(),leave_type))
-        audit(c,user['id'],'leave.entitlement_updated',f'leave_policy:{leave_type}',f'days={body.days}')
-    return {'type':leave_type,'days':body.days,'notice':'Configured organizational allowance; final entitlement depends on approved HR policy.'}
+        write_lock(c, DB_ENGINE)
+        row=category_by_name(c, leave_type, lock_clause(DB_ENGINE))
+        needs(row is not None,'Leave category not found',404)
+        old=row['leave_type']
+        name=old if body.leave_type is None or body.leave_type==old else checked_leave_name(body.leave_type)
+        if name != old:
+            needs(not category_has_history(c,old),'This category has leave history and cannot be renamed. Archive it and add a new category instead.',409)
+            conflict=c.execute('SELECT leave_type FROM leave_entitlements WHERE LOWER(leave_type)=LOWER(?) AND leave_type<>?',(name,old)).fetchone()
+            needs(conflict is None,'Leave category already exists',409)
+        if body.days < row['days']:
+            highest=c.execute("""SELECT MAX(t.used) FROM (SELECT SUM(days) AS used
+                FROM leave_requests WHERE LOWER(leave_type)=LOWER(?) AND status='Approved' AND substr(start_date,1,4)>=?
+                GROUP BY employee_id,substr(start_date,1,4)) t""",(old,str(leave_today(c).year))).fetchone()[0]
+            needs(body.days >= (highest or 0),'Allowance cannot be lower than leave already approved for an employee in the current or a future year',409)
+        settings=(row['description'] if body.description is None else body.description.strip(),
+                  row['max_days'] if body.max_days is None else body.max_days,
+                  row['notice_days'] if body.notice_days is None else body.notice_days)
+        try:
+            c.execute('''UPDATE leave_entitlements SET leave_type=?,days=?,updated_at=?,description=?,max_days=?,notice_days=?
+                         WHERE leave_type=?''',(name,body.days,now(),*settings,old))
+        except sqlite3.IntegrityError as exc:
+            raise HTTPException(409,'Leave category already exists') from exc
+        audit(c,user['id'],'leave.entitlement_updated',f'leave_policy:{old}',f'name={name}; days={body.days}; max_days={settings[1]}; notice_days={settings[2]}')
+    return {'type':name,'days':body.days,'notice':'Leave category settings saved.'}
+
+
+@app.patch('/api/leave/entitlements/{leave_type}/state')
+def set_leave_category_state(leave_type:str,body:EntitlementState,user=Depends(require_hr)):
+    with db() as c:
+        write_lock(c, DB_ENGINE)
+        row=category_by_name(c,leave_type,lock_clause(DB_ENGINE))
+        needs(row is not None,'Leave category not found',404)
+        name=row['leave_type']
+        c.execute('UPDATE leave_entitlements SET active=?,updated_at=? WHERE leave_type=?',(int(body.active),now(),name))
+        audit(c,user['id'],'leave.category_restored' if body.active else 'leave.category_archived',f'leave_policy:{name}')
+    return {'active':body.active}
+
+
+@app.delete('/api/leave/entitlements/{leave_type}')
+def delete_leave_category(leave_type:str,body:EntitlementDelete,user=Depends(require_hr)):
+    reason=body.reason.strip()
+    needs(len(reason)>=5,'Enter a deletion reason of at least five characters',422)
+    with db() as c:
+        write_lock(c, DB_ENGINE)
+        row=category_by_name(c,leave_type,lock_clause(DB_ENGINE))
+        needs(row is not None,'Leave category not found',404)
+        name=row['leave_type']
+        needs(not row['active'],'Archive this category before deleting it',409)
+        needs(not category_has_history(c,name),'This category is linked to leave history and cannot be deleted',409)
+        c.execute('DELETE FROM leave_entitlements WHERE leave_type=?',(name,))
+        audit(c,user['id'],'leave.category_deleted',f'leave_policy:{name}',reason)
+    return {'status':'Deleted'}
+
 
 class TicketMessageIn(BaseModel):
     message:str=Field(min_length=2,max_length=1200)

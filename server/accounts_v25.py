@@ -6,19 +6,19 @@ No initial login/password is baked into the source or returned by API responses.
 from __future__ import annotations
 
 import hashlib
-import os
 import re
 import secrets
-import smtplib
 import sqlite3
 from datetime import date, datetime, timedelta, timezone
-from email.message import EmailMessage
 from typing import Literal
 
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from main import app, audit, current_user, db, hash_password, require_hr, DB_ENGINE
+
+from leave_rules import lock_clause, write_lock
+from identity_mail import identity_mail_config, send_identity_email
 
 EMAIL = re.compile(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
 
@@ -120,6 +120,62 @@ def admin_create_account(body: CreateAccount, actor=Depends(require_hr)):
     return {'id': employee_id, 'account_active': bool(activate), 'message': 'Account created. Sign in with the work email and assigned password.' if activate else 'Inactive account created. Send a one-time invitation to activate it.'}
 
 
+def lock_live_account(conn, employee_id: int):
+    """Serialize identity writes on the employee row before touching related credentials."""
+    write_lock(conn, DB_ENGINE)
+    emp = conn.execute('SELECT * FROM employees WHERE id=?' + lock_clause(DB_ENGINE), (employee_id,)).fetchone()
+    if emp is None:
+        raise HTTPException(404, 'Account not found')
+    if emp['account_deleted_at']:
+        raise HTTPException(409, 'This sign-in account was permanently deleted')
+    return emp
+
+
+class DeleteSignInAccount(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    confirm_code: str = Field(min_length=1, max_length=191)
+
+
+@app.delete('/api/admin/accounts/{employee_id}')
+def admin_delete_sign_in_account(employee_id: int, body: DeleteSignInAccount, actor=Depends(require_hr)):
+    if employee_id == actor['id']:
+        raise HTTPException(409, 'You cannot delete your own sign-in account')
+    with db() as conn:
+        write_lock(conn, DB_ENGINE)
+        # Revalidate the actor under the write lock so two concurrent admins cannot
+        # delete one another and leave no active administrator.
+        locked = conn.execute(
+            'SELECT id,code,role,account_active,account_deleted_at,session_version FROM employees '
+            'WHERE id IN (?,?) ORDER BY id' + lock_clause(DB_ENGINE),
+            (actor['id'], employee_id),
+        ).fetchall()
+        by_id = {row['id']: row for row in locked}
+        admin = by_id.get(actor['id'])
+        if (not admin or admin['role'] != 'admin' or not admin['account_active']
+                or admin['account_deleted_at'] or admin['session_version'] != actor['session_version']):
+            raise HTTPException(403, 'An active administrator session is required')
+        target = by_id.get(employee_id)
+        if not target:
+            raise HTTPException(404, 'Account not found')
+        if target['account_deleted_at']:
+            raise HTTPException(409, 'This sign-in account was already permanently deleted')
+        if body.confirm_code.strip() != target['code']:
+            raise HTTPException(422, 'Type the exact employee code to confirm deletion')
+        conn.execute("""UPDATE employees SET account_deleted_at=?,account_active=0,
+                        password_hash='DELETED',session_version=session_version+1 WHERE id=?""",
+                     (timestamp(), employee_id))
+        for statement in (
+            'DELETE FROM account_invites WHERE employee_id=?',
+            'DELETE FROM password_reset_tokens WHERE employee_id=?',
+            'DELETE FROM developer_grants WHERE employee_id=?',
+            'DELETE FROM account_access_tiers WHERE employee_id=?',
+        ):
+            conn.execute(statement, (employee_id,))
+        audit(conn, actor['id'], 'identity.account_deleted', f'employee:{employee_id}')
+    return {'message': 'Sign-in account permanently deleted. Employee HR records were kept.',
+            'employee_id': employee_id, 'account_deleted': True, 'sessions_revoked': True}
+
+
 class RoleChange(BaseModel):
     role: Literal['employee', 'manager', 'hr_subadmin', 'admin', 'developer_admin']
 
@@ -129,9 +185,7 @@ def admin_change_role(employee_id: int, body: RoleChange, actor=Depends(require_
     if actor['id'] == employee_id:
         raise HTTPException(409, 'Your own administrator role cannot be changed here')
     with db() as conn:
-        emp = conn.execute('SELECT id,role,account_active FROM employees WHERE id=?', (employee_id,)).fetchone()
-        if emp is None:
-            raise HTTPException(404, 'Account not found')
+        emp = lock_live_account(conn, employee_id)
         existing_tier = conn.execute('SELECT tier FROM account_access_tiers WHERE employee_id=?',(employee_id,)).fetchone()
         old_tier = existing_tier['tier'] if existing_tier else emp['role']
         if old_tier == body.role:
@@ -165,9 +219,7 @@ def admin_change_role(employee_id: int, body: RoleChange, actor=Depends(require_
 @app.post('/api/admin/accounts/{employee_id}/revoke-sessions')
 def admin_revoke_sessions(employee_id: int, actor=Depends(require_hr)):
     with db() as conn:
-        row = conn.execute('SELECT id FROM employees WHERE id=?', (employee_id,)).fetchone()
-        if row is None:
-            raise HTTPException(404, 'Account not found')
+        lock_live_account(conn, employee_id)
         conn.execute('UPDATE employees SET session_version=session_version+1 WHERE id=?', (employee_id,))
         audit(conn, actor['id'], 'identity.sessions_revoked', f'employee:{employee_id}')
     return {'message': 'All previous JWT sessions were invalidated'}
@@ -182,9 +234,7 @@ def admin_developer_access(employee_id: int, body: DeveloperGrant, actor=Depends
     if employee_id == actor['id']:
         raise HTTPException(409, 'Another administrator must manage your developer access')
     with db() as conn:
-        emp = conn.execute('SELECT role FROM employees WHERE id=?', (employee_id,)).fetchone()
-        if emp is None:
-            raise HTTPException(404, 'Account not found')
+        emp = lock_live_account(conn, employee_id)
         if emp['role'] != 'admin' and body.enabled:
             raise HTTPException(422, 'Developer diagnostics access requires an administrator account')
         existing = conn.execute('SELECT employee_id FROM developer_grants WHERE employee_id=?', (employee_id,)).fetchone()
@@ -218,31 +268,14 @@ class PasswordResetConfirm(BaseModel):
 
 
 def send_reset_email(destination: str, token: str):
-    # Tokens are NEVER returned in API responses or diagnostic logs.
-    host = os.getenv('SMTP_HOST', '').strip()
-    username = os.getenv('SMTP_USER', '').strip()
-    password = os.getenv('SMTP_PASSWORD', '')
-    sender = os.getenv('SMTP_FROM', '').strip()
-    origin = os.getenv('PUBLIC_APP_URL', '').rstrip('/')
-    if not all((host, username, password, sender, origin)) or not (origin.startswith('https://') or origin == 'http://localhost:5173'):
-        raise RuntimeError('Password recovery SMTP is not configured')
-    message = EmailMessage()
-    message['From'] = sender
-    message['To'] = destination
-    message['Subject'] = 'Your SASS HRM — SASS INNOVATIONS ENTERPRISE password reset'
-    message.set_content('A password reset was requested for your SASS HRM — SASS INNOVATIONS ENTERPRISE account.\n\n'
-                        f'Open {origin} and select "Reset password".\n'
-                        f'One-time reset token (expires in 30 minutes):\n{token}\n\n'
-                        'If you did not request this, ignore this email and inform HR.')
-    try:
-        with smtplib.SMTP(host, int(os.getenv('SMTP_PORT', '587')), timeout=10) as smtp:
-            smtp.ehlo()
-            smtp.starttls()
-            smtp.ehlo()
-            smtp.login(username, password)
-            smtp.send_message(message)
-    except (OSError, smtplib.SMTPException) as exc:
-        raise RuntimeError('Password recovery email delivery failed') from exc
+    # Identity mail errors are RuntimeError subclasses; the caller returns the same
+    # response on failure as it does for unknown accounts.
+    config = identity_mail_config()
+    send_identity_email(config, destination, 'Your SASS HRM — SASS INNOVATIONS ENTERPRISE password reset',
+        'A password reset was requested for your SASS HRM — SASS INNOVATIONS ENTERPRISE account.\n\n'
+        f'Open {config.app_url} and select "Reset password".\n'
+        f'One-time reset token (expires in 30 minutes):\n{token}\n\n'
+        'If you did not request this, ignore this email and inform HR.')
 
 
 @app.post('/api/auth/password-reset/request', status_code=202)
@@ -253,7 +286,9 @@ def request_password_reset(body: PasswordResetRequest):
     if not EMAIL.fullmatch(email):
         return response
     with db() as conn:
-        account = conn.execute('SELECT id,email FROM employees WHERE (email=? OR work_email=?) AND account_active=1', (email,email)).fetchone()
+        write_lock(conn, DB_ENGINE)
+        account = conn.execute('SELECT id,email FROM employees WHERE (email=? OR work_email=?) AND account_active=1 AND account_deleted_at IS NULL'
+                               + lock_clause(DB_ENGINE), (email,email)).fetchone()
         if not account:
             return response
         last = conn.execute('SELECT created_at FROM password_reset_tokens WHERE employee_id=? ORDER BY id DESC LIMIT 1', (account['id'],)).fetchone()
@@ -279,11 +314,17 @@ def confirm_password_reset(body: PasswordResetConfirm):
     strong_password(body.new_password)
     digest = hashlib.sha256(body.token.encode()).hexdigest()
     with db() as conn:
-        suffix = ' FOR UPDATE' if DB_ENGINE == 'mysql' else ''
-        reset = conn.execute('''SELECT p.id,p.employee_id,p.expires_at,p.used_at,e.account_active
-                                FROM password_reset_tokens p JOIN employees e ON e.id=p.employee_id
-                                WHERE p.token_hash=?''' + suffix, (digest,)).fetchone()
-        if not reset or reset['used_at'] or reset['expires_at'] <= timestamp() or not reset['account_active']:
+        write_lock(conn, DB_ENGINE)
+        suffix = lock_clause(DB_ENGINE)
+        candidate = conn.execute('SELECT employee_id FROM password_reset_tokens WHERE token_hash=?', (digest,)).fetchone()
+        if not candidate:
+            raise HTTPException(400, 'Invalid or expired password reset token')
+        emp = conn.execute('SELECT account_active,account_deleted_at FROM employees WHERE id=?' + suffix,
+                           (candidate['employee_id'],)).fetchone()
+        reset = conn.execute('SELECT id,employee_id,expires_at,used_at FROM password_reset_tokens WHERE token_hash=?' + suffix,
+                             (digest,)).fetchone()
+        if (not emp or not emp['account_active'] or emp['account_deleted_at']
+                or not reset or reset['used_at'] or reset['expires_at'] <= timestamp()):
             raise HTTPException(400, 'Invalid or expired password reset token')
         changed = conn.execute('UPDATE password_reset_tokens SET used_at=? WHERE id=? AND used_at IS NULL', (timestamp(), reset['id']))
         if changed.rowcount != 1:
@@ -306,9 +347,7 @@ def admin_set_password(employee_id:int, body:SetAccountPassword, actor=Depends(r
     if employee_id == actor['id']:
         raise HTTPException(409, 'Use Change password to update your own account')
     with db() as conn:
-        emp=conn.execute('SELECT id FROM employees WHERE id=?',(employee_id,)).fetchone()
-        if not emp:
-            raise HTTPException(404, 'Account not found')
+        lock_live_account(conn, employee_id)
         conn.execute('UPDATE employees SET password_hash=?,account_active=1,session_version=session_version+1 WHERE id=?',
                      (hash_password(body.new_password),employee_id))
         conn.execute('UPDATE account_invites SET expires_at=? WHERE employee_id=? AND used_at IS NULL', (timestamp(),employee_id))

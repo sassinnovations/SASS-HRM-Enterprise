@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS employee_inbox_reminders (
 CREATE TABLE IF NOT EXISTS employee_security_preferences (
  employee_id BIGINT NOT NULL PRIMARY KEY,
  history_limit INT NOT NULL DEFAULT 30,
- display_timezone VARCHAR(12) NOT NULL DEFAULT 'local',
+ display_timezone VARCHAR(80) NOT NULL DEFAULT 'local',
  FOREIGN KEY(employee_id) REFERENCES employees(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

@@ -1,0 +1,2 @@
+PASS: 76 frontend pages, 531 unique backend method/path endpoints, 380 MySQL tables; no live database verification
+PASS: 76 known URLs, 531 API entries, no duplicate method/path definitions

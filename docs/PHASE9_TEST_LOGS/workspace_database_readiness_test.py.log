@@ -1,0 +1,2 @@
+PASS 39 workspace dependencies; read-only metadata, zero-row probes, and target validation
+PASS five workspace table contracts match the administrator settings health view

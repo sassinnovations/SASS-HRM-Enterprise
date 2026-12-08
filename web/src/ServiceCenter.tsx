@@ -1,4 +1,4 @@
-import {useEffect, useState, type ReactNode, type FormEvent} from 'react'
+import {useEffect, useRef, useState, type ReactNode, type FormEvent} from 'react'
 import {useRefreshData} from './useRefreshData'
 import './service-center.css'
 
@@ -41,17 +41,18 @@ function CaseDetail({selected,api,revision,onChanged,close}:{
   const [owner,setOwner]=useState('')
   const [due,setDue]=useState('')
   const [busy,setBusy]=useState(false)
+  const saving=useRef(false)
   const [error,setError]=useState('')
   const [notice,setNotice]=useState('')
   const result=useResult<Detail>(api,`${casePath(selected)}?message_offset=${messageOffset}`,revision)
   const data=result?.data
   async function save(event:FormEvent,path:string,method:string,payload:unknown,done:()=>void,success:string){
     event.preventDefault()
-    if(busy)return
-    setBusy(true);setError('');setNotice('')
+    if(saving.current)return
+    saving.current=true;setBusy(true);setError('');setNotice('')
     try{await api(path,method,payload);done();onChanged();setNotice(success)}
     catch(e){setError((e as Error).message)}
-    finally{setBusy(false)}
+    finally{saving.current=false;setBusy(false)}
   }
   const ticket=selected.kind==='ticket'
   const messagePath=ticket?`/helpdesk/tickets/${selected.id}/messages`:`/talent/request-desk/${selected.id}/messages`
@@ -60,7 +61,7 @@ function CaseDetail({selected,api,revision,onChanged,close}:{
   return <section className="service-case-detail" aria-label="Case details">
     <div className="service-panel-title">
       <div><small>{caseLabel(selected)}{data&&` · ${data.status}`}</small><h3>{data?.subject||'Case details'}</h3></div>
-      <button type="button" className="btn outline" onClick={close}>Close details</button>
+      <button type="button" className="btn outline" disabled={busy} onClick={close}>Close details</button>
     </div>
     {(error||result?.error)&&<p role="alert">{error||result?.error} {result?.error&&<button type="button" onClick={onChanged}>Retry</button>}</p>}
     {notice&&<p role="status">{notice}</p>}
@@ -98,8 +99,8 @@ function CaseDetail({selected,api,revision,onChanged,close}:{
   </section>
 }
 
-export default function ServiceCenter({page,api,isHR,onNewTicket,children}:{
-  page:string;api:API;isHR:boolean;onNewTicket:()=>void;children:ReactNode
+export default function ServiceCenter({api,isHR,onNewTicket,children}:{
+  api:API;isHR:boolean;onNewTicket:()=>void;children:ReactNode
 }){
   const [kind,setKind]=useState('all')
   const [state,setState]=useState('all')
@@ -117,7 +118,6 @@ export default function ServiceCenter({page,api,isHR,onNewTicket,children}:{
     <h1>HR Service Center</h1>
     <p>Open, reply to, and manage service requests and support tickets from one inbox.</p>
     <div className="button-pair"><button type="button" className="btn primary" onClick={onNewTicket}>New support ticket</button>{children}</div>
-    {page==='helpdesk'&&<p className="service-legacy">You opened an existing Helpdesk link. Support tickets and service requests now share this inbox.</p>}
     <form className="service-filters" onSubmit={event=>{event.preventDefault();setOffset(0);setQuery(draft.trim())}}>
       <label>Case type<select value={kind} onChange={e=>{setKind(e.target.value);setOffset(0)}}>
         <option value="all">All cases</option><option value="ticket">Support tickets</option><option value="request">Service requests</option>

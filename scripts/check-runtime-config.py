@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def config(path):
     if not path.is_file():
-        raise ValueError(f'Missing {path.relative_to(ROOT)}. Run SETUP_SASS_HRM.bat for a new deployment.')
+        raise ValueError(f'Missing configuration file {path.name}. Restore existing settings or run SETUP_SASS_HRM.bat only for a new deployment.')
     values = {}
     for line in path.read_text(encoding='utf-8-sig').splitlines():
         line = line.strip()
@@ -23,9 +23,9 @@ def config(path):
         values[key.strip()] = val.strip().strip('"').strip("'")
     return values
 
-def verify():
-    compose = config(ROOT / '.env')
-    api = config(ROOT / 'server' / '.env')
+def verify(root=ROOT):
+    compose = config(root / '.env')
+    api = config(root / 'server' / '.env')
     for name in ('MYSQL_DATABASE', 'MYSQL_USER', 'MYSQL_PASSWORD'):
         if not compose.get(name) or compose[name] != api.get(name):
             raise ValueError(f'{name} differs between .env and server/.env. Do not change a populated MySQL volume password casually.')

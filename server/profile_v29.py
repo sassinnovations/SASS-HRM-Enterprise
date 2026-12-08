@@ -135,6 +135,7 @@ def professional_payload(row: dict) -> dict:
         'email': email,
         'work_email': _text(row.get('work_email')) or email,
         'role': _text(row.get('role')),
+        'access_tier': _text(row.get('access_tier')) or _text(row.get('role')),
         'designation': _text(row.get('designation')),
         'department': _text(row.get('department')),
         'location': _text(row.get('location')),
@@ -156,7 +157,10 @@ def professional_payload(row: dict) -> dict:
 
 _PROFILE_SQL = '''SELECT e.id,e.code,e.name,e.email,e.work_email,e.role,e.designation,e.department,
           e.location,e.work_mode,e.join_date,e.manager_id,
-          COALESCE((SELECT t.tier FROM account_access_tiers t WHERE t.employee_id=e.id LIMIT 1),e.role) AS access_tier,
+          CASE WHEN e.role='admin' AND EXISTS(SELECT 1 FROM developer_grants g WHERE g.employee_id=e.id AND g.enabled=1)
+               THEN 'developer_admin'
+               ELSE COALESCE((SELECT t.tier FROM account_access_tiers t WHERE t.employee_id=e.id LIMIT 1),e.role)
+          END AS access_tier,
           COALESCE(p.preferred_name,'') AS preferred_name,
           COALESCE(p.headline,'') AS headline,
           COALESCE(p.biography,'') AS biography,

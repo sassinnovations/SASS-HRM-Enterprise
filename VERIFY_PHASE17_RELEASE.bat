@@ -1,0 +1,5 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+python scripts\verify-phase17-release.py %*
+exit /b %errorlevel%

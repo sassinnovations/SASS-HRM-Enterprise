@@ -1,0 +1,12 @@
+PASS: 380 tables, 2968 columns, 492 named indexes and 650 foreign-key relationships
+PASS: fresh-install DDL, backend schema, manual schema, inventory and all additive migrations agree
+PASS: no seeded candidate/payroll/employee records in fresh-install SQL
+Live database: sass_hrm; tables found: 380
+PASS: live MySQL includes every expected table, column, named index and FK relationship
+Live database: sass_hrm; tables found: 380
+MISSING NAMED INDEXES (1): employee_policy_version_acceptances.uq_policy_version_acceptance
+FAIL: MySQL schema is incomplete. Back up and review an additive migration; never reset volumes.
+Live database: sass_hrm; tables found: 380
+MISSING FOREIGN KEYS (1): leave_return_to_work_confirmations.leave_request_id -> leave_requests.id
+FAIL: MySQL schema is incomplete. Back up and review an additive migration; never reset volumes.
+PASS: full schema file parity, 380 tables, safe read-only metadata and missing-index/FK detection

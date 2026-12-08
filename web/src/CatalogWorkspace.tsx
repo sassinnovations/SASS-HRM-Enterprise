@@ -1,5 +1,7 @@
 import React,{useCallback,useEffect,useId,useRef,useState} from 'react';
 import {Boxes,FolderKanban,Pencil,Plus,Search,Settings2,Trash2} from 'lucide-react';
+import {ServiceViewSettings,useServiceView} from './ServiceViewSettings';
+import {sortServiceRows} from './serviceViewOptions';
 import {useRefreshData} from './useRefreshData';
 import './catalog-workspace.css';
 
@@ -19,12 +21,15 @@ export default function CatalogWorkspace(props:Props){
  const {kind,api,employees,onChanged}=props;
  const noun=kind==='products'?'Product':'Project', title=noun+'s', path='/catalog/'+kind;
  const icon=kind==='products'?<Boxes size={25} aria-hidden="true"/>:<FolderKanban size={25} aria-hidden="true"/>;
+ const prefs=useServiceView(kind,api);
  const uid=useId(), editorId=uid+'editor', confirmId=uid+'confirm', confirmHelpId=uid+'confirm-help';
  const [rows,setRows]=useState<Entry[]>([]),[settings,setSettings]=useState<Settings|null>(null);
  const [loading,setLoading]=useState(true),[loadError,setLoadError]=useState('');
  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[saving,setSaving]=useState(false);
- const [query,setQuery]=useState(''),[status,setStatus]=useState(''),[category,setCategory]=useState('');
+ const [query,setQuery]=useState(''),[statusOverride,setStatus]=useState<string|null>(null),[category,setCategory]=useState('');
+ const status=statusOverride??prefs.view.filter;
  const [mode,setMode]=useState<Mode|null>(null),[draft,setDraft]=useState<Draft>(blank(statuses[kind][0]));
+ const [editingSettings,setEditingSettings]=useState<Settings|null>(null);
  const [categoryText,setCategoryText]=useState(''),[defaultStatus,setDefaultStatus]=useState(statuses[kind][0]);
  const [remove,setRemove]=useState<Entry|null>(null);
  const dialog=useRef<HTMLDialogElement>(null),editor=useRef<HTMLHeadingElement>(null),deleteTrigger=useRef<HTMLElement|null>(null);
@@ -55,7 +60,7 @@ export default function CatalogWorkspace(props:Props){
  };
  const showSettings=()=>{
   if(!settings)return;
-  setNotice('');setError('');setCategoryText(settings.categories.join('\n'));setDefaultStatus(settings.default_status);setMode({type:'settings'});
+  setNotice('');setError('');setEditingSettings(settings);setCategoryText(settings.categories.join('\n'));setDefaultStatus(settings.default_status);setMode({type:'settings'});
  };
  const closeEditor=()=>{
   const trigger=mode?.type==='settings'?settingsButton.current:editTrigger.current||addButton.current;
@@ -81,16 +86,15 @@ export default function CatalogWorkspace(props:Props){
   finally{setSaving(false);}
  };
  const saveSettings=async(event:React.FormEvent)=>{
-  event.preventDefault();if(saving)return;
-  const distinct=new Set<string>();
-  const categories=categoryText.split('\n').map(x=>x.trim()).filter(Boolean).filter(x=>{
-   const key=x.toLocaleLowerCase();if(distinct.has(key))return false;distinct.add(key);return true;
-  });
+  event.preventDefault();if(saving||!editingSettings)return;
+  const categories=categoryText.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(categories.length>60||categories.some(x=>x.length>80)){setError('Use up to 60 category names, each no longer than 80 characters.');return}
+  if(new Set(categories.map(x=>x.toLowerCase())).size!==categories.length){setError('Remove duplicate category names before saving.');return}
   setSaving(true);setError('');
   try{
-   await api(path+'/settings','PUT',{default_status:defaultStatus,categories});
+   await api(path+'/settings','PUT',{default_status:defaultStatus,categories,expected:editingSettings});
    closeEditor();setNotice(noun+' settings saved.');await reload();onChanged();
-  }catch(e){setError(msg(e));}
+  }catch(e){setError(msg(e));if((e as Error).message.includes('Catalog settings changed'))void reload();}
   finally{setSaving(false);}
  };
  const deleteRecord=async()=>{
@@ -104,10 +108,10 @@ export default function CatalogWorkspace(props:Props){
  };
  const categories=[...new Set([...(settings?.categories||[]),...rows.map(x=>x.category||'').filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
  const editCategories=[...new Set([...(settings?.categories||[]),...(draft.category?[draft.category]:[])])];
- const visible=rows.filter(row=>{
+ const visible=sortServiceRows(rows.filter(row=>{
   const q=query.trim().toLowerCase();
   return (!q||[row.name,row.code,row.category,row.description].some(x=>x?.toLowerCase().includes(q)))&&(!status||row.status===status)&&(!category||row.category===category);
- });
+ }),prefs.view.order,{name:r=>r.name,code:r=>r.code,date:r=>r.id});
  const nameFor=(id?:number|null)=>id==null?'Unassigned':employees.find(e=>Number(e.id)===Number(id))?.name||'Employee #'+id;
 
  return <section className="cw" aria-label={title} aria-busy={loading||saving}>
@@ -118,6 +122,7 @@ export default function CatalogWorkspace(props:Props){
     <button type="button" className="cw-button cw-primary" ref={addButton} disabled={!settings||saving||Boolean(mode)} onClick={e=>showEditor(null,e.currentTarget)}><Plus size={18} aria-hidden="true"/>Add {noun.toLowerCase()}</button>
    </div>
   </header>
+  <ServiceViewSettings title={noun} state={prefs} isHR onApply={()=>setStatus(null)}/>
   {notice&&<p className="cw-notice" role="status">{notice}</p>}
   {loadError&&<div className="cw-error" role="alert"><span>{loadError}</span><button type="button" className="cw-button" onClick={()=>void reload()}>Retry</button></div>}
   {mode&&<section className="cw-editor cw-card" aria-labelledby={editorId}>
@@ -126,7 +131,7 @@ export default function CatalogWorkspace(props:Props){
    {mode.type==='settings'?<form onSubmit={saveSettings}>
     <div className="cw-grid">
      <label>Default status<select aria-label="Default status" value={defaultStatus} onChange={e=>setDefaultStatus(e.target.value)}>{statuses[kind].map(x=><option key={x}>{x}</option>)}</select></label>
-     <label>Categories (one per line)<textarea aria-label="Categories (one per line)" rows={5} value={categoryText} onChange={e=>setCategoryText(e.target.value)} maxLength={3200}/><small>Categories are offered when adding or editing {title.toLowerCase()}.</small></label>
+     <label>Categories (one per line)<textarea aria-label="Categories (one per line)" rows={5} value={categoryText} onChange={e=>setCategoryText(e.target.value)} maxLength={4860}/><small>Organization-wide. Limit 60 unique names, 80 characters each. Existing records keep their original category when you remove it here.</small></label>
     </div>
     <div className="cw-actions"><button type="submit" className="cw-button cw-primary" disabled={saving}>{saving?'Saving…':'Save settings'}</button><button type="button" className="cw-button" disabled={saving} onClick={closeEditor}>Cancel</button></div>
    </form>:<form onSubmit={saveRecord}>

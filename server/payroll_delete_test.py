@@ -77,6 +77,7 @@ with tempfile.TemporaryDirectory(prefix='sass-payroll-removal-') as path:
             assert c.execute('SELECT COUNT(*) FROM employees WHERE id=?', (employee_id,)).fetchone()[0] == 1
         # Rebuild and create another run; Published is always protected.
         assert client.put(pkgurl, headers=admin, json=package).status_code == 200
+        assert client.put(adjurl, headers=admin, json=adjustment).status_code == 200
         again = client.post('/api/payroll-v2/runs', headers=admin, json={'month': '2026-11'})
         assert again.status_code == 201, again.text
         again_id = again.json()['id']
@@ -86,9 +87,23 @@ with tempfile.TemporaryDirectory(prefix='sass-payroll-removal-') as path:
         assert client.request('DELETE', published_path, headers=admin, json=deletion).status_code == 409
         assert client.get(published_path, headers=admin).status_code == 200
         assert client.get('/api/payroll-v2/my-statements', headers=employee).json()
-        # Removing a salary package may not modify previously published snapshot values.
-        assert client.request('DELETE', pkgurl, headers=admin, json=deletion).status_code == 200
-        assert client.get(published_path, headers=admin).json()['items'][0]['gross'] > 0
+        # Published adjustments cannot be deleted. The new explicit option removes
+        # only the package, preserving the locked adjustment and historical snapshot.
+        assert client.request('DELETE', adjurl, headers=admin, json=deletion).status_code == 409
+        assert client.request('DELETE', pkgurl, headers=admin, json=deletion).status_code == 409
+        before = client.get(published_path, headers=admin).json()['items']
+        version = client.get('/api/payroll-v2/salary-packages', headers=admin).json()[0]['updated_at']
+        retain = {**deletion, 'preserve_adjustments': True, 'expected_updated_at': version}
+        assert client.request('DELETE', pkgurl, headers=employee, json=retain).status_code == 403
+        assert client.request('DELETE', pkgurl, headers=admin, json={**retain, 'expected_updated_at':'stale'}).status_code == 409
+        removed = client.request('DELETE', pkgurl, headers=admin, json=retain)
+        assert removed.status_code == 200, removed.text
+        assert removed.json()['retained_adjustments'] == 1
+        assert client.get('/api/payroll-v2/salary-packages', headers=admin).json() == []
+        assert client.get(published_path, headers=admin).json()['items'] == before
+        with main.db() as c:
+            assert c.execute('SELECT COUNT(*) FROM pay_adjustments_v2 WHERE employee_id=?', (employee_id,)).fetchone()[0] == 1
+            assert c.execute('SELECT COUNT(*) FROM employees WHERE id=?', (employee_id,)).fetchone()[0] == 1
         assert client.get('/api/payroll-v2/my-statements', headers=employee).json()
         with main.db() as c:
             audit_actions = [r[0] for r in c.execute('SELECT action FROM audit_events WHERE action LIKE ?', ('payroll.%deleted%',)).fetchall()]
@@ -97,7 +112,11 @@ with tempfile.TemporaryDirectory(prefix='sass-payroll-removal-') as path:
         assert client.put(pkgurl, headers=admin, json=package).status_code == 200
         draft = client.post('/api/payroll-v2/runs', headers=admin, json={'month': '2026-12'})
         assert draft.status_code == 201, draft.text
-        assert client.request('DELETE', f'/api/payroll-v2/runs/{draft.json()["id"]}', headers=admin, json=deletion).status_code == 200
+        draft_path = f'/api/payroll-v2/runs/{draft.json()["id"]}'
+        draft_before = client.get(draft_path, headers=admin).json()['items']
+        assert client.request('DELETE', pkgurl, headers=admin, json={**deletion,'preserve_adjustments': True}).status_code == 200
+        assert client.get(draft_path, headers=admin).json()['items'] == draft_before
+        assert client.request('DELETE', draft_path, headers=admin, json=deletion).status_code == 200
     ui = (Path(__file__).resolve().parent.parent / 'web/src/PayrollExtra.tsx').read_text()
     assert "deletePayrollItem('package',p)" in ui
     assert "deletePayrollItem('adjustment',a)" in ui

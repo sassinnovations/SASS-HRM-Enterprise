@@ -1,0 +1,10 @@
+.leave-category-suggestions { padding:12px 0 16px; }
+.leave-category-suggestions p { margin:0 0 10px; color:var(--muted,#54657c); }
+.leave-category-suggestions-controls { display:flex; flex-wrap:wrap; align-items:end; gap:10px; }
+.leave-category-suggestions-controls .field { flex:1 1 240px; max-width:360px; min-width:0; }
+.leave-request-filters { padding: 0 0 14px; }
+.leave-request-filters .field { flex:1 1 140px; }
+.leave-request-actions { flex-wrap:wrap; gap:6px; }
+.leave-rule-summary { margin:0 0 16px; border:1px solid var(--line,#e7ebf4); border-radius:10px; padding:10px 14px; background:var(--surface,#fff); }
+.leave-rule-summary summary { cursor:pointer; font-weight:600; }
+.leave-rule-summary li { margin:6px 0; }

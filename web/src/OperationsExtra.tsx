@@ -1,13 +1,15 @@
 import {hrmFetch} from './apiTransport';
+import {ServiceViewSettings,useServiceView} from './ServiceViewSettings';
+import {fieldsFor,sortServiceRows} from './serviceViewOptions';
 import {useRefreshData} from './useRefreshData';
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, ClipboardCheck, Download, FileLock2, FilePlus2, FolderLock, Trash2, ShieldCheck} from 'lucide-react';
 import './operations-extra.css';
 
 type Item=Record<string,any>;
 const ROOT=(import.meta.env.VITE_API_URL||'').replace(/\/$/,'')+'/api';
 const authHeaders=():Record<string,string>=>{const token=sessionStorage.getItem('sass_token');const headers:Record<string,string>={'Content-Type':'application/json'};if(token)headers.Authorization=`Bearer ${token}`;return headers;};
-async function request<T=any>(url:string,method='GET',body?:object):Promise<T>{
+async function request<T=any>(url:string,method='GET',body?:unknown):Promise<T>{
  const res=await hrmFetch(ROOT+url,{method,headers:authHeaders(),...(body?{body:JSON.stringify(body)}:{})});
  let data:any={};try{data=await res.json()}catch{}
  if(!res.ok)throw new Error((typeof data.detail==='string'?data.detail:Array.isArray(data.detail)?data.detail.map((x:any)=>x.msg).join('; '):`Request failed (${res.status})`));
@@ -41,12 +43,24 @@ export function AttendanceCorrections({role,employeeId,onChanged}:{role:string;e
 
 export function DocumentVault({role,employeeId,employees}:{role:string;employeeId:number;employees:Item[]}){
  const [enabled,setEnabled]=useState(false);const [securityInfo,setSecurityInfo]=useState('Secure vault unavailable until HR IT configures encryption and malware scanning.');
- const [rows,setRows]=useState<Item[]>([]);const [target,setTarget]=useState(employeeId);const [category,setCategory]=useState('Employment');const [file,setFile]=useState<File|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [message,setMessage]=useState('');
+ const [rows,setRows]=useState<Item[]>([]);const [target,setTarget]=useState(employeeId);const [categoryOverride,setCategory]=useState<string|null>(null);const [file,setFile]=useState<File|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [message,setMessage]=useState('');
  const load=useCallback(async()=>{try{setRows(await request<Item[]>('/vault/files'));setError('')}catch(e){setError((e as Error).message)}},[]);
- useEffect(()=>{load();request<{enabled:boolean;message:string}>('/vault/status').then(r=>{setEnabled(r.enabled);setSecurityInfo(r.message)}).catch(()=>{});},[load]);
- useRefreshData(()=>{void load();void request<{enabled:boolean;message:string}>('/vault/status').then(r=>{setEnabled(r.enabled);setSecurityInfo(r.message)}).catch(()=>{});});
- async function upload(e:React.FormEvent){e.preventDefault();if(!file)return;setBusy(true);setError('');setMessage('');try{
-   if(file.size>2*1024*1024)throw Error('Maximum file size is 2 MiB');
+ const prefs=useServiceView('vault',request);
+ const [filterOverride,setFilter]=useState<string|null>(null);
+ const category=categoryOverride??prefs.view.category, filter=filterOverride??prefs.view.filter;
+ const visible=sortServiceRows(rows.filter(r=>!filter||r.category===filter),prefs.view.order,{name:r=>r.filename,date:r=>r.created_at});
+ const [readinessBusy,setReadinessBusy]=useState(false),readinessSeq=useRef(0);
+ const checkStatus=useCallback(async()=>{
+  const revision=++readinessSeq.current;
+  setReadinessBusy(true);setEnabled(false);setSecurityInfo('Checking encryption and malware scanning…');
+  try{const r=await request<{enabled:boolean;message:string}>('/vault/status');if(revision===readinessSeq.current){setEnabled(r.enabled);setSecurityInfo(r.message)}}
+  catch{if(revision===readinessSeq.current){setEnabled(false);setSecurityInfo('Could not verify vault security. Uploads and downloads are disabled until the check succeeds.')}}
+  finally{if(revision===readinessSeq.current)setReadinessBusy(false)}
+ },[]);
+ useEffect(()=>{void load();void checkStatus();return ()=>{readinessSeq.current++}},[load,checkStatus]);
+ useRefreshData(()=>{void load();void checkStatus()});
+ async function upload(e:React.FormEvent){e.preventDefault();if(!file||!enabled||busy)return;setBusy(true);setError('');setMessage('');try{
+   if(file.size===0||file.size>2*1024*1024)throw Error('Choose a non-empty file no larger than 2 MiB.');
    const typeByExtension:Record<string,string>={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',txt:'text/plain'};
    const extension=file.name.split('.').pop()?.toLowerCase()||'';
    const expectedType=typeByExtension[extension];
@@ -60,14 +74,15 @@ export function DocumentVault({role,employeeId,employees}:{role:string;employeeI
  async function download(r:Item){setError('');try{const res=await hrmFetch(`${ROOT}/vault/files/${r.id}/download`,{headers:authHeaders()});if(!res.ok)throw Error('Download denied or unavailable');const blob=await res.blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=r.filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}catch(e){setError((e as Error).message)}}
  async function remove(r:Item){if(!window.confirm(`Permanently delete ${r.filename}?`))return;setBusy(true);try{await request(`/vault/files/${r.id}`,'DELETE');setMessage('File permanently deleted');await load()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
  return <div className="ops-page"><Intro title="Private employee file vault" icon={FolderLock} detail="Upload, download and delete your private HR documents. Only you and authorized HR administrators can access them."/>
- <div className="ops-security"><ShieldCheck size={22}/><div><strong>{enabled?'Encrypted storage and malware scanning configured':'Secure document storage is not configured'}</strong><p>{securityInfo} Files are only accessible to their owner and authorized HR. Do not upload real sensitive employee documents until your organization completes an independent security review.</p></div></div>
+ <ServiceViewSettings title="Secure document vault" state={prefs} isHR={role==='admin'} onApply={()=>{setFilter(null);setCategory(null)}}/>
+ <div className="ops-security"><ShieldCheck size={22}/><div><strong>{enabled?'Encrypted storage and malware scanning configured':'Secure document storage is not configured'}</strong><p>{securityInfo} Files are only accessible to their owner and authorized HR. Do not upload real sensitive employee documents until your organization completes an independent security review.</p><button type="button" className="btn outline" disabled={readinessBusy} onClick={()=>void checkStatus()}>Recheck vault security</button></div></div>
  {error&&<Banner error text={error}/>} {message&&<Banner text={message}/>}
  <form className="ops-card ops-form" onSubmit={upload}><h3>Upload a document</h3><div className="ops-fields">
  {role==='admin'&&<label>Employee<select value={target} onChange={e=>setTarget(Number(e.target.value))}>{employees.map(p=><option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}</select></label>}
  <label>Category<select value={category} onChange={e=>setCategory(e.target.value)}>{['Employment','Education','Identity','Payroll','Other'].map(x=><option key={x}>{x}</option>)}</select></label>
- <label>File (PDF, PNG, JPEG, TXT · max 2 MiB)<input id="sass-vault-file" disabled={!enabled} required type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" onChange={e=>setFile(e.target.files?.[0]||null)}/></label></div>
+ <label>File (PDF, PNG, JPEG, TXT · max 2 MiB)<input id="sass-vault-file" disabled={!enabled||busy} required type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" onChange={e=>setFile(e.target.files?.[0]||null)}/></label></div>
  <button className="ops-button" type="submit" disabled={busy||!file||!enabled}><FilePlus2 size={16}/> {busy?'Uploading…':'Upload document'}</button></form>
- <section className="ops-card"><div className="ops-card-head"><div><h3>Stored files</h3><p>{rows.length} files available to this account</p></div></div><div className="ops-table-wrap"><table><thead><tr><th>Document</th><th>Employee</th><th>Category</th><th>Size</th><th>Added</th><th>Actions</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><td><FileLock2 size={16}/> {r.filename}</td><td>{r.employee_name}</td><td>{r.category}</td><td>{Math.ceil(r.byte_count/1024)} KiB</td><td>{fmtDate(r.created_at)}</td><td><div className="ops-actions"><button disabled={!enabled} onClick={()=>download(r)}><Download size={15}/> Download</button><button disabled={busy} onClick={()=>remove(r)}><Trash2 size={15}/> Delete</button></div></td></tr>)}</tbody></table>{!rows.length&&<p className="ops-empty">No files have been uploaded.</p>}</div></section></div>
+ <section className="ops-card"><div className="ops-card-head"><div><h3>Stored files</h3><p>{visible.length} of {rows.length} accessible files</p></div></div><label className="service-current-filter">Stored-file category<select value={filter} onChange={e=>setFilter(e.target.value)}>{fieldsFor('vault',false)[0].choices.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><div className="ops-table-wrap"><table><thead><tr><th>Document</th><th>Employee</th><th>Category</th><th>Size</th><th>Added</th><th>Actions</th></tr></thead><tbody>{visible.map(r=><tr key={r.id}><td><FileLock2 size={16}/> {r.filename}</td><td>{r.employee_name}</td><td>{r.category}</td><td>{Math.ceil(r.byte_count/1024)} KiB</td><td>{fmtDate(r.created_at)}</td><td><div className="ops-actions"><button disabled={!enabled} onClick={()=>download(r)}><Download size={15}/> Download</button><button disabled={busy} onClick={()=>remove(r)}><Trash2 size={15}/> Delete</button></div></td></tr>)}</tbody></table>{!visible.length&&<p className="ops-empty">{rows.length?'No files match this category.':'No files have been uploaded.'}</p>}</div></section></div>
 }
 
 export function ReadinessCenter({navigate}:{navigate:(key:string)=>void}){

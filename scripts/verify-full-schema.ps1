@@ -1,4 +1,4 @@
-param([switch]$Install)
+param([switch]$Install, [string]$ExpectedDatabase)
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
 Set-Location $project
@@ -22,12 +22,14 @@ docker compose -f docker-compose.full.yml build api
 if ($LASTEXITCODE -ne 0) { throw 'Backend image build failed.' }
 
 if ($Install) {
-  Write-Host 'INSTALL: new tables/indexes only. Existing data will not be deleted.' -ForegroundColor Yellow
+  Write-Host 'INSTALL: missing tables, indexes and reviewed legacy columns only. Existing records are not deleted.' -ForegroundColor Yellow
   Write-Host 'Make and verify a backup BEFORE this step, especially with real HR/payroll data.' -ForegroundColor Yellow
   Write-Host 'Preflight will refuse duplicate work emails and unexpected existing-column mismatches.' -ForegroundColor Yellow
-  $answer = Read-Host 'After verifying your backup, type APPLY to continue (anything else cancels)'
+  if (-not $ExpectedDatabase) { $ExpectedDatabase = Read-Host 'Enter the exact MYSQL_DATABASE name of your backed-up database' }
+  if ([string]::IsNullOrWhiteSpace($ExpectedDatabase)) { throw 'No database name supplied. No schema changes were made.' }
+  $answer = Read-Host "After verifying your backup of '$ExpectedDatabase', type APPLY to continue (anything else cancels)"
   if ($answer -cne 'APPLY') { throw 'No schema changes were made (cancelled).' }
-  docker compose -f docker-compose.full.yml run --rm --no-deps api python schema_audit.py --install --live --confirm APPLY --expected-database sass_hrm
+  docker compose -f docker-compose.full.yml run --rm --no-deps api python schema_audit.py --install --live --confirm APPLY --expected-database $ExpectedDatabase
 } else {
   docker compose -f docker-compose.full.yml run --rm --no-deps api python schema_audit.py --live
 }

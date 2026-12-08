@@ -1,6 +1,5 @@
 import {hrmFetch} from './apiTransport';
-import {useRefreshData} from './useRefreshData';
-import {useEffect,useState} from 'react';
+import {useModuleSettings,displaySettingNumber,parseSettingNumber} from './useModuleSettings';
 import {AlertCircle,CalendarClock,CheckCircle2,Clock3,FileText,HeartHandshake,Save,Settings2,ShieldCheck,WalletCards} from 'lucide-react';
 import {pageUrl} from './pageRoutes';
 import './compensation-settings.css';
@@ -51,27 +50,26 @@ const groups:{title:string;description:string;icon:typeof Clock3;fields:{key:Num
 ];
 
 export function CompensationSettings({isHR}:{isHR:boolean}){
- const [saved,setSaved]=useState<CompensationPolicy>(POLICY_DEFAULTS);
- const [form,setForm]=useState<CompensationPolicy>(POLICY_DEFAULTS);
- const [meta,setMeta]=useState<Pick<StoredPolicy,'updated_at'|'source'>>({updated_at:null,source:'defaults'});
- const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
- const dirty=JSON.stringify(saved)!==JSON.stringify(form);
- const load=async()=>{setLoading(true);setError('');try{const r=await request();setSaved({...r.settings});setForm({...r.settings});setMeta({updated_at:r.updated_at,source:r.source})}catch(e){setError((e as Error).message)}finally{setLoading(false)}};
- useEffect(()=>{void load()},[]);
- useRefreshData(load);
- const save=async()=>{setError('');setNotice('');setBusy(true);try{const r=await request('PUT',form);setSaved({...r.settings});setForm({...r.settings});setMeta({updated_at:r.updated_at,source:r.source});setNotice('Compensation settings saved and audited.')}catch(e){setError((e as Error).message)}finally{setBusy(false)}};
- const numberField=(key:NumericKey,value:number)=>setForm(old=>({...old,[key]:value}));
+ const editor=useModuleSettings({
+  defaults:POLICY_DEFAULTS,canSave:isHR,read:()=>request(),write:form=>request('PUT',form),
+  validate:form=>groups.every(group=>group.fields.every(field=>Number.isInteger(form[field.key])&&form[field.key]>=field.min&&form[field.key]<=field.max)),
+  success:'Compensation settings saved.'
+ });
+ const {saved:meta,form,loading,saving,error,notice,dirty,invalid,blocked,conflicts}=editor;
+ const disabled=!isHR||!meta||loading||saving;
  return <div className="cset">
   <header className="cset-heading"><div className="cset-icon"><Settings2 size={25}/></div><div><div className="cset-overline">SASS HRM / COMPENSATION ADMINISTRATION</div><h1>Compensation settings</h1><p>Review guidance for attendance, shifts, leave, timesheets, expenses, benefits, and payroll.</p></div></header>
   <div className="cset-notice"><ShieldCheck size={20}/><div><strong>Policies are guidance, not automated payroll rules.</strong><p>Values on this screen do not override approved HR policies, statutory obligations, leave eligibility, salary packages, actual check-in records, tax rates, or insurer coverage. Only HR administrators may edit them.</p></div></div>
   {error&&<div role="alert" className="cset-error"><AlertCircle size={17}/>{error}</div>}
   {notice&&<div role="status" className="cset-success"><CheckCircle2 size={17}/>{notice}</div>}
-  <div className="cset-status"><span>Configuration: <strong>{meta.source==='organization'?'Saved organization settings':'Initial recommended defaults'}</strong></span><span>{meta.updated_at?'Updated '+new Date(meta.updated_at).toLocaleString('en-IN'):'Not yet customized'}</span><span>{isHR?'HR Administrator · editing enabled':'View-only access'}</span></div>
+  <div className="cset-status"><span>Configuration: <strong>{meta?.source==='organization'?'Saved organization settings':'Initial recommended defaults'}</strong></span><span>{meta?.updated_at?'Updated '+new Date(meta.updated_at).toLocaleString('en-IN'):'Not yet customized'}</span><span>{isHR?'HR Administrator · editing enabled':'View-only access'}</span></div>
   {loading?<div className="cset-loading">Loading saved settings…</div>:<>
-   <div className="cset-groups">{groups.map(group=>{const Icon=group.icon;return <section className="cset-card" key={group.title}><header><span className="cset-group-icon"><Icon size={20}/></span><div><h2>{group.title}</h2><p>{group.description}</p></div></header><div className="cset-fields">{group.fields.map(field=><label key={field.key} className="cset-field"><span>{field.label}</span><div><input disabled={!isHR||busy} type="number" step="1" min={field.min} max={field.max} value={form[field.key]} onChange={e=>numberField(field.key,Number(e.target.value))}/><small>{field.unit}</small></div><em>{field.hint}</em></label>)}</div><nav className="cset-links" aria-label={`${group.title} modules`}>{group.paths.map(item=><a href={pageUrl(item.key)} key={item.key}>{item.label} ↗</a>)}</nav></section>})}</div>
-   <div className="cset-groups cset-notes"><section className="cset-card"><header><span className="cset-group-icon"><HeartHandshake size={20}/></span><div><h2>Benefits & enrollment</h2><p>Explain the benefits-review process to employees.</p></div></header><label className="cset-field"><span>Employee guidance</span><textarea rows={3} disabled={!isHR||busy} maxLength={400} value={form.benefits_guidance} onChange={e=>setForm(old=>({...old,benefits_guidance:e.target.value}))}/><em>HR eligibility verification is separate from provider confirmation.</em></label><nav className="cset-links"><a href={pageUrl('benefits')}>Benefits & programs ↗</a></nav></section>
-   <section className="cset-card"><header><span className="cset-group-icon"><FileText size={20}/></span><div><h2>Payslips & employee information</h2><p>Publication and archive information, without exposing salaries.</p></div></header><label className="cset-field"><span>Payslip guidance</span><textarea rows={3} disabled={!isHR||busy} maxLength={400} value={form.payslip_guidance} onChange={e=>setForm(old=>({...old,payslip_guidance:e.target.value}))}/><em>All payroll publication and statutory checks remain independent.</em></label><nav className="cset-links"><a href={pageUrl('payroll')}>Payslip archive ↗</a><a href={pageUrl('taxcalculator')}>Tax estimator ↗</a></nav></section></div>
-   {isHR&&<div className="cset-actions"><button type="button" className="cset-outline" disabled={!dirty||busy} onClick={()=>setForm({...saved})}>Discard unsaved changes</button><button type="button" className="cset-primary" disabled={!dirty||busy} onClick={()=>void save()}><Save size={16}/>{busy?'Saving…':'Save settings'}</button></div>}
+   <div className="cset-groups">{groups.map(group=>{const Icon=group.icon;return <section className="cset-card" key={group.title}><header><span className="cset-group-icon"><Icon size={20}/></span><div><h2>{group.title}</h2><p>{group.description}</p></div></header><div className="cset-fields">{group.fields.map(field=><label key={field.key} className="cset-field"><span>{field.label}</span><div><input disabled={disabled} type="number" step="1" min={field.min} max={field.max} value={displaySettingNumber(form[field.key])} onChange={e=>editor.setField(field.key,parseSettingNumber(e.target.value))}/><small>{field.unit}</small></div><em>{field.hint}</em></label>)}</div><nav className="cset-links" aria-label={`${group.title} modules`}>{group.paths.map(item=><a href={pageUrl(item.key)} key={item.key}>{item.label} ↗</a>)}</nav></section>})}</div>
+   <div className="cset-groups cset-notes"><section className="cset-card"><header><span className="cset-group-icon"><HeartHandshake size={20}/></span><div><h2>Benefits & enrollment</h2><p>Explain the benefits-review process to employees.</p></div></header><label className="cset-field"><span>Employee guidance</span><textarea rows={3} disabled={disabled} maxLength={400} value={form.benefits_guidance} onChange={e=>editor.setField('benefits_guidance',e.target.value)}/><em>HR eligibility verification is separate from provider confirmation.</em></label><nav className="cset-links"><a href={pageUrl('benefits')}>Benefits & programs ↗</a></nav></section>
+   <section className="cset-card"><header><span className="cset-group-icon"><FileText size={20}/></span><div><h2>Payslips & employee information</h2><p>Publication and archive information, without exposing salaries.</p></div></header><label className="cset-field"><span>Payslip guidance</span><textarea rows={3} disabled={disabled} maxLength={400} value={form.payslip_guidance} onChange={e=>editor.setField('payslip_guidance',e.target.value)}/><em>All payroll publication and statutory checks remain independent.</em></label><nav className="cset-links"><a href={pageUrl('payroll')}>Payslip archive ↗</a><a href={pageUrl('taxcalculator')}>Tax estimator ↗</a></nav></section></div>
+   {conflicts.length>0&&<p role="alert" className="cset-error">These settings changed while you were editing. Discard your draft to load the latest values, then apply your changes again.</p>}
+   {dirty&&invalid&&<p role="alert" className="cset-error">Enter a whole number within the shown range for each setting.</p>}
+   {isHR&&<div className="cset-actions"><button type="button" className="cset-outline" disabled={disabled||!dirty} onClick={editor.discard}>Discard unsaved changes</button><button type="button" className="cset-primary" disabled={disabled||!dirty||invalid||blocked||!!conflicts.length} onClick={()=>void editor.submit()}><Save size={16}/>{saving?'Saving…':'Save settings'}</button></div>}
   </>}
  </div>
 }

@@ -37,6 +37,7 @@ services:
       dockerfile: docker/backend.Dockerfile
     restart: unless-stopped
     env_file:
+      # Single source for SMTP, browser origins, and account email links.
       - ./server/.env
     environment:
       DB_ENGINE: mysql
@@ -47,8 +48,6 @@ services:
       MYSQL_DATABASE: ${MYSQL_DATABASE:?Missing database configuration}
       MYSQL_USER: ${MYSQL_USER:?Missing database user}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Missing database password}
-      PUBLIC_APP_URL: http://localhost:5173
-      CORS_ORIGINS: http://localhost:5173
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

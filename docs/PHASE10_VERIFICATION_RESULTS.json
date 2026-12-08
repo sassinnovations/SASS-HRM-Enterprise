@@ -1,0 +1,190 @@
+{
+  "backend_scripts_total": 115,
+  "backend_script_results": [
+    {
+      "test": "account_identity_v43_test.py",
+      "exit_code": 0,
+      "seconds": 14.88,
+      "tail": "Administrator created successfully. Sign in with the supplied work email.\nPASS v4.3 account IDs, persistent emails/password hashes, safe edits, developer/HR roles, shared alias throttling\n"
+    },
+    {
+      "test": "account_password_v33_test.py",
+      "exit_code": 0,
+      "seconds": 13.91,
+      "tail": "Administrator created successfully. Sign in with the supplied work email.\nPASS v3.3 reusable salted passwords, direct creation, role limits, account tier persistence, reset, revocation\n"
+    },
+    {
+      "test": "account_permanent_deletion_test.py",
+      "exit_code": 0,
+      "seconds": 12.85,
+      "tail": "Permanent sign-in deletion: authorization, confirmation, rollback, credential revocation, HR retention and admin concurrency passed.\n"
+    },
+    {
+      "test": "accounts_v25_test.py",
+      "exit_code": 0,
+      "seconds": 16.97,
+      "tail": "Administrator created successfully. Sign in with the supplied work email.\nPASS: v2.5 account creation, invite activation, admin/manager RBAC, role change, developer grant, JWT revocation, reset single-use, logout, audit, password protection\n"
+    },
+    {
+      "test": "admin_developer_test.py",
+      "exit_code": 0,
+      "seconds": 12.59,
+      "tail": "Administrator created successfully with developer diagnostics access. Sign in with the supplied work email.\nPASS: one admin + separate developer grant, authenticated status, employee forbidden, revocation effective, no secrets\n"
+    },
+    {
+      "test": "admin_settings_v34_test.py",
+      "exit_code": 0,
+      "seconds": 10.42,
+      "tail": "PASS v3.4: admin-only settings, 27 validated fields, MySQL-ready persistence, audit safety, overview privacy\n"
+    },
+    {
+      "test": "ai_assistant_v4_test.py",
+      "exit_code": 0,
+      "seconds": 11.74,
+      "tail": "Administrator created successfully. Sign in with the supplied work email.\nPASS SASS AI v4: fallback, general model routing, approved RAG, source boundaries, specialist routing, role privacy and company fact guard\n"
+    },
+    {
+      "test": "ai_conversation_test.py",
+      "exit_code": 0,
+      "seconds": 14.4,
+      "tail": "PASS: local follow-ups, fresh register data, rejected copied/modified context, distinct login tokens, and publication recheck\n"
+    },
+    {
+      "test": "ai_copilot_v5_test.py",
+      "exit_code": 0,
+      "seconds": 10.81,
+      "tail": "Administrator created successfully. Sign in with the supplied work email.\nRAG ranking 1,200 documents: 0.027 seconds\nPASS SASS AI v5: general follow-ups, restricted history boundary, role-safe suggestions and validation\n"
+    },
+    {
+      "test": "ai_copilot_v6_test.py",
+      "exit_code": 0,
+      "seconds": 11.14,
+      "tail": "Administrator created successfully. Sign in with the supplied work email.\nPASS AI v6: 16 action intents, role checks, no unconfirmed writes, 401 checks, diverse RAG\n"
+    },
+    {
+      "test": "ai_copilot_v7_test.py",
+      "exit_code": 0,
+      "seconds": 13.38,
+      "tail": "Administrator created successfully. Sign in with the supplied work email.\nPASS AI v7: own-record pending snapshot, draft-only CSV import, role gates, review binding, expiry, duplicate prevention, RAG publication\n"
+    },
+    {
+      "test": "ai_copilot_v8_test.py",
+      "exit_code": 0,
+      "seconds": 14.59,
+      "tail": "Administrator created successfully. Sign in with the supplied work email.\nPASS AI v8: 75-feature command planning, role-scoped multi-module guides, no unconfirmed writes, protected screens\n"
+    },
+    {
+      "test": "ai_copilot_v9_test.py",
+      "exit_code": 0,
+      "seconds": 15.17,
+      "tail": "Administrator created successfully. Sign in with the supplied work email.\nPASS AI v9: 31 allowlisted actions; office, service catalog and template CRUD; stale guards; role scoping; ownership; audit/history\n"
+    },
+    {
+      "test": "approval_inbox_controls_test.py",
+      "exit_code": 0,
+      "seconds": 10.61,
+      "tail": "PASS approval inbox role scope, own-request exclusion, valid exit transitions and one audited expense review with a required reason\n"
+    },
+    {
+      "test": "asset_management_test.py",
+      "exit_code": 0,
+      "seconds": 11.35,
+      "tail": "PASS asset management: requirements, creation, edit, authorization, privacy, inspection, maintenance, lifecycle, audit\n"
+    },
+    {
+      "test": "biometric_attendance_test.py",
+      "exit_code": 0,
+      "seconds": 12.46,
+      "tail": "PASS attendance modalities: manual HR controls, photo consent/encryption/privacy, device signature/replay, capture history, disabled-mode behavior\n"
+    },
+    {
+      "test": "calendar_official_range_test.py",
+      "exit_code": 0,
+      "seconds": 7.63,
+      "tail": "PASS official calendar: date bounds and spanning leave, recent holidays despite historical rows, owner and office scoping, legacy response.\n"
+    },
+    {
+      "test": "calendar_v27_test.py",
+      "exit_code": 0,
+      "seconds": 13.43,
+      "tail": "Administrator created successfully. Sign in with the supplied work email.\nPASS personal calendar: CRUD, date ranges, settings and category CRUD, category ownership and persistence, legacy compatibility, administrator isolation, audit\n"
+    },
+    {
+      "test": "candidate_library_test.py",
+      "exit_code": 0,
+      "seconds": 11.67,
+      "tail": "PASS: fresh database starts at zero; synthetic workbook import, dedupe, roles, filtering, sorting, search and Excel recovery.\nPASS: HR-only bulk deletion requires reason and exact confirmation; blocks linked activity; clears profiles, archives and stage history.\nPASS: employees remain intact and a new workbook can be imported after clearing.\n"
+    },
+    {
+      "test": "compensation_ops_test.py",
+      "exit_code": 0,
+      "seconds": 14.71,
+      "tail": "PASS: 8 compensation modules, review history, role privacy, weekly totals, benefit checks, shift conflicts, leave caps, payroll readiness\n"
+    },
+    {
+      "test": "compensation_settings_v32_test.py",
+      "exit_code": 0,
+      "seconds": 11.2,
+      "tail": "PASS: compensation settings are database-backed, validated, admin-only to edit, employee-readable, and safely audited\n"
+    },
+    {
+      "test": "country_tax_calculator_test.py",
+      "exit_code": 0,
+      "seconds": 8.28,
+      "tail": "PASS: ten tax status examples, boundary checks, negative/input validation, five country authenticated API configurations, and frontend options.\n"
+    },
+    {
+      "test": "create_admin_launcher_test.py",
+      "exit_code": 0,
+      "seconds": 2.36,
+      "tail": "Target database: test_database\nTarget database: test_database\nPASS Docker launcher: readiness command, terminal safety, engine/scope, lock, and input handling.\n"
+    },
+    {
+      "test": "data_quality_import_schema_test.py",
+      "exit_code": 0,
+      "seconds": 4.27,
+      "tail": "PASS: 380 tables, 2968 columns, 492 named indexes and 650 foreign-key relationships\nPASS: fresh-install DDL, backend schema, manual schema, inventory and all additive migrations agree\nPASS: no seeded candidate/payroll/employee records in fresh-install SQL\nPASS: HR data import adds exactly two safe MySQL tables, one index, two employee FK constraints; no existing data writes\n"
+    },
+    {
+      "test": "phase10_workflow_test.py",
+      "exit_code": 0
+    },
+    {
+      "test": "database_workflow_integration_test.py",
+      "exit_code": 0
+    },
+    {
+      "test": "job_descriptions_test.py",
+      "exit_code": 0
+    },
+    {
+      "test": "mysql_connection_audit_test.py",
+      "exit_code": 0
+    },
+    {
+      "test": "mysql_schema_status_test.py",
+      "exit_code": 0
+    },
+    {
+      "test": "feature_records_phase5_test.py",
+      "exit_code": 0
+    }
+  ],
+  "full_suite_completed": false,
+  "schema_provisioning_unit_tests": 6,
+  "schema_provisioning_unit_tests_passed": 6,
+  "typescript_syntax_files_passed": 69,
+  "sql_files_byte_identical": 40,
+  "api_routes": 532,
+  "representative_feature_routes": 75,
+  "frontend_urls": 76,
+  "mysql_tables": 380,
+  "direct_sql_reference_count": 204,
+  "implemented_extension_count": 44,
+  "foundation_count": 177,
+  "live_mysql": "blocked: Docker unavailable",
+  "production_frontend_build": "not run in this phase; phase 9 dependency restore blocked",
+  "live_browser": "not run",
+  "schema_merge_audit": "inherited mismatch reported by phase 9; not rechecked",
+  "inventory_repair": "stale line numbers in API inventory regenerated, check passed"
+}

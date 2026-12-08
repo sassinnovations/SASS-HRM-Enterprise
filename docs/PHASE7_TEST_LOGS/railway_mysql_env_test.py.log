@@ -1,0 +1,1 @@
+PASS Railway MYSQLHOST fallback, explicit MYSQL_* override and local Docker defaults

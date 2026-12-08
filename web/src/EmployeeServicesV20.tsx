@@ -1,6 +1,7 @@
 import {hrmFetch} from './apiTransport';
 import {useRefreshData} from './useRefreshData';
-import React, {useCallback,useEffect,useState} from 'react';
+import type {DisplayPreferences} from './workspacePreferences';
+import React, {useCallback,useEffect,useRef,useState} from 'react';
 import {ArrowRightLeft,CheckCircle2,ClipboardCheck,History,ShieldCheck,SlidersHorizontal, Wrench} from 'lucide-react';
 import './employee-services-v20.css';
 type Item=Record<string,any>;
@@ -33,18 +34,29 @@ export function EmployeeServiceOperations(props: EmployeeServiceProps){
  const [activeStaff,setActiveStaff]=useState<Item[]>([]);
  const collection=page==='assets'?assets:documents;
  const selected=collection.find(r=>r.id===active);
+ const selectedId=selected?.id;
+ const historyRequest=useRef(0);
  useEffect(()=>{if(page==='assets'){setAction(selected?.status==='Returned'?'Reassign':selected?.status==='Maintenance'?'Restore to service':'Return');setTarget('')}},[active,page,selected?.status]);
  const loadHistory=useCallback(async(id:number)=>{
+  const request=++historyRequest.current;
   setLoading(true);setError('');
-  try{setHistory(await api(`/`+(page==='assets'?`assets/${id}/lifecycle`:`documents/${id}/reviews`)))}
-  catch(e){setError((e as Error).message);setHistory([])}finally{setLoading(false)}
+  try{
+   const result=await api<Item[]>(`/`+(page==='assets'?`assets/${id}/lifecycle`:`documents/${id}/reviews`));
+   if(request===historyRequest.current)setHistory(result);
+  }catch(e){if(request===historyRequest.current){setError((e as Error).message);setHistory([])}}
+  finally{if(request===historyRequest.current)setLoading(false)}
  },[page]);
  useEffect(()=>{setActive(null);setHistory([]);setError('');setMessage('')},[page]);
- useEffect(()=>{if(active!==null){loadHistory(active)}},[active,loadHistory]);
+ useEffect(()=>{
+  setHistory([]);setNote('');setExpiry('');
+  if(selectedId!==undefined)void loadHistory(selectedId);
+  else if(active!==null){setActive(null);setError('');setMessage('');setLoading(false)}
+  return()=>{historyRequest.current++};
+ },[selectedId,active,loadHistory]);
  useEffect(()=>{if(admin&&page==='assets'){api<Item[]>('/admin/accounts').then(accounts=>setActiveStaff(accounts.filter(a=>Boolean(a.account_active)))).catch(()=>setActiveStaff([]))}},[admin,page]);
  useEffect(()=>{if(page==='approvals'&&admin){api('/admin/employee-services/summary').then(setSummary).catch(e=>setError(e.message))}},[page,admin]);
  useRefreshData(()=>{
-   if(active!==null)void loadHistory(active);
+   if(selectedId!==undefined)void loadHistory(selectedId);
    if(page==='approvals'&&admin)void api('/admin/employee-services/summary').then(setSummary).catch(e=>setError(e.message));
    if(page==='assets'&&admin)void api<Item[]>('/admin/accounts').then(accounts=>setActiveStaff(accounts.filter(a=>Boolean(a.account_active)))).catch(()=>setActiveStaff([]));
  });
@@ -66,7 +78,7 @@ export function EmployeeServiceOperations(props: EmployeeServiceProps){
  if(page!=='assets'&&page!=='documents')return null;
  return <section className="es-card"><div className="es-heading"><div><h3>{page==='assets'?'Asset custody & lifecycle':'Document verification & expiry'}</h3><p>{page==='assets'?'Track equipment handovers, returns and servicing with an immutable event history.':'Review registered document metadata; no file content is uploaded or verified here.'}</p></div><History size={23}/></div>
  {error&&<Notice text={error} error/>}{message&&<Notice text={message}/>}
- {collection.length===0?<div className="es-empty">{page==='assets'?'No equipment has been assigned. HR can use Assign asset to register the first item.':'There are no registered documents yet. HR can register document metadata above.'}</div>:<div className="es-records" aria-label="Select record to inspect its history">{collection.map(item=><button key={item.id} className={active===item.id?'selected':''} onClick={()=>{setActive(item.id);setMessage('');setNote('')}}><strong>{page==='assets'?item.asset_name:item.title}</strong><small>{page==='assets'?item.serial_number:item.document_type} · {item.employee_name}</small><Status value={item.status}/></button>)}</div>}
+ {collection.length===0?<div className="es-empty">{page==='assets'?'No equipment has been assigned. HR can use Assign asset to register the first item.':'There are no registered documents yet. HR can register documents above.'}</div>:<div className="es-records" aria-label="Select record to inspect its history">{collection.map(item=><button key={item.id} className={active===item.id?'selected':''} onClick={()=>{setActive(item.id);setMessage('');setNote('')}}><strong>{page==='assets'?item.asset_name:item.title}</strong><small>{page==='assets'?item.serial_number:item.document_type} · {item.employee_name}</small><Status value={item.status}/></button>)}</div>}
  {selected&&<div className="es-detail"><div className="es-heading"><h4>{page==='assets'?'Equipment record':'Document record'}: {page==='assets'?selected.serial_number:selected.title}</h4><Status value={selected.status}/></div>
   {admin&&<form className="es-form" onSubmit={submit}><h4>Record an authorized {page==='assets'?'asset action':'HR metadata review'}</h4>
   <div className="es-fields">{page==='assets'?<><label>Action<select value={action} onChange={e=>setAction(e.target.value)}>{(selected.status==='Returned'?['Reassign']:selected.status==='Maintenance'?['Restore to service','Return']:['Return','Transfer','Send for repair']).map(a=><option key={a}>{a}</option>)}</select></label>{['Transfer','Reassign'].includes(action)&&<label>New custodian<select required value={target} onChange={e=>setTarget(e.target.value)}><option value="">Choose active employee</option>{activeStaff.filter(e=>e.id!==selected.employee_id).map(e=><option key={e.id} value={e.id}>{e.name} ({e.code})</option>)}</select></label>}</>:<><label>Review result<select value={decision} onChange={e=>setDecision(e.target.value)}>{['Verified','Rejected','Expired'].map(a=><option key={a}>{a}</option>)}</select></label>{decision==='Verified'&&<label>Expiry date (optional)<input type="date" value={expiry} onChange={e=>setExpiry(e.target.value)}/></label>}</>}
@@ -79,15 +91,22 @@ export function EmployeeServiceOperations(props: EmployeeServiceProps){
  </section>
 }
 
-export function WorkspacePreferences(){
- const [value,setValue]=useState({date_format:'DD MMM YYYY',density:'Comfortable',reduce_motion:false});
- const [busy,setBusy]=useState(false);const[error,setError]=useState('');const[message,setMessage]=useState('');
- const loadPreferences=()=>api<typeof value>('/me/preferences').then(v=>{setValue(v);document.documentElement.dataset.hrDensity=v.density.toLowerCase();document.documentElement.dataset.hrReduceMotion=String(v.reduce_motion);document.documentElement.dataset.hrDateFormat=v.date_format}).catch(e=>setError(e.message));
- useEffect(()=>{void loadPreferences()},[]);
- useRefreshData(loadPreferences);
- async function save(e:React.FormEvent){e.preventDefault();setBusy(true);setError('');setMessage('');try{const v=await api<typeof value>('/me/preferences','PUT',value);setValue(v);document.documentElement.dataset.hrDensity=v.density.toLowerCase();document.documentElement.dataset.hrReduceMotion=String(v.reduce_motion);document.documentElement.dataset.hrDateFormat=v.date_format;setMessage('Your preferences were saved to your employee account.')}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
- return <section className="es-card"><div className="es-heading"><div><h3>Personal display preferences</h3><p>Saved to your own employee account, not shared with coworkers.</p></div><SlidersHorizontal size={23}/></div>{error&&<Notice text={error} error/>}{message&&<Notice text={message}/>}
- <form className="es-form" onSubmit={save}><div className="es-fields"><label>Display density<select value={value.density} onChange={e=>setValue(v=>({...v,density:e.target.value}))}><option>Comfortable</option><option>Compact</option></select></label><label>Preferred date format<select value={value.date_format} onChange={e=>setValue(v=>({...v,date_format:e.target.value}))}>{['DD MMM YYYY','YYYY-MM-DD','MM/DD/YYYY'].map(s=><option key={s}>{s}</option>)}</select></label><label className="es-checkbox"><input type="checkbox" checked={value.reduce_motion} onChange={e=>setValue(v=>({...v,reduce_motion:e.target.checked}))}/> Reduce interface motion</label></div><button className="es-primary" disabled={busy}>Save my preferences</button></form><div className="es-footnote">Date formats apply to dates using the shared application formatter; certain specialized payroll and form fields retain their legally required formats. Motion and layout density apply immediately.</div></section>
+export function WorkspacePreferences({saved,loadError,retry,savePreferences}:{saved:DisplayPreferences|null;loadError:string;retry:()=>Promise<void>;savePreferences:(draft:DisplayPreferences)=>Promise<DisplayPreferences>}){
+ const [draft,setDraft]=useState<Partial<DisplayPreferences>>({});
+ const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [message,setMessage]=useState('');
+ const value=saved?{...saved,...draft}:null;
+ const changed=!!(saved&&value&&(value.density!==saved.density||value.date_format!==saved.date_format||value.reduce_motion!==saved.reduce_motion));
+ async function save(e:React.FormEvent){
+  e.preventDefault();if(!value||!changed||busy)return;
+  setBusy(true);setError('');setMessage('');
+  try{await savePreferences(value);setDraft({});setMessage('Your preferences were saved to your employee account.')}
+  catch(e){setError((e as Error).message)}finally{setBusy(false)}
+ }
+ return <section className="es-card"><div className="es-heading"><div><h3>Personal display preferences</h3><p>Saved to your own employee account, not shared with coworkers.</p></div><SlidersHorizontal size={23}/></div>
+ {loadError&&<><Notice text={loadError} error/><button type="button" className="es-primary" onClick={()=>void retry()}>Retry loading preferences</button></>}{error&&<Notice text={error} error/>}{message&&<Notice text={message}/>}
+ {!value&&!loadError&&<span role="status">Loading preferences…</span>}
+ {value&&<form className="es-form" onSubmit={save}><div className="es-fields"><label>Display density<select disabled={busy} value={value.density} onChange={e=>setDraft(v=>({...v,density:e.target.value}))}><option>Comfortable</option><option>Compact</option></select></label><label>Preferred date format<select disabled={busy} value={value.date_format} onChange={e=>setDraft(v=>({...v,date_format:e.target.value}))}>{['DD MMM YYYY','YYYY-MM-DD','MM/DD/YYYY'].map(s=><option key={s}>{s}</option>)}</select></label><label className="es-checkbox"><input disabled={busy} type="checkbox" checked={value.reduce_motion} onChange={e=>setDraft(v=>({...v,reduce_motion:e.target.checked}))}/> Reduce interface motion</label></div><button className="es-primary" disabled={busy||!changed}>Save my preferences</button></form>}
+ <div className="es-footnote">Date formats apply to dates using the shared application formatter. Specialized payroll and form fields can use fixed formats. Motion and layout density apply immediately.</div></section>
 }
 
 export function AICapabilities(){const [data,setData]=useState<any>(null);const load=()=>api('/ai/capabilities').then(setData).catch(()=>{});useEffect(()=>{void load()},[]);useRefreshData(load);return <div className="es-ai-capabilities"><span><ClipboardCheck size={16}/> Authorized HR data lookup: {data?.account_lookup?'Enabled':'Checking…'}</span><span><Wrench size={16}/> Optional LLM: {data?.llm_configured?'Configured':'Not configured'}</span><span><ArrowRightLeft size={16}/> HR write actions: Disabled</span></div>}

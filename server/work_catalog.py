@@ -8,6 +8,7 @@ from fastapi import Depends, HTTPException, Path
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from main import DB_ENGINE, app, audit, db, require_hr, rows
+from leave_rules import lock_clause, write_lock
 
 Catalog = Literal['products', 'projects']
 Id = Annotated[int, Path(ge=1, le=9223372036854775807)]
@@ -37,6 +38,10 @@ class CatalogSettings(BaseModel):
 
     default_status: str = Field(min_length=1, max_length=24)
     categories: list[Category] = Field(max_length=60)
+
+
+class CatalogSettingsWrite(CatalogSettings):
+    expected: CatalogSettings | None = None
 
 
 @app.on_event('startup')
@@ -77,8 +82,8 @@ def stamp():
     return datetime.now(timezone.utc).isoformat()
 
 
-def read_settings(c, kind: Catalog):
-    row = c.execute("SELECT default_status,categories_json FROM hrm_work_catalog_settings WHERE kind=?", (kind,)).fetchone()
+def read_settings(c, kind: Catalog, lock=False):
+    row = c.execute("SELECT default_status,categories_json FROM hrm_work_catalog_settings WHERE kind=?" + (lock_clause(DB_ENGINE) if lock else ""), (kind,)).fetchone()
     if row is None:
         return {'default_status': CATALOG_STATUSES[kind][0], 'categories': []}
     return {'default_status': row['default_status'], 'categories': json.loads(row['categories_json'])}
@@ -91,12 +96,19 @@ def catalog_settings(kind: Catalog, user=Depends(require_hr)):
 
 
 @app.put('/api/catalog/{kind}/settings')
-def save_catalog_settings(kind: Catalog, body: CatalogSettings, user=Depends(require_hr)):
+def save_catalog_settings(kind: Catalog, body: CatalogSettingsWrite, user=Depends(require_hr)):
     if body.default_status not in CATALOG_STATUSES[kind]:
         raise HTTPException(422, 'Choose a valid default status.')
     if len({s.casefold() for s in body.categories}) != len(body.categories):
         raise HTTPException(422, 'Category names must be unique.')
     with db() as c:
+        write_lock(c, DB_ENGINE)
+        # Materialize and lock a single row, including first-time concurrent writes.
+        c.execute("""INSERT INTO hrm_work_catalog_settings(kind,default_status,categories_json) VALUES(?,?,?)
+            ON CONFLICT(kind) DO UPDATE SET default_status=hrm_work_catalog_settings.default_status""",
+                  (kind, CATALOG_STATUSES[kind][0], '[]'))
+        if body.expected is not None and read_settings(c, kind, lock=True) != body.expected.model_dump():
+            raise HTTPException(409, 'Catalog settings changed. Reopen the settings to review the latest values.')
         c.execute("""INSERT INTO hrm_work_catalog_settings(kind,default_status,categories_json) VALUES(?,?,?)
             ON CONFLICT(kind) DO UPDATE SET default_status=excluded.default_status,categories_json=excluded.categories_json""",
                   (kind, body.default_status, json.dumps(body.categories, ensure_ascii=False)))

@@ -182,14 +182,22 @@ def duplicate_work_email_count(connection, has_work_email: bool) -> int:
         return int(field(cursor.fetchone(), 'duplicate_groups'))
 
 
+def reviewed_missing_columns():
+    """Only additions already implemented by mysql_backend.install_schema."""
+    from leave_rules import CATEGORY_COLUMNS
+    return {('employees','work_email'), ('employees','account_deleted_at'),
+            ('documents','deleted_at'), ('candidate_import_batches','content_sha256'),
+            *(('leave_entitlements', name) for name in CATEGORY_COLUMNS)}
+
+
 def verify_preflight(connection, required, expected_database):
     database, existing, columns = database_inventory(connection)
-    if database.casefold() != expected_database.casefold():
+    if database != expected_database:
         raise ValueError(f'Refusing installation: connected to database {database!r}, not {expected_database!r}')
     if 'employees' not in existing:
         raise ValueError('Refusing repair: employees table missing; use the documented fresh-install process')
     missing_tables, missing_columns = compare(required, existing, columns)
-    unsupported_columns = [f'{t}.{c}' for t, c in missing_columns if (t, c) != ('employees', 'work_email')]
+    unsupported_columns = [f'{t}.{c}' for t, c in missing_columns if (t, c) not in reviewed_missing_columns()]
     if unsupported_columns:
         raise ValueError('Refusing automatic changes: unreviewed missing columns: ' + ', '.join(unsupported_columns))
     duplicate_groups = duplicate_work_email_count(connection, ('employees', 'work_email') in columns)
@@ -220,10 +228,14 @@ def main(argv=None) -> int:
         if issues:
             return 1
         if args.live:
+            from dotenv import load_dotenv
             from mysql_backend import raw_mysql_connection
+            load_dotenv(ROOT / '.env')  # Explicit shell/Compose settings take precedence.
             raw = raw_mysql_connection()
             try:
                 database, existing, columns = database_inventory(raw)
+                if args.install and database != args.expected_database:
+                    raise ValueError(f'Refusing installation: connected to database {database!r}, not {args.expected_database!r}')
                 missing_tables, missing_columns = compare(required, existing, columns)
                 absent_indexes = missing_standalone_indexes(raw)
                 print(f'MySQL database: {database}; existing tables: {len(existing)}; expected: {len(required)}')
@@ -235,7 +247,7 @@ def main(argv=None) -> int:
                     print('MISSING STANDALONE INDEX:', f'{table}.{name}')
                 if args.install and (missing_tables or missing_columns or absent_indexes):
                     verify_preflight(raw, required, args.expected_database)
-                    print('Applying approved CREATE TABLE IF NOT EXISTS, missing indexes and work_email migration...')
+                    print('Applying approved missing tables, standalone indexes and reviewed legacy-column upgrades...')
                     # import explicitly; only this opt-in path makes DDL changes
                     from mysql_backend import install_schema
                     install_schema(raw)

@@ -45,7 +45,7 @@ def _cipher() -> Fernet | None:
     try:
         return Fernet(key.encode('ascii'))
     except (ValueError, TypeError) as exc:
-        raise RuntimeError('Invalid ATTENDANCE_PHOTO_FERNET_KEY. Generate a valid Fernet key.') from exc
+        raise HTTPException(503,'Attendance photo encryption key is invalid. Contact HR IT.') from exc
 
 
 def _devices() -> dict[str,str]:
@@ -154,12 +154,32 @@ def manual_attendance(body:ManualPunch,user=Depends(require_hr)):
     return {'id':cur.lastrowid,'message':'Manual attendance recorded','status':'Present'}
 
 
+def photo_readiness():
+    if os.getenv('ATTENDANCE_PHOTO_ENABLED','0')!='1':
+        return False, 'Photo attendance is turned off; manual attendance is available.'
+    try:
+        if _cipher() is None:
+            return False, 'HR IT must configure encrypted photo storage.'
+        _now()  # validate configured IANA time zone as well
+    except HTTPException as exc:
+        return False, str(exc.detail)
+    except RuntimeError:
+        return False, 'Attendance time zone is invalid. Contact HR IT.'
+    return True, 'Encrypted photo capture is configured.'
+
+
 @app.get('/api/attendance/methods')
 def attendance_methods(user=Depends(current_user)):
-    return {'manual_enabled': True,
-            'photo_enabled': _cipher() is not None and os.getenv('ATTENDANCE_PHOTO_ENABLED','0')=='1',
-            'fingerprint_enabled': any(True for _ in _devices()) and os.getenv('ATTENDANCE_DEVICE_ENABLED','0')=='1',
-            'iris_enabled': any(True for _ in _devices()) and os.getenv('ATTENDANCE_DEVICE_ENABLED','0')=='1',
+    photo_enabled, photo_detail = photo_readiness()
+    device_enabled=False
+    device_detail='Hardware gateway not configured'
+    if os.getenv('ATTENDANCE_DEVICE_ENABLED','0')=='1':
+        try:
+            device_enabled=bool(_devices())
+        except RuntimeError:
+            device_detail='Device gateway configuration is invalid. Contact HR IT.'
+    return {'manual_enabled': True, 'photo_enabled': photo_enabled, 'photo_detail': photo_detail,
+            'fingerprint_enabled': device_enabled, 'iris_enabled': device_enabled, 'device_detail': device_detail,
             'photo_retention_days':PHOTO_RETENTION_DAYS,
             'photo_notice':'Camera photo is evidence only, not automated face recognition. Employee consent is required.',
             'device_notice':'Fingerprint/iris require a configured scanner and a signed device gateway; no raw biometric data is stored.'}
@@ -184,9 +204,10 @@ def _normalize_photo(source: bytes) -> bytes:
 @app.post('/api/attendance/photo',status_code=201)
 async def photo_attendance(request:Request, action:Literal['check-in','check-out']=Query('check-in'),
                            consent:bool=Query(False),user=Depends(current_user)):
+    enabled, detail=photo_readiness()
+    if not enabled:
+        raise HTTPException(503,detail)
     cipher=_cipher()
-    if cipher is None or os.getenv('ATTENDANCE_PHOTO_ENABLED','0')!='1':
-        raise HTTPException(503,'Photo attendance is disabled until HR IT configures encrypted photo storage')
     if not consent:
         raise HTTPException(422,'Explicit consent is required for this photo submission. Use manual attendance instead.')
     if request.headers.get('content-type','').split(';')[0].lower() not in {'image/jpeg','image/png','image/webp'}:

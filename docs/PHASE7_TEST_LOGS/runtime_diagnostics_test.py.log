@@ -1,0 +1,1 @@
+PASS: backend version visible through health; protected setup endpoint; isolated SQLite test only

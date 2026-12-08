@@ -1,0 +1,1 @@
+PASS: 7 new record CRUD workflows, role checks, validation, uniqueness, separate-transaction persistence, parent scope, protected delete, release gate, dependency cycle, training history and audit (SQLite only).

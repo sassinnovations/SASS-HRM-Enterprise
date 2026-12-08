@@ -1,6 +1,6 @@
 """SASS organization settings and office directory (additive, admin-scoped).
 
-Preferences are configuration metadata only: they do not retroactively change
+Workspace display preferences do not retroactively change
 payroll, statutory rules, approved policies, leave balances or attendance.
 """
 from __future__ import annotations
@@ -15,6 +15,7 @@ from fastapi import Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from main import DB_ENGINE, app, audit, db, require_hr, current_user
+from leave_rules import leave_timezone, lock_clause, write_lock
 
 
 def now_utc():
@@ -186,7 +187,8 @@ def delete_office(office_id: int, body: OfficeDelete, user=Depends(require_hr)):
     if len(reason) < 5:
         raise HTTPException(422, 'Explain the reason for deleting this office (5+ characters)')
     with db() as conn:
-        old = conn.execute('SELECT id,name FROM organization_offices WHERE id=?', (office_id,)).fetchone()
+        write_lock(conn,DB_ENGINE)
+        old = conn.execute('SELECT id,name FROM organization_offices WHERE id=?'+lock_clause(DB_ENGINE), (office_id,)).fetchone()
         if old is None:
             raise HTTPException(404, 'Office not found')
         # Avoid orphaning free-text location references in other HR workflows.
@@ -194,6 +196,8 @@ def delete_office(office_id: int, body: OfficeDelete, user=Depends(require_hr)):
         if references:
             raise HTTPException(409, 'Reassign linked ' + ', '.join(references) +
                                 ' before deleting this office')
+        if conn.execute('SELECT id FROM organization_work_locations WHERE office_id=? LIMIT 1',(office_id,)).fetchone() or conn.execute('SELECT id FROM organization_business_calendar_rules WHERE office_id=? LIMIT 1',(office_id,)).fetchone():
+            raise HTTPException(409,'Remove linked work locations and business calendar rules before deleting this office')
         conn.execute('DELETE FROM organization_offices WHERE id=?', (office_id,))
         audit(conn, user['id'], 'organization.office.deleted', f'office:{office_id}', reason)
     return {'message': 'Office deleted'}
@@ -201,7 +205,8 @@ def delete_office(office_id: int, body: OfficeDelete, user=Depends(require_hr)):
 
 @app.get('/api/organization/identity')
 def organization_identity(user=Depends(current_user)):
-    """Workplace label for signed-in staff; never reveals private admin settings."""
+    """Workplace label and leave time zone for signed-in staff."""
     with db() as conn:
         record = conn.execute('SELECT name FROM organization_profile WHERE id=1').fetchone()
-    return {'name': record['name'] if record else 'SASS Innovations'}
+        zone = leave_timezone(conn)
+    return {'name': record['name'] if record else 'SASS Innovations', 'leave_timezone': zone.key}

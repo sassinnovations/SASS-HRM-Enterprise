@@ -62,4 +62,15 @@ with tempfile.TemporaryDirectory() as temp:
             assert c.execute('SELECT COUNT(*) AS n FROM notifications WHERE employee_id=?',(ids['OFF'],)).fetchone()['n']==0
         assert client.get('/api/workflow/reminders',headers=admin).json()['items'][0]['sent_today']
         assert client.get('/api/workspace/inbox',headers=one).json()['unread_count']==2
+        with main.db() as c:
+            earlier=(date.today()-timedelta(days=10)).isoformat()
+            for i in range(501):
+                c.execute('INSERT INTO hr_tasks(title,assignee_id,created_by,due_date,status,created_at) VALUES(?,?,?,?,?,?)',
+                          (f'Other older task {i}',ids['TWO'],ids['ADMIN'],earlier,'Open',earlier))
+        personal=client.get('/api/workflow/reminders',headers=one).json()['items']
+        assert {x['title'] for x in personal}=={'Quarterly status','Complete orientation'},personal
+        upcoming=client.get('/api/workflow/reminders?status=upcoming',headers=admin).json()['items']
+        assert {x['title'] for x in upcoming}=={'Private assignment','Complete orientation'},upcoming
+        again=client.post('/api/workflow/reminders/dispatch',headers=admin,json={'kind':'task','record_id':1}).json()
+        assert again['sent']==0 and again['already_sent_today']==1,again
     print('PASS v3.5: scoped reminder preview, filters, only-admin send, dedup, inactive exclusion, audit, MySQL-schema-compatible SQL')

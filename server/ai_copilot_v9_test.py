@@ -106,7 +106,7 @@ with tempfile.TemporaryDirectory() as tmp:
         visible={r['key']:r for r in client.get('/api/ai/copilot/features',headers=admin).json()}
         for key in ('orgsettings','requestdesk','tasktemplates'):
             assert visible[key]['copilot_actions'],key
-        assert len(visible)==72
+        assert len(visible)==74
         with main.db() as c:
             assert c.execute("SELECT COUNT(*) FROM ai_action_proposals WHERE state='Executed'").fetchone()[0]>=10
             assert c.execute("SELECT COUNT(*) FROM audit_events WHERE action='ai.action.confirmed'").fetchone()[0]>=10

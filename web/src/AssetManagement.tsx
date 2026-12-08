@@ -1,5 +1,8 @@
-import React, {useCallback,useEffect,useMemo,useState} from 'react';
+import React, {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {hrmFetch} from './apiTransport';
+import {ServiceViewSettings,useServiceView} from './ServiceViewSettings';
+import {sortServiceRows} from './serviceViewOptions';
+import {calendarToday,moveCivilDays} from './calendarDates';
 import {useRefreshData} from './useRefreshData';
 import {ClipboardCheck,Download,FilePlus2,Package,Search,ShieldCheck,Wrench,AlertTriangle} from 'lucide-react';
 import './asset-management.css';
@@ -38,9 +41,11 @@ function downloadCsv(rows:Rec[]){
  const link=document.createElement('a');link.href=url;link.download='sass-hrm-asset-inventory.csv';link.click();URL.revokeObjectURL(url);
 }
 
-export function AssetManagement({isHR,employees,onChanged}:{isHR:boolean;employees:Rec[];onChanged:()=>void}){
+export function AssetManagement({isHR,employees,onChanged,zone}:{isHR:boolean;employees:Rec[];onChanged:()=>void;zone:string}){
  const [all,setAll]=useState<Rec[]>([]);const[selectedId,setSelectedId]=useState<number|null>(null);
- const [query,setQuery]=useState('');const [filter,setFilter]=useState('All statuses');
+ const [query,setQuery]=useState('');const [filterOverride,setFilter]=useState<string|null>(null);
+ const prefs=useServiceView('assets',api),filter=filterOverride??prefs.view.filter;
+ const today=calendarToday(zone),warrantyEnd=moveCivilDays(today,30);
  const [mode,setMode]=useState<'view'|'create'|'edit'>('view');const[form,setForm]=useState<AssetForm>(blankForm);
  const [inspections,setInspections]=useState<Rec[]>([]);const[maintenance,setMaintenance]=useState<Rec[]>([]);
  const [inspection,setInspection]=useState({inspected_on:new Date().toISOString().slice(0,10),condition_label:'Good',working_ok:true,accessories_ok:true,security_ok:true,note:''});
@@ -51,16 +56,18 @@ export function AssetManagement({isHR,employees,onChanged}:{isHR:boolean;employe
   setLoading(true);try{setAll(await api<Rec[]>('/assets/registry'));setError('')}catch(e){setError((e as Error).message)}finally{setLoading(false)}
  },[]);
  useEffect(()=>{void refresh()},[refresh]);useRefreshData(refresh);
+ const relatedSeq=useRef(0);
  const loadRelated=useCallback(async(id:number)=>{
-  try{const [checks,cases]=await Promise.all([api<Rec[]>(`/assets/${id}/inspections`),api<Rec[]>(`/assets/${id}/maintenance`)]);setInspections(checks);setMaintenance(cases)}
-  catch(e){setError((e as Error).message)}
+  const version=++relatedSeq.current;
+  try{const [checks,cases]=await Promise.all([api<Rec[]>(`/assets/${id}/inspections`),api<Rec[]>(`/assets/${id}/maintenance`)]);if(version===relatedSeq.current){setInspections(checks);setMaintenance(cases)}}
+  catch(e){if(version===relatedSeq.current)setError((e as Error).message)}
  },[]);
- useEffect(()=>{if(selectedId!==null)void loadRelated(selectedId);else {setInspections([]);setMaintenance([])}},[selectedId,loadRelated]);
- const filtered=useMemo(()=>all.filter(a=>{
-   if(filter!=='All statuses'&&a.status!==filter)return false;
+ useEffect(()=>{setInspections([]);setMaintenance([]);if(selectedId!==null)void loadRelated(selectedId);return ()=>{relatedSeq.current++}},[selectedId,loadRelated]);
+ const filtered=useMemo(()=>sortServiceRows(all.filter(a=>{
+   if(filter&&a.status!==filter)return false;
    const text=[a.asset_name,a.serial_number,a.asset_tag,a.category,a.description,a.model,a.employee_name,a.storage_location].join(' ').toLowerCase();
    return text.includes(query.trim().toLowerCase());
-  }),[all,query,filter]);
+  }),prefs.view.order,{name:a=>a.asset_name,date:a=>a.warranty_expiry}),[all,query,filter,prefs.view.order]);
  const setField=(k:keyof AssetForm,value:string)=>setForm(old=>({...old,[k]:value}));
  const edit=(a:Rec)=>{setSelectedId(a.id);setForm(asForm(a));setMode('edit');setError('');setSuccess('')};
  const choose=(a:Rec)=>{setSelectedId(a.id);setMode('view');setError('');setSuccess('')};
@@ -97,9 +104,10 @@ export function AssetManagement({isHR,employees,onChanged}:{isHR:boolean;employe
    {isHR&&<button className="am-primary" type="button" onClick={startAdd}><FilePlus2 size={16}/> Register asset</button>}
    <button type="button" onClick={()=>downloadCsv(filtered)} disabled={!filtered.length}><Download size={16}/> Export visible CSV</button>
   </div></div>
+  <ServiceViewSettings title="Asset management" state={prefs} isHR={isHR} onApply={()=>setFilter(null)}/>
   {error&&<p className="am-alert" role="alert">{error}</p>}{success&&<p className="am-success" role="status">{success}</p>}
-  <div className="am-metrics">{[['Total assets',all.length],['Assigned',all.filter(a=>a.status==='Assigned').length],['In maintenance',all.filter(a=>a.status==='Maintenance').length],['Warranty ending in 30 days',all.filter(a=>{if(!a.warranty_expiry)return false;const days=(new Date(a.warranty_expiry).getTime()-Date.now())/86400000;return days>=0&&days<=30}).length]].map(([label,count])=><div key={label}><strong>{count}</strong><span>{label}</span></div>)}</div>
-  <div className="am-filters"><label><Search size={16}/> <input aria-label="Search assets" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search asset, serial, category, employee or location"/></label><label>Status <select value={filter} onChange={e=>setFilter(e.target.value)}>{['All statuses','Assigned','Maintenance','Returned'].map(s=><option key={s}>{s}</option>)}</select></label><span>{filtered.length} matching items</span></div>
+  <div className="am-metrics">{[['Total assets',all.length],['Assigned',all.filter(a=>a.status==='Assigned').length],['In maintenance',all.filter(a=>a.status==='Maintenance').length],['Warranty ending in 30 days',all.filter(a=>{return !!a.warranty_expiry&&a.warranty_expiry>=today&&a.warranty_expiry<=warrantyEnd}).length]].map(([label,count])=><div key={label}><strong>{count}</strong><span>{label}</span></div>)}</div>
+  <div className="am-filters"><label><Search size={16}/> <input aria-label="Search assets" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search asset, serial, category, employee or location"/></label><label>Status <select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All statuses</option>{['Assigned','Maintenance','Returned'].map(s=><option key={s}>{s}</option>)}</select></label><span>{filtered.length} matching items</span></div>
   <div className="am-table-wrap"><table><thead><tr><th>Asset / serial</th><th>Category</th><th>Custodian</th><th>Location</th><th>Condition</th><th>Status</th><th>Actions</th></tr></thead><tbody>{filtered.map(a=><tr key={a.id}><td><strong>{a.asset_name}</strong><small>{a.serial_number}</small></td><td>{a.category||'Not classified'}</td><td>{a.employee_name}</td><td>{a.storage_location||'Not recorded'}</td><td>{a.condition_label||'Not inspected'}</td><td>{a.status}</td><td><div className="am-row-actions"><button type="button" onClick={()=>choose(a)}>Details</button>{isHR&&<button type="button" onClick={()=>edit(a)}>Edit</button>}</div></td></tr>)}</tbody></table>{!loading&&filtered.length===0&&<p className="am-empty">No assets match these filters. {isHR?'Use Register asset to create the first complete record.':''}</p>}{loading&&<p className="am-empty">Loading asset inventory…</p>}</div>
   {isHR&&mode!=='view'&&<form className="am-card" onSubmit={save}><div className="am-section-title"><h4>{mode==='create'?'Register and assign equipment':'Edit asset requirements'}</h4><button type="button" onClick={()=>setMode('view')}>Cancel</button></div>
     <p className="am-hint">Fields marked * are required. Detailed description should include what the item is, its configuration and intended use. Serial numbers are immutable once registered.</p>

@@ -9,6 +9,7 @@ import re
 import secrets
 import sqlite3
 from contextlib import contextmanager
+from leave_rules import approved_leave_days, check_overlap, lock_clause, personal_leave_summary, request_for_write, validate_leave, write_lock
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -31,9 +32,10 @@ DB_PATH = Path(os.getenv('DATABASE_PATH', str(BASE / 'sass_hrm.db')))
 if not DB_PATH.is_absolute():
     DB_PATH = BASE / DB_PATH
 JWT_SECRET = os.getenv('JWT_SECRET', '')
-if len(JWT_SECRET) < 40 or JWT_SECRET.startswith(('REPLACE_', 'LOCAL_DEMO', 'CHANGE_ME')):
+if len(JWT_SECRET) < 40 or JWT_SECRET.startswith(('REPLACE_', 'LOCAL_DEMO', 'CHANGE_ME', 'GENERATED_')):
     raise RuntimeError('JWT_SECRET must be configured to a fresh random value of 40+ characters in server/.env')
 JWT_ISSUER = 'sass-hrm-enterprise'
+SESSION_HOURS = 8
 
 app = FastAPI(title='SASS HRM — SASS INNOVATIONS ENTERPRISE API', version='4.8.0', description='SASS HRMS/HRIS with role-scoped employee assistance')
 _cors_origins = [x.strip().rstrip('/') for x in os.getenv('CORS_ORIGINS', 'http://localhost:5173').split(',') if x.strip()]
@@ -116,6 +118,8 @@ def init_db():
         ''')
         if 'session_version' not in [x['name'] for x in c.execute('PRAGMA table_info(employees)').fetchall()]:
             c.execute('ALTER TABLE employees ADD COLUMN session_version INTEGER NOT NULL DEFAULT 0')
+        if 'account_deleted_at' not in [x['name'] for x in c.execute('PRAGMA table_info(employees)').fetchall()]:
+            c.execute('ALTER TABLE employees ADD COLUMN account_deleted_at TEXT')
         if 'work_email' not in [x['name'] for x in c.execute('PRAGMA table_info(employees)').fetchall()]:
             c.execute('ALTER TABLE employees ADD COLUMN work_email TEXT')
         c.execute("UPDATE employees SET work_email=lower(email) WHERE work_email IS NULL OR trim(work_email)=''")
@@ -179,19 +183,29 @@ def public_emp_with_access(e:dict[str,Any]) -> dict[str,Any]:
     return {**public_emp(e),'access_tier':('developer_admin' if e['role']=='admin' and grant and grant['enabled'] else (tier['tier'] if tier else e['role'])),'developer_access':bool(grant and grant['enabled'])}
 
 
-def current_user(credentials: HTTPAuthorizationCredentials|None = Depends(bearer)) -> dict[str,Any]:
+def session_claims(credentials: HTTPAuthorizationCredentials|None = Depends(bearer)) -> dict[str,Any]:
     if credentials is None:
         raise HTTPException(401,'Login required')
     try:
         payload=jwt.decode(credentials.credentials,JWT_SECRET,algorithms=['HS256'],issuer=JWT_ISSUER,options={'require':['exp','sub','iss']})
-        identifier=int(payload['sub'])
+        int(payload['sub'])
+        # Hash the signed header and payload, not the signature encoding.
+        # Alternate encodings of a valid signature must not bypass revocation.
+        payload['_session_digest'] = hashlib.sha256(credentials.credentials.rsplit('.', 1)[0].encode('ascii')).hexdigest()
+        return payload
     except (jwt.PyJWTError,ValueError,TypeError):
         raise HTTPException(401,'Invalid or expired session')
+
+def current_user(payload: dict[str,Any] = Depends(session_claims)) -> dict[str,Any]:
+    identifier=int(payload['sub'])
     with db() as c:
         row=c.execute('SELECT * FROM employees WHERE id=?',(identifier,)).fetchone()
-        if not row or not row['account_active']:
+        if not row or not row['account_active'] or row['account_deleted_at']:
             raise HTTPException(401,'Account unavailable')
         if payload.get('ver',0)!=row['session_version']:
+            raise HTTPException(401,'Session has been revoked; please sign in again')
+        if c.execute('SELECT id FROM employee_security_session_revocations WHERE session_digest=?',
+                     (payload['_session_digest'],)).fetchone():
             raise HTTPException(401,'Session has been revoked; please sign in again')
         return dict(row)
 
@@ -245,7 +259,7 @@ def readiness():
     cannot silently change live database structure.
     """
     tables = ('employees', 'attendance', 'salary_packages', 'pay_runs_v2',
-              'candidate_profiles', 'hiring_stage_settings', 'audit_events')
+              'candidate_profiles', 'hiring_stage_settings', 'audit_events', 'employee_security_session_revocations')
     if DB_ENGINE == 'mysql':
         from mysql_backend import raw_mysql_connection
         from mysql_connection_audit import CORE_MODULES
@@ -279,7 +293,7 @@ def login(body: LoginBody):
         attempt=c.execute('SELECT * FROM login_attempts WHERE email_fingerprint=?',(fingerprint,)).fetchone()
         if attempt and attempt['locked_until'] and attempt['locked_until']>now_utc.isoformat():
             raise HTTPException(429,'Too many sign-in attempts. Try again later.')
-        if not row or not row['account_active'] or not valid_password(body.password,row['password_hash']):
+        if not row or not row['account_active'] or row['account_deleted_at'] or not valid_password(body.password,row['password_hash']):
             fresh=not attempt or now_utc-datetime.fromisoformat(attempt['window_start'])>timedelta(minutes=15)
             failures=1 if fresh else attempt['failures']+1
             lock=(now_utc+timedelta(minutes=15)).isoformat() if failures>=5 else None
@@ -293,7 +307,7 @@ def login(body: LoginBody):
         from security_center_v45 import record_successful_login
         record_successful_login(c, int(row['id']))
         u=dict(row)
-    token=jwt.encode({'sub':str(u['id']),'iss':JWT_ISSUER,'ver':u['session_version'],'exp':datetime.now(timezone.utc)+timedelta(hours=8)},JWT_SECRET,algorithm='HS256')
+    token=jwt.encode({'sub':str(u['id']),'iss':JWT_ISSUER,'ver':u['session_version'],'jti':secrets.token_hex(24),'exp':datetime.now(timezone.utc)+timedelta(hours=SESSION_HOURS)},JWT_SECRET,algorithm='HS256')
     return {'token':token,'user':public_emp_with_access(u)}
 
 @app.get('/api/auth/me')
@@ -363,45 +377,84 @@ def leave(user=Depends(current_user)):
 
 @app.post('/api/leave',status_code=201)
 def submit_leave(body:LeaveCreate,user=Depends(current_user)):
-    days=(body.end_date-body.start_date).days+1
-    if days<1 or days>30:
-        raise HTTPException(422,'Choose 1–30 inclusive days with end date not before start date')
-    if body.start_date<date.today():
-        raise HTTPException(422,'Leave start date cannot be in the past')
-    if body.start_date.year!=body.end_date.year:
-        raise HTTPException(422,'Submit separate leave requests for each calendar year')
     with db() as c:
-        if not c.execute('SELECT 1 FROM leave_entitlements WHERE leave_type=?',(body.leave_type,)).fetchone():
-            raise HTTPException(422,'This leave category has not been configured by HR')
-        overlapping=c.execute('''SELECT id FROM leave_requests WHERE employee_id=? AND status IN ('Pending','Approved') AND start_date<=? AND end_date>=?''',(user['id'],body.end_date.isoformat(),body.start_date.isoformat())).fetchone()
-        if overlapping:
-            raise HTTPException(409,'Overlapping leave request exists')
-        cur=c.execute('''INSERT INTO leave_requests(employee_id,start_date,end_date,leave_type,reason,days,status,created_at) VALUES(?,?,?,?,?,?,?,?)''',(user['id'],body.start_date.isoformat(),body.end_date.isoformat(),body.leave_type,body.reason,days,'Pending',datetime.now(timezone.utc).isoformat()))
+        write_lock(c, DB_ENGINE)
+        lock = lock_clause(DB_ENGINE)
+        c.execute('SELECT id FROM employees WHERE id=?'+lock, (user['id'],))
+        days, category = validate_leave(c, body, lock=lock)
+        check_overlap(c, user['id'], body)
+        cur=c.execute('''INSERT INTO leave_requests(employee_id,start_date,end_date,leave_type,reason,days,status,created_at) VALUES(?,?,?,?,?,?,?,?)''',(user['id'],body.start_date.isoformat(),body.end_date.isoformat(),category,body.reason,days,'Pending',datetime.now(timezone.utc).isoformat()))
         audit(c,user['id'],'leave.requested',f'leave:{cur.lastrowid}')
         return {'id':cur.lastrowid,'status':'Pending'}
+
+
+class LeaveEdit(LeaveCreate):
+    change_reason: str = Field(default='', max_length=300)
+
+
+class LeaveDelete(BaseModel):
+    confirm: Literal['DELETE']
+    reason: str = Field(min_length=5,max_length=300)
+
+
+@app.patch('/api/leave/{leave_id}')
+def edit_leave(leave_id:int, body:LeaveEdit, user=Depends(current_user)):
+    with db() as c:
+        leave, _ = request_for_write(c, DB_ENGINE, leave_id)
+        own = leave['employee_id'] == user['id']
+        if not own and user['role'] != 'admin':
+            raise HTTPException(403, 'Only the request owner or HR can edit this request')
+        if leave['status'] != 'Pending':
+            raise HTTPException(409, 'Only pending leave requests can be edited')
+        reason = body.change_reason.strip()
+        if not own and len(reason) < 5:
+            raise HTTPException(422, 'Enter an HR change reason of at least five characters')
+        days, category = validate_leave(c, body, lock=lock_clause(DB_ENGINE), prior=leave)
+        check_overlap(c, leave['employee_id'], body, exclude_id=leave_id)
+        c.execute('''UPDATE leave_requests SET leave_type=?,start_date=?,end_date=?,reason=?,days=?
+            WHERE id=?''',(category,body.start_date.isoformat(),body.end_date.isoformat(),body.reason,days,leave_id))
+        audit(c,user['id'],'leave.edited',f'leave:{leave_id}',reason)
+        return {'id':leave_id,'status':'Pending'}
+
+
+@app.delete('/api/leave/{leave_id}')
+def delete_leave(leave_id:int, body:LeaveDelete, user=Depends(current_user)):
+    reason = body.reason.strip()
+    if len(reason) < 5:
+        raise HTTPException(422, 'Enter a deletion reason of at least five characters')
+    with db() as c:
+        leave, _ = request_for_write(c, DB_ENGINE, leave_id)
+        if leave['employee_id'] != user['id'] and user['role'] != 'admin':
+            raise HTTPException(403, 'Only the request owner or HR can delete this request')
+        if leave['status'] not in ('Pending','Cancelled'):
+            raise HTTPException(409, 'Only pending or cancelled requests can be deleted')
+        if c.execute('SELECT id FROM leave_request_handover_items WHERE leave_request_id=? LIMIT 1',(leave_id,)).fetchone(): raise HTTPException(409,'Leave request has handover records')
+        try:
+            c.execute('DELETE FROM leave_requests WHERE id=?',(leave_id,))
+        except sqlite3.IntegrityError as exc:
+            raise HTTPException(409, 'This request has linked records; cancel a pending request instead') from exc
+        audit(c,user['id'],'leave.deleted',f'leave:{leave_id}',reason)
+        return {'id':leave_id,'status':'Deleted'}
+
 
 @app.post('/api/leave/{leave_id}/decision')
 def leave_decision(leave_id:int,body:Decision,user=Depends(require_manager)):
     with db() as c:
-        leave=c.execute('''SELECT l.*,e.manager_id FROM leave_requests l JOIN employees e ON e.id=l.employee_id WHERE l.id=?''',(leave_id,)).fetchone()
-        if not leave:
-            raise HTTPException(404,'Leave request not found')
-        if user['role']=='manager' and leave['manager_id']!=user['id']:
+        leave, owner = request_for_write(c, DB_ENGINE, leave_id)
+        if user['role']=='manager' and owner['manager_id']!=user['id']:
             raise HTTPException(403,'Not your direct report')
         if leave['employee_id']==user['id']:
             raise HTTPException(403,'You cannot approve your own leave')
         if leave['status']!='Pending':
             raise HTTPException(409,'Only pending requests can be decided')
         if body.decision=='Approved':
-            year=leave['start_date'][:4]
-            if leave['end_date'][:4]!=year:
+            year=str(leave['start_date'])[:4]
+            if str(leave['end_date'])[:4]!=year:
                 raise HTTPException(422,'Cross-year leave must be split for annual entitlement checking')
-            entitlement=c.execute('SELECT days FROM leave_entitlements WHERE leave_type=?',(leave['leave_type'],)).fetchone()
+            entitlement=c.execute('SELECT days FROM leave_entitlements WHERE leave_type=?'+lock_clause(DB_ENGINE),(leave['leave_type'],)).fetchone()
             if not entitlement:
                 raise HTTPException(422,'Leave entitlement has not been configured')
-            used=c.execute('''SELECT COALESCE(SUM(days),0) FROM leave_requests
-                WHERE employee_id=? AND leave_type=? AND status='Approved' AND substr(start_date,1,4)=?''',
-                (leave['employee_id'],leave['leave_type'],year)).fetchone()[0]
+            used=approved_leave_days(c, leave['employee_id'], year, leave['leave_type'])
             if used+leave['days']>entitlement['days']:
                 raise HTTPException(409,'Approval would exceed the configured annual leave entitlement')
         c.execute('UPDATE leave_requests SET status=?,decided_by=? WHERE id=?',(body.decision,user['id'],leave_id))
@@ -532,14 +585,11 @@ async def ai_chat(body:ChatBody,user=Depends(current_user)):
                 'sources':['my_policy_acknowledgements'],'mode':'data-backed'}
     with db() as c:
         policies_=rows(c.execute('SELECT id,title,content FROM policies'))
-        pending=c.execute("SELECT COUNT(*) FROM leave_requests WHERE employee_id=? AND status='Pending'",(user['id'],)).fetchone()[0]
-        approved=c.execute("SELECT COALESCE(SUM(days),0) FROM leave_requests WHERE employee_id=? AND status='Approved' AND substr(start_date,1,4)=? AND leave_type='Annual Leave'",(user['id'],str(date.today().year))).fetchone()[0]
+        leave_summary=personal_leave_summary(c, user['id'])
         own_att=c.execute('SELECT day,check_in,check_out,status FROM attendance WHERE employee_id=? AND day=?',(user['id'],date.today().isoformat())).fetchone()
         evidence=[{'source':f'policy:{p["id"]}', 'text':f'{p["title"]}: {p["content"]}'} for p in policies_]
         evidence.append({'source':'my_profile','text':f'Name: {user["name"]}; Department: {user["department"]}; Work mode: {user["work_mode"]}; Role: {user["role"]}'})
-        entitlement=c.execute("SELECT days FROM leave_entitlements WHERE leave_type='Annual Leave'").fetchone()
-        annual_days=entitlement['days'] if entitlement else 0
-        evidence.append({'source':'my_leave','text':f'Configured annual leave entitlement: {annual_days} days; approved annual leave requested in {date.today().year}: {approved} days; estimated remaining: {max(0,annual_days-approved)} days; my pending requests: {pending}. Balances are estimates; confirm accruals and carryover with HR.'})
+        evidence.append({'source':'my_leave','text':leave_summary})
         evidence.append({'source':'my_attendance','text':f'My today attendance: {dict(own_att) if own_att else "no entry"}'})
         my_courses=rows(c.execute("SELECT co.title,en.status FROM enrollments en JOIN courses co ON co.id=en.course_id WHERE en.employee_id=? ORDER BY en.id DESC LIMIT 10",(user['id'],)))
         my_goals=rows(c.execute("SELECT title,progress FROM goals WHERE employee_id=? ORDER BY id DESC LIMIT 10",(user['id'],)))
@@ -598,7 +648,7 @@ async def ai_chat(body:ChatBody,user=Depends(current_user)):
         return {'answer':f'Your published {mine["month"]} payroll statement: gross {mine["currency"]} {mine["gross"]:,.2f}, deductions {mine["deductions"]:,.2f}, net {mine["net"]:,.2f}. Publication does not confirm a bank transfer or statutory filing.',
                 'sources':['my_published_payroll'],'mode':'data-backed'}
     if any(term in q for term in ['remaining leave','leave balance','how many leave','days left']):
-        return {'answer':f'Based on the configured annual leave allowance, your estimated remaining annual leave is {max(0,annual_days-approved)} days ({annual_days} minus {approved} approved days this year). You have {pending} pending leave request(s). Please confirm final balances with HR.','sources':['configured_leave_entitlement','my_leave'],'mode':'data-backed'}
+        return {'answer':leave_summary,'sources':['configured_leave_entitlement','my_leave'],'mode':'data-backed'}
     if any(term in q for term in ['clock','check in','attendance today','my attendance']):
         details=dict(own_att) if own_att else None
         return {'answer':f'Your attendance for today: {"checked in at " + details["check_in"] if details and details["check_in"] else "no check-in recorded"}. {"Checked out at " + details["check_out"] if details and details["check_out"] else "No check-out recorded."} Use Attendance to log time.','sources':['my_attendance'],'mode':'data-backed'}
@@ -786,3 +836,11 @@ import module_excel_center  # noqa: E402,F401
 
 import service_center  # noqa: E402,F401 - consolidated case queue
 import work_catalog  # noqa: E402,F401 - product catalog and project register
+import service_view_settings  # noqa: E402,F401 - personal settings for Employee Services modules
+
+import upload_readiness  # noqa: E402,F401 - configuration-only administrator upload status
+
+# Explicit catalog extension workflows and full integration inventory.
+import feature_records  # noqa: E402,F401
+import training_unit_progress  # noqa: E402,F401
+import full_integration_audit  # noqa: E402,F401

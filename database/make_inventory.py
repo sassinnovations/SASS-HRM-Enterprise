@@ -18,8 +18,14 @@ GROUPS={
 'People performance & learning':'''goals reviews performance_review_cycles performance_appraisals performance_checkins performance_development_plans performance_development_milestones performance_feedback_requests performance_followup_actions performance_evidence performance_goal_checkins goal_progress_history courses enrollments training_verifications training_verification_events skill_catalog employee_skills career_plans career_milestones training_certificate_renewals employee_training_compliance_cases''',
 'HR tasks, service desk & helpdesk':'''hr_tasks hr_task_templates hr_task_template_assignments task_comments tickets ticket_messages ticket_assignments service_categories service_requests service_messages workflow_reminder_dispatches''',
 'Policies, employee voices & culture':'''policies policy_acknowledgements announcements recognitions recognition_reactions surveys survey_responses employee_voice_cases employee_voice_messages discipline_cases discipline_case_responses culture_case_status_history''',
-'Assets, files & documents':'''assets asset_lifecycle_events asset_profiles asset_inspections documents document_vault document_review_events asset_return_confirmations asset_maintenance_requests asset_custody_acknowledgements asset_disposal_approvals asset_stocktake_sessions asset_stocktake_items'''
+'Assets, files & documents':'''employee_service_view_settings document_attachments assets asset_lifecycle_events asset_profiles asset_inspections documents document_vault document_review_events asset_return_confirmations asset_maintenance_requests asset_custody_acknowledgements asset_disposal_approvals asset_stocktake_sessions asset_stocktake_items'''
 }
+from enterprise_feature_data import FEATURE_DATA
+from feature_registry import canonical_feature_contracts
+domains = {row['feature_key']: row['domain'] for row in canonical_feature_contracts()}
+for feature, table in FEATURE_DATA:
+ group = 'Enterprise foundations — ' + domains[feature]
+ GROUPS[group] = GROUPS.get(group, '') + ' ' + table
 expected=get_required_schema()
 group_index={name:label for label,raw in GROUPS.items() for name in raw.split()}
 missing=sorted(set(expected)-set(group_index)); extra=sorted(set(group_index)-set(expected))

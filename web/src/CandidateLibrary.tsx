@@ -186,7 +186,7 @@ export function CandidateLibrary({isHR,focusCandidateId}:{isHR:boolean;focusCand
   };
   const upload=async()=>{
     if(!uploadFile)return;
-    if(!uploadFile.name.toLowerCase().endsWith('.xlsx')||uploadFile.size>25*1024*1024){setError('Choose an .xlsx workbook no larger than 25 MB.');return}
+    if(!uploadFile.name.toLowerCase().endsWith('.xlsx')||uploadFile.size===0||uploadFile.size>25*1024*1024){setError('Choose a non-empty .xlsx workbook no larger than 25 MiB.');return}
     setBusy(true);setError('');setNotice('');
     try{
       // Upload raw XLSX bytes; backend validates ZIP structure and writes one MySQL transaction.
@@ -196,13 +196,13 @@ export function CandidateLibrary({isHR,focusCandidateId}:{isHR:boolean;focusCand
         'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'X-Filename':encodeURIComponent(uploadFile.name)},body:uploadFile},170_000);
       const answer=await r.json().catch(()=>({}));
-      if(!r.ok)throw new Error(typeof answer.detail==='string'?answer.detail:`Upload failed (HTTP ${r.status})`);
+      if(!r.ok)throw new Error(typeof answer.detail==='string'?answer.detail:r.status===413?'The hosting service rejected the file size. Use a smaller workbook.':`Upload failed (HTTP ${r.status})`);
       setNotice(answer.restored_archive
         ?`Original Excel archive restored for ${answer.total.toLocaleString()} existing candidates. No duplicate candidates were inserted.`
         :answer.already_imported?`This file was already imported (${answer.total} existing records). No duplicates were inserted.`:
         `Imported all ${answer.imported} rows to MySQL in original Excel order. The full workbook was archived.`);
       setUploadFile(null);if(fileRef.current)fileRef.current.value='';setPage(1);setAppliedFilters({...filters});reload();
-    }catch(err){setError(err instanceof Error?err.message:'Excel import failed')}
+    }catch(err){const detail=err instanceof Error?err.message:'Excel import failed';setError(detail+' If the connection timed out, refresh import history before retrying.')}
     finally{setBusy(false)}
   };
   const exportCsv=async()=>{
@@ -247,8 +247,8 @@ export function CandidateLibrary({isHR,focusCandidateId}:{isHR:boolean;focusCand
     {options.total===0&&options.imports.length===0&&<p className="candidate-success" role="status">Candidate database is empty: 0 candidates and 0 job roles. Add a candidate or upload an Excel workbook to begin.</p>}
     <section className="candidate-panel" aria-label="Excel import">
       <div className="candidate-panel-title"><FileSpreadsheet size={20}/><div><h2>Excel → MySQL Import</h2>
-        <p>Import every row from the “All Candidates” sheet without removing duplicates. Every original worksheet and hyperlink is saved in a downloadable archive.</p></div></div>
-      <div className="candidate-upload-row"><input ref={fileRef} aria-label="Choose candidate Excel workbook" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e=>setUploadFile(e.target.files?.[0]||null)}/>
+        <p>Import every row from the “All Candidates” sheet without removing duplicates. Every original worksheet and hyperlink is saved in a downloadable archive. Up to 25 MiB per workbook.</p></div></div>
+      <div className="candidate-upload-row"><input ref={fileRef} aria-label="Choose candidate Excel workbook" disabled={busy} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e=>setUploadFile(e.target.files?.[0]||null)}/>
         <button className="candidate-btn primary" disabled={!uploadFile||busy} onClick={()=>void upload()}><UploadCloud size={17}/>{busy?'Processing…':'Upload and save to MySQL'}</button></div>
       {!!options.imports.length&&<div className="candidate-imports"><strong>Import history · Excel sheets</strong>
         {options.imports.map(batch=><div className="candidate-import-entry" key={batch.id}>

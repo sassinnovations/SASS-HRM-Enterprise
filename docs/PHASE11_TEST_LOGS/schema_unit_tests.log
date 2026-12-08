@@ -1,0 +1,11 @@
+PASS: 380 tables, 2968 columns, 492 named indexes and 650 foreign-key relationships
+PASS: fresh-install DDL, backend schema, manual schema, inventory and all additive migrations agree
+PASS: no seeded candidate/payroll/employee records in fresh-install SQL
+PASS: 380 tables, 2968 columns, 492 named indexes and 650 foreign-key relationships
+PASS: fresh-install DDL, backend schema, manual schema, inventory and all additive migrations agree
+PASS: no seeded candidate/payroll/employee records in fresh-install SQL
+......
+----------------------------------------------------------------------
+Ran 6 tests in 1.691s
+
+OK

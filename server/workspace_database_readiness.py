@@ -15,7 +15,7 @@ from schema_audit import database_inventory, get_required_schema
 SHARED = ('employees', 'audit_events')
 WORKSPACE_TABLES = {
     'Team leave & coverage planner': (
-        'leave_requests', 'holidays', 'leave_coverage_settings', 'leave_coverage_warning_options',
+        'organization_profile', 'leave_requests', 'holidays', 'leave_coverage_settings', 'leave_coverage_warning_options',
         'leave_coverage_manual_plans', 'leave_coverage_personal_preferences',
     ),
     'My requests & shortcuts': (
@@ -28,7 +28,7 @@ WORKSPACE_TABLES = {
         'employee_inbox_reminders', 'employee_inbox_display_defaults',
     ),
     'My calendar': (
-        'leave_requests', 'shift_assignments', 'shifts', 'holidays', 'interviews', 'work_mode_requests',
+        'organization_profile', 'leave_requests', 'shift_assignments', 'shifts', 'holidays', 'interviews', 'work_mode_requests',
         'personal_calendar_events', 'employee_calendar_preferences', 'employee_calendar_agenda_preferences', 'employee_calendar_categories',
         'personal_calendar_event_categories',
     ),
@@ -68,7 +68,8 @@ def inspect_live(conn, expected, relevant, *, inventory=None):
                 continue
             # Name comes from this module's static list, never from user-supplied SQL.
             try:
-                cursor.execute(f'SELECT 1 FROM `{name}` LIMIT 0')
+                fields = ', '.join(f'`{column}`' for column in sorted(required))
+                cursor.execute(f'SELECT {fields} FROM `{name}` LIMIT 0')
             except Exception:
                 problems[name] = ['table cannot be opened with the configured account']
     return problems

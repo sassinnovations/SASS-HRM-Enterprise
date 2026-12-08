@@ -4,12 +4,13 @@ All mutations require an authenticated account. The inbox is strictly owner-scop
 No automated emails, leave approvals, or payroll calculations are introduced here.
 """
 from __future__ import annotations
-from datetime import datetime, timezone, date
+from datetime import datetime, timezone, date, timedelta
 from sqlite3 import IntegrityError
 from typing import Annotated, Literal
 from fastapi import Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from main import DB_ENGINE, app, db, rows, current_user, require_hr, audit
+from leave_rules import lock_clause, write_lock
 
 
 def timestamp():
@@ -28,6 +29,15 @@ DEFAULTS = {
 def init_workspace_v30():
     with db() as conn:
         conn.executescript('''
+        CREATE TABLE IF NOT EXISTS employee_dashboard_widgets (
+            id INTEGER PRIMARY KEY, employee_id INTEGER NOT NULL REFERENCES employees(id),
+            widget_key TEXT NOT NULL, position INTEGER NOT NULL, visible INTEGER NOT NULL DEFAULT 1,
+            preferences TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(employee_id,widget_key));
+        CREATE TABLE IF NOT EXISTS employee_action_snoozes (
+            id INTEGER PRIMARY KEY, employee_id INTEGER NOT NULL REFERENCES employees(id),
+            action_key TEXT NOT NULL, snoozed_until TEXT NOT NULL, reason TEXT,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(employee_id,action_key));
+        CREATE INDEX IF NOT EXISTS idx_employee_action_snoozes_parent ON employee_action_snoozes(employee_id);
         CREATE TABLE IF NOT EXISTS workspace_workflow_settings (
             id INTEGER PRIMARY KEY,
             helpdesk_target_days INTEGER NOT NULL DEFAULT 3,
@@ -72,6 +82,83 @@ def init_workspace_v30():
             FOREIGN KEY(employee_id) REFERENCES employees(id) ON DELETE CASCADE
         );
         ''')
+
+
+ActionKey = Literal['tasks','onboarding','helpdesk']
+
+class ActionSnoozeIn(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    hours: int = Field(ge=1,le=168,strict=True)
+
+@app.get('/api/workspace/action-snoozes')
+def list_action_snoozes(user=Depends(current_user)):
+    with db() as conn:
+        return rows(conn.execute('SELECT action_key,snoozed_until FROM employee_action_snoozes WHERE employee_id=? AND snoozed_until>? ORDER BY action_key',(user['id'],datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S'))))
+
+@app.put('/api/workspace/action-snoozes/{action_key}')
+def set_action_snooze(action_key:ActionKey,body:ActionSnoozeIn,user=Depends(current_user)):
+    with db() as conn:
+        write_lock(conn,DB_ENGINE)
+        # Serialize writes for the same account, including first insertion.
+        conn.execute('SELECT id FROM employees WHERE id=?'+lock_clause(DB_ENGINE),(user['id'],)).fetchone()
+        until=(datetime.now(timezone.utc)+timedelta(hours=body.hours)).strftime('%Y-%m-%d %H:%M:%S')
+        existing=conn.execute('SELECT id FROM employee_action_snoozes WHERE employee_id=? AND action_key=?'+lock_clause(DB_ENGINE),(user['id'],action_key)).fetchone()
+        if existing:
+            conn.execute('UPDATE employee_action_snoozes SET snoozed_until=? WHERE employee_id=? AND action_key=?',(until,user['id'],action_key))
+        else:
+            conn.execute('INSERT INTO employee_action_snoozes(employee_id,action_key,snoozed_until) VALUES(?,?,?)',(user['id'],action_key,until))
+        audit(conn,user['id'],'workspace.action_snoozed',f'action:{action_key}',until+' UTC')
+        return {'action_key':action_key,'snoozed_until':until}
+
+@app.delete('/api/workspace/action-snoozes/{action_key}')
+def restore_action_snooze(action_key:ActionKey,user=Depends(current_user)):
+    with db() as conn:
+        write_lock(conn,DB_ENGINE)
+        conn.execute('SELECT id FROM employees WHERE id=?'+lock_clause(DB_ENGINE),(user['id'],)).fetchone()
+        cur=conn.execute('DELETE FROM employee_action_snoozes WHERE employee_id=? AND action_key=?',(user['id'],action_key))
+        if cur.rowcount: audit(conn,user['id'],'workspace.action_restored',f'action:{action_key}')
+        return {'status':'restored'}
+
+# Dashboard summary-card layout is a private presentation preference only.
+DashboardWidgetKey = Literal['people','attendance','leave','work']
+DASHBOARD_KEYS = ('people','attendance','leave','work')
+
+class DashboardWidgetIn(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    widget_key: DashboardWidgetKey
+    visible: bool = Field(strict=True)
+
+class DashboardLayoutIn(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    widgets: list[DashboardWidgetIn] = Field(min_length=4,max_length=4)
+
+
+def _dashboard_layout(conn,employee_id):
+    stored=rows(conn.execute('SELECT widget_key,visible FROM employee_dashboard_widgets WHERE employee_id=? ORDER BY position,widget_key',(employee_id,)))
+    output=[{'widget_key':r['widget_key'],'visible':bool(r['visible'])} for r in stored if r['widget_key'] in DASHBOARD_KEYS]
+    output.extend({'widget_key':k,'visible':True} for k in DASHBOARD_KEYS if k not in {r['widget_key'] for r in output})
+    return output
+
+@app.get('/api/workspace/dashboard-widgets')
+def dashboard_widgets(user=Depends(current_user)):
+    with db() as conn:
+        return _dashboard_layout(conn,user['id'])
+
+@app.put('/api/workspace/dashboard-widgets')
+def save_dashboard_widgets(body:DashboardLayoutIn,user=Depends(current_user)):
+    if {r.widget_key for r in body.widgets}!=set(DASHBOARD_KEYS):
+        raise HTTPException(422,'Provide each dashboard widget exactly once')
+    with db() as conn:
+        write_lock(conn,DB_ENGINE)
+        conn.execute('SELECT id FROM employees WHERE id=?'+lock_clause(DB_ENGINE),(user['id'],)).fetchone()
+        for pos,item in enumerate(body.widgets):
+            exists=conn.execute('SELECT id FROM employee_dashboard_widgets WHERE employee_id=? AND widget_key=?'+lock_clause(DB_ENGINE),(user['id'],item.widget_key)).fetchone()
+            if exists:
+                conn.execute('UPDATE employee_dashboard_widgets SET position=?,visible=? WHERE id=?',(pos,int(item.visible),exists['id']))
+            else:
+                conn.execute('INSERT INTO employee_dashboard_widgets(employee_id,widget_key,position,visible) VALUES(?,?,?,?)',(user['id'],item.widget_key,pos,int(item.visible)))
+        audit(conn,user['id'],'workspace.dashboard_layout_saved','dashboard_widgets')
+        return _dashboard_layout(conn,user['id'])
 
 
 def settings_row(conn):
@@ -130,12 +217,24 @@ class InboxPreferences(BaseModel):
     compact_view:bool=False
 
 
+def write_inbox_prefs(conn, employee_id, body):
+    conn.execute('''INSERT INTO employee_inbox_preferences(employee_id,unread_only,compact_view) VALUES(?,?,?)
+     ON CONFLICT(employee_id) DO UPDATE SET unread_only=excluded.unread_only,compact_view=excluded.compact_view''',
+                 (employee_id,int(body.unread_only),int(body.compact_view)))
+
+
+def lock_inbox_settings(conn, employee_id):
+    write_lock(conn, DB_ENGINE)
+    # The account row exists even if neither preference row has been created.
+    # Serialize all settings writers for this account, including legacy routes.
+    conn.execute('SELECT id FROM employees WHERE id=?'+lock_clause(DB_ENGINE),(employee_id,)).fetchone()
+
+
 @app.put('/api/workspace/inbox/preferences')
 def save_inbox_prefs(body:InboxPreferences,user=Depends(current_user)):
     with db() as conn:
-        conn.execute('''INSERT INTO employee_inbox_preferences(employee_id,unread_only,compact_view) VALUES(?,?,?)
-         ON CONFLICT(employee_id) DO UPDATE SET unread_only=excluded.unread_only,compact_view=excluded.compact_view''',
-                     (user['id'],int(body.unread_only),int(body.compact_view)))
+        lock_inbox_settings(conn,user['id'])
+        write_inbox_prefs(conn,user['id'],body)
         return prefs_row(conn,user['id'])
 
 
@@ -160,22 +259,86 @@ def get_inbox_display_defaults(user=Depends(current_user)):
         return display_defaults(conn,user['id'])
 
 
+def write_inbox_display_defaults(conn, employee_id, body):
+    conn.execute('''INSERT INTO employee_inbox_display_defaults
+      (employee_id,notification_order,notification_page_size,reminder_view) VALUES(?,?,?,?)
+      ON CONFLICT(employee_id) DO UPDATE SET notification_order=excluded.notification_order,
+      notification_page_size=excluded.notification_page_size,reminder_view=excluded.reminder_view''',
+      (employee_id,body.notification_order,body.notification_page_size,body.reminder_view))
+
+
 @app.put('/api/workspace/inbox/display-defaults')
 def save_inbox_display_defaults(body:InboxDisplayDefaults,user=Depends(current_user)):
     with db() as conn:
-        conn.execute('''INSERT INTO employee_inbox_display_defaults
-          (employee_id,notification_order,notification_page_size,reminder_view) VALUES(?,?,?,?)
-          ON CONFLICT(employee_id) DO UPDATE SET notification_order=excluded.notification_order,
-          notification_page_size=excluded.notification_page_size,reminder_view=excluded.reminder_view''',
-          (user['id'],body.notification_order,body.notification_page_size,body.reminder_view))
+        lock_inbox_settings(conn,user['id'])
+        write_inbox_display_defaults(conn,user['id'],body)
         return display_defaults(conn,user['id'])
 
 
 @app.delete('/api/workspace/inbox/display-defaults')
 def reset_inbox_display_defaults(user=Depends(current_user)):
     with db() as conn:
+        lock_inbox_settings(conn,user['id'])
         conn.execute('DELETE FROM employee_inbox_display_defaults WHERE employee_id=?',(user['id'],))
         return display_defaults(conn,user['id'])
+
+
+class InboxSettings(InboxPreferences, InboxDisplayDefaults):
+    pass
+
+
+class InboxSettingsWrite(InboxSettings):
+    expected: InboxSettings | None = None
+
+
+class InboxSettingsReset(BaseModel):
+    expected: InboxSettings
+
+
+def inbox_settings_row(conn, employee_id):
+    # A single statement cannot combine snapshots from different saves on SQLite.
+    saved=conn.execute("""SELECT p.unread_only,p.compact_view,d.notification_order,
+                                d.notification_page_size,d.reminder_view
+                          FROM employees e
+                          LEFT JOIN employee_inbox_preferences p ON p.employee_id=e.id
+                          LEFT JOIN employee_inbox_display_defaults d ON d.employee_id=e.id
+                          WHERE e.id=?""",(employee_id,)).fetchone()
+    result=InboxSettings().model_dump()
+    if saved:
+        result.update({key:saved[key] for key in result if saved[key] is not None})
+        for key in ('unread_only','compact_view'):
+            result[key]=bool(result[key])
+    return result
+
+
+def check_inbox_settings_snapshot(conn, employee_id, expected):
+    lock_inbox_settings(conn,employee_id)
+    if expected is not None and inbox_settings_row(conn,employee_id)!=expected.model_dump():
+        raise HTTPException(409,'Inbox settings changed elsewhere. Reload the saved settings before applying your changes.')
+
+
+@app.get('/api/workspace/inbox/settings')
+def get_inbox_settings(user=Depends(current_user)):
+    with db() as conn:
+        return inbox_settings_row(conn,user['id'])
+
+
+@app.put('/api/workspace/inbox/settings')
+def save_inbox_settings(body:InboxSettingsWrite,user=Depends(current_user)):
+    with db() as conn:
+        check_inbox_settings_snapshot(conn,user['id'],body.expected)
+        write_inbox_prefs(conn,user['id'],body)
+        write_inbox_display_defaults(conn,user['id'],body)
+        return inbox_settings_row(conn,user['id'])
+
+
+@app.delete('/api/workspace/inbox/settings')
+def reset_inbox_settings(body:InboxSettingsReset|None=None,user=Depends(current_user)):
+    with db() as conn:
+        check_inbox_settings_snapshot(conn,user['id'],body.expected if body else None)
+        conn.execute('DELETE FROM employee_inbox_preferences WHERE employee_id=?',(user['id'],))
+        conn.execute('DELETE FROM employee_inbox_display_defaults WHERE employee_id=?',(user['id'],))
+        return inbox_settings_row(conn,user['id'])
 
 
 @app.get('/api/workspace/inbox')

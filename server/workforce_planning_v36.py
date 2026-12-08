@@ -6,15 +6,18 @@ Template assignments reuse HR tasks and its authorization model; no demo records
 from __future__ import annotations
 
 import calendar
+import json
 from collections import Counter
 import re
+import sqlite3
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi import Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from main import app, audit, current_user, db, require_hr, require_manager, rows
+from main import app, audit, current_user, db, require_hr, require_manager, rows, DB_ENGINE
+from leave_rules import lock_clause, write_lock
 from enterprise import access_employee, inform, needs
 
 
@@ -67,6 +70,12 @@ def initialize_workforce_planning():
                 created_by INTEGER NOT NULL,
                 created_at TEXT NOT NULL,
                 FOREIGN KEY(created_by) REFERENCES employees(id));
+            CREATE TABLE IF NOT EXISTS hr_task_template_revisions (
+                id INTEGER PRIMARY KEY, template_id INTEGER REFERENCES hr_task_templates(id) ON DELETE SET NULL,
+                author_id INTEGER REFERENCES employees(id) ON DELETE SET NULL,
+                revision_no INTEGER NOT NULL, template_snapshot TEXT NOT NULL,
+                published_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(template_id,revision_no));
             CREATE TABLE IF NOT EXISTS hr_task_template_assignments (
                 id INTEGER PRIMARY KEY,
                 template_id INTEGER NOT NULL,
@@ -100,15 +109,31 @@ def coverage_settings(user=Depends(current_user)):
 class CoverageSettingsIn(BaseModel):
     warning_threshold:int=Field(ge=1,le=50)
     weekdays_only:bool|None=None
+    expected_updated_at:str|None=Field(default=None,max_length=64)
 
 
 @app.put('/api/workforce/leave-coverage/settings')
 def save_coverage_settings(body:CoverageSettingsIn,user=Depends(require_hr)):
     with db() as c:
-        c.execute('''INSERT INTO leave_coverage_settings(id,warning_threshold,updated_at,updated_by)
-                     VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET warning_threshold=excluded.warning_threshold,
-                     updated_at=excluded.updated_at,updated_by=excluded.updated_by''',
-                  (body.warning_threshold,now(),user['id']))
+        timestamp=now()
+        if 'expected_updated_at' in body.model_fields_set:
+            previous=body.expected_updated_at
+            if previous is None:
+                try:
+                    c.execute('INSERT INTO leave_coverage_settings(id,warning_threshold,updated_at,updated_by) VALUES(1,?,?,?)',
+                              (body.warning_threshold,timestamp,user['id']))
+                except sqlite3.IntegrityError as exc:
+                    raise HTTPException(409,'Coverage settings changed elsewhere. Load the latest settings before saving.') from exc
+            else:
+                changed=c.execute("""UPDATE leave_coverage_settings SET warning_threshold=?,updated_at=?,updated_by=?
+                                     WHERE id=1 AND updated_at=?""",(body.warning_threshold,timestamp,user['id'],previous))
+                needs(changed.rowcount==1,'Coverage settings changed elsewhere. Load the latest settings before saving.',409)
+        else:
+            # Preserve compatibility for clients that have not adopted revision checks.
+            c.execute("""INSERT INTO leave_coverage_settings(id,warning_threshold,updated_at,updated_by)
+                         VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET warning_threshold=excluded.warning_threshold,
+                         updated_at=excluded.updated_at,updated_by=excluded.updated_by""",
+                      (body.warning_threshold,timestamp,user['id']))
         if body.weekdays_only is not None:
             c.execute('''INSERT INTO leave_coverage_warning_options(id,weekdays_only) VALUES(1,?)
                          ON CONFLICT(id) DO UPDATE SET weekdays_only=excluded.weekdays_only''',
@@ -217,7 +242,7 @@ def leave_coverage(month:str=Query(pattern=r'^\d{4}-(0[1-9]|1[0-2])$'),departmen
                      'holidays':[{'name':h['name'],'location':h['location']} for h in holidays if h['day']==iso]})
     return {'month':month,'scope':('organization' if user['role']=='admin' else 'team' if user['role']=='manager' else 'personal'),
             'department':department,'warning_threshold':threshold,'weekdays_only':settings['weekdays_only'],
-            'days':days,'manual_plans':plans,'staff_choices':staff,
+            'settings_updated_at':settings['updated_at'],'days':days,'manual_plans':plans,'staff_choices':staff,
             'summary':{'approved_requests':len(leave_rows),'people_with_leave':len(participants),
                        'coverage_warning_days':sum(x['coverage_warning'] for x in days)}}
 
@@ -390,6 +415,29 @@ class TaskTemplateIn(BaseModel):
     due_offset_days:int=Field(ge=0,le=365)
 
 
+def record_template_revision(c, template_id, actor_id, baseline_only=False):
+    """Capture the actual template, in the same transaction as the owning write."""
+    row=c.execute('SELECT id,title,guidance,priority,due_offset_days,active FROM hr_task_templates WHERE id=?'+lock_clause(DB_ENGINE),(template_id,)).fetchone()
+    needs(row is not None,'Template not found',404)
+    previous=c.execute('SELECT revision_no FROM hr_task_template_revisions WHERE template_id=? ORDER BY revision_no DESC LIMIT 1'+lock_clause(DB_ENGINE),(template_id,)).fetchone()
+    if baseline_only and previous: return
+    snapshot=dict(row)
+    snapshot['active']=bool(snapshot['active'])
+    c.execute('INSERT INTO hr_task_template_revisions(template_id,author_id,revision_no,template_snapshot,published_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP)',
+              (template_id,actor_id,1 if not previous else int(previous['revision_no'])+1,json.dumps(snapshot,ensure_ascii=False)))
+
+
+@app.get('/api/workforce/task-templates/{template_id}/revisions')
+def template_revisions(template_id:int, limit:int=Query(50,ge=1,le=100), offset:int=Query(0,ge=0), user=Depends(require_hr)):
+    with db() as c:
+        needs(c.execute('SELECT id FROM hr_task_templates WHERE id=?',(template_id,)).fetchone() is not None,'Template not found',404)
+        result=rows(c.execute('SELECT revision_no,author_id,template_snapshot,published_at,created_at FROM hr_task_template_revisions WHERE template_id=? ORDER BY revision_no DESC LIMIT ? OFFSET ?',(template_id,limit,offset)))
+        for item in result:
+            raw=item.pop('template_snapshot')
+            item['snapshot']=json.loads(raw) if isinstance(raw,str) else raw
+        return result
+
+
 @app.get('/api/workforce/task-templates')
 def task_templates(include_archived:bool=False,user=Depends(require_manager)):
     if include_archived and user['role']!='admin':
@@ -406,6 +454,7 @@ def create_task_template(body:TaskTemplateIn,user=Depends(require_hr)):
         needs(c.execute('SELECT 1 FROM hr_task_templates WHERE lower(title)=lower(?)',(body.title.strip(),)).fetchone() is None,'Template title already exists',409)
         r=c.execute('INSERT INTO hr_task_templates(title,guidance,priority,due_offset_days,created_by,created_at) VALUES(?,?,?,?,?,?)',
                     (body.title.strip(),body.guidance.strip(),body.priority,body.due_offset_days,user['id'],now()))
+        record_template_revision(c,r.lastrowid,user['id'])
         audit(c,user['id'],'task.template.created',f'task_template:{r.lastrowid}')
         return {'id':r.lastrowid}
 
@@ -416,15 +465,18 @@ def edit_task_template(template_id:int,body:TaskTemplateIn,user=Depends(require_
     """Change future template defaults; existing assigned tasks remain unchanged."""
     title=body.title.strip()
     with db() as c:
-        old=c.execute('SELECT id,title,guidance,priority,due_offset_days FROM hr_task_templates WHERE id=?',(template_id,)).fetchone()
+        write_lock(c,DB_ENGINE)
+        old=c.execute('SELECT id,title,guidance,priority,due_offset_days FROM hr_task_templates WHERE id=?'+lock_clause(DB_ENGINE),(template_id,)).fetchone()
         needs(old is not None,'Template not found',404)
         needs(c.execute('SELECT 1 FROM hr_task_templates WHERE lower(title)=lower(?) AND id<>?',
                         (title,template_id)).fetchone() is None,'Template title already exists',409)
         if all(old[key]==value for key,value in {'title':title,'guidance':body.guidance.strip(),
                 'priority':body.priority,'due_offset_days':body.due_offset_days}.items()):
             return {'id':template_id,'updated':False}
+        record_template_revision(c,template_id,user['id'],baseline_only=True)
         c.execute('UPDATE hr_task_templates SET title=?,guidance=?,priority=?,due_offset_days=? WHERE id=?',
                   (title,body.guidance.strip(),body.priority,body.due_offset_days,template_id))
+        record_template_revision(c,template_id,user['id'])
         audit(c,user['id'],'task.template.updated',f'task_template:{template_id}')
     return {'id':template_id,'updated':True,'note':'Previously assigned tasks were not changed'}
 
@@ -438,12 +490,14 @@ class TaskTemplateDelete(BaseModel):
 def delete_task_template(template_id:int,body:TaskTemplateDelete,user=Depends(require_hr)):
     """Only unused, archived templates can be removed; assignments keep their provenance."""
     with db() as c:
-        old=c.execute('SELECT id,active FROM hr_task_templates WHERE id=?',(template_id,)).fetchone()
+        write_lock(c,DB_ENGINE)
+        old=c.execute('SELECT id,active FROM hr_task_templates WHERE id=?'+lock_clause(DB_ENGINE),(template_id,)).fetchone()
         needs(old is not None,'Template not found',404)
         needs(not bool(old['active']),'Archive the template before deleting it',409)
         needs(c.execute('SELECT 1 FROM hr_task_template_assignments WHERE template_id=? LIMIT 1',
                         (template_id,)).fetchone() is None,
               'Template has assignments; keep it archived to preserve task history',409)
+        record_template_revision(c,template_id,user['id'],baseline_only=True)
         c.execute('DELETE FROM hr_task_templates WHERE id=?',(template_id,))
         # Save confirmation and reason, never the template guidance text.
         audit(c,user['id'],'task.template.deleted',f'task_template:{template_id}',body.reason.strip())
@@ -457,9 +511,13 @@ class TemplateState(BaseModel):
 @app.patch('/api/workforce/task-templates/{template_id}')
 def set_task_template_state(template_id:int,body:TemplateState,user=Depends(require_hr)):
     with db() as c:
-        exists=c.execute('SELECT id FROM hr_task_templates WHERE id=?',(template_id,)).fetchone()
+        write_lock(c,DB_ENGINE)
+        exists=c.execute('SELECT id,active FROM hr_task_templates WHERE id=?'+lock_clause(DB_ENGINE),(template_id,)).fetchone()
         needs(exists is not None,'Template not found',404)
+        if bool(exists['active'])==body.active: return {'active':body.active}
+        record_template_revision(c,template_id,user['id'],baseline_only=True)
         c.execute('UPDATE hr_task_templates SET active=? WHERE id=?',(int(body.active),template_id))
+        record_template_revision(c,template_id,user['id'])
         audit(c,user['id'],'task.template.state',f'task_template:{template_id}',f'active={int(body.active)}')
     return {'active':body.active}
 

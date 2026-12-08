@@ -18,11 +18,10 @@ const localDay=()=>{
 };
 
 export function InboxReminders({api,initialView}:{api:Api;initialView:ReminderView}){
- const [items,setItems]=useState<Reminder[]>([]);
+ const [result,setResult]=useState<{key:string;items:Reminder[];hasMore:boolean}>();
  const [status,setStatus]=useState<ReminderView>(initialView);
  const [lastDefault,setLastDefault]=useState(initialView);
  const [page,setPage]=useState(0);
- const [hasMore,setHasMore]=useState(false);
  const [editing,setEditing]=useState<number|null>(null);
  const [draft,setDraft]=useState<Draft|null>(null);
  const [deleteId,setDeleteId]=useState<number|null>(null);
@@ -34,17 +33,21 @@ export function InboxReminders({api,initialView}:{api:Api;initialView:ReminderVi
  const editor=useRef<HTMLInputElement>(null);
  // Keep an unsaved reminder form open when the user changes display settings.
  if(initialView!==lastDefault){setLastDefault(initialView);setStatus(initialView);setPage(0);setDeleteId(null)}
+ const viewKey=`${status}:${page}`;
+ const current=result?.key===viewKey?result:undefined;
+ const items=current?.items||[];
+ const canAct=!!current&&!loading&&!busy;
  const load=useCallback(async()=>{
   const request=++generation.current;
-  setLoading(true);
+  setLoading(true);setError('');
   try{
    const result=await api<{items:Reminder[];has_more:boolean}>(path+'?'+new URLSearchParams({status,as_of:localDay(),limit:String(pageSize),offset:String(page*pageSize)}));
    if(request!==generation.current)return;
    if(!result.items.length&&page>0){setPage(page-1);return}
-   setItems(result.items);setHasMore(result.has_more);
-  }catch(e){if(request===generation.current)setError((e as Error).message)}
+   setResult({key:viewKey,items:result.items,hasMore:result.has_more});
+  }catch(e){if(request===generation.current){setError((e as Error).message);setResult(undefined)}}
   finally{if(request===generation.current)setLoading(false)}
- },[api,status,page]);
+ },[api,status,page,viewKey]);
  useEffect(()=>{void load();return()=>{generation.current++}},[load]);
  useRefreshData(load);
  const editingOpen=draft!==null;
@@ -62,7 +65,7 @@ export function InboxReminders({api,initialView}:{api:Api;initialView:ReminderVi
  return <section className="wc-panel wc-reminders" aria-labelledby="wc-reminders-heading" aria-busy={loading||busy}>
   <div className="wc-toolbar wc-reminder-head"><div><h3 id="wc-reminders-heading">Personal reminders</h3><p>Private to your account. Due dates help you prioritize here; reminders don’t send messages.</p></div>
   <button type="button" className="wc-primary" disabled={busy} onClick={()=>{setEditing(null);setDraft({...blank});setDeleteId(null)}}><Plus size={16}/> Add reminder</button></div>
-  {error&&<div className="wc-error" role="alert">{error}</div>}
+  {error&&<div className="wc-error" role="alert">{error} <button className="wc-outline" type="button" disabled={busy||loading} onClick={()=>void load()}>Retry reminders</button></div>}
   {notice&&<div className="wc-success" role="status">{notice}</div>}
   {draft&&<form className="wc-reminder-form" onSubmit={e=>{
    e.preventDefault();
@@ -85,13 +88,13 @@ export function InboxReminders({api,initialView}:{api:Api;initialView:ReminderVi
    <span className="wc-alert-icon" aria-hidden>{item.is_done?<Check size={17}/>:<StickyNote size={17}/>}</span>
    <div><strong>{item.title}</strong>{item.body&&<p>{item.body}</p>}<small>{item.is_done?'Completed':'Open'}{item.due_date?' · Due '+item.due_date:''}</small>{!item.is_done&&item.due_date&&item.due_date<=localDay()&&<span className="wc-reminder-due">{item.due_date===localDay()?'Due today':'Overdue'}</span>}</div>
    <div className="wc-alert-actions">
-    {deleteId===item.id?<><span>Delete this reminder?</span><button type="button" className="wc-outline wc-danger" disabled={busy} onClick={()=>void run(()=>api(path+'/'+item.id,'DELETE'),'Reminder deleted.',editing===item.id)}>Confirm deletion</button><button type="button" className="wc-outline" disabled={busy} onClick={()=>setDeleteId(null)}>Keep reminder</button></>:<>
-     <button type="button" className="wc-outline" disabled={busy||loading||editing===item.id} onClick={()=>void run(()=>api(path+'/'+item.id+'/completion','PATCH',{is_done:!item.is_done}),item.is_done?'Reminder reopened.':'Reminder completed.')}>{item.is_done?'Reopen':'Complete'}</button>
-     <button type="button" className="wc-outline" disabled={busy||loading} onClick={()=>{setDeleteId(null);setEditing(item.id);setDraft(asDraft(item))}}>Edit</button>
-     <button type="button" className="wc-outline wc-danger" disabled={busy||loading} onClick={()=>setDeleteId(item.id)}>Delete</button>
+    {deleteId===item.id?<><span>Delete this reminder?</span><button type="button" className="wc-outline wc-danger" disabled={!canAct} onClick={()=>void run(()=>api(path+'/'+item.id,'DELETE'),'Reminder deleted.',editing===item.id)}>Confirm deletion</button><button type="button" className="wc-outline" disabled={busy} onClick={()=>setDeleteId(null)}>Keep reminder</button></>:<>
+     <button type="button" className="wc-outline" disabled={!canAct||editing===item.id} onClick={()=>void run(()=>api(path+'/'+item.id+'/completion','PATCH',{is_done:!item.is_done}),item.is_done?'Reminder reopened.':'Reminder completed.')}>{item.is_done?'Reopen':'Complete'}</button>
+     <button type="button" className="wc-outline" disabled={!canAct} onClick={()=>{setDeleteId(null);setEditing(item.id);setDraft(asDraft(item))}}>Edit</button>
+     <button type="button" className="wc-outline wc-danger" disabled={!canAct} onClick={()=>setDeleteId(item.id)}>Delete</button>
     </>}
    </div>
-  </article>):<div className="wc-empty">{loading?'Loading reminders…':'No reminders in this view.'}</div>}</div>
-  {(page>0||hasMore)&&<div className="wc-alert-actions wc-pagination"><button className="wc-outline" disabled={busy||loading||page===0} onClick={()=>{setPage(page-1);setDeleteId(null)}}>Previous reminders</button><small>Page {page+1}</small><button className="wc-outline" disabled={busy||loading||!hasMore} onClick={()=>{setPage(page+1);setDeleteId(null)}}>Next reminders</button></div>}
+  </article>):<div className="wc-empty">{error?'Reminders could not be loaded.':loading||!current?'Loading reminders…':'No reminders in this view.'}</div>}</div>
+  {(page>0||current?.hasMore)&&<div className="wc-alert-actions wc-pagination"><button className="wc-outline" disabled={busy||loading||page===0} onClick={()=>{setPage(page-1);setDeleteId(null)}}>Previous reminders</button><small>Page {page+1}</small><button className="wc-outline" disabled={!canAct||!current?.hasMore} onClick={()=>{setPage(page+1);setDeleteId(null)}}>Next reminders</button></div>}
  </section>
 }

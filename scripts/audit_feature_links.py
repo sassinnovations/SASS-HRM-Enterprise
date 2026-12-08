@@ -77,7 +77,7 @@ def main():
                         'DELETE_paths':' | '.join(actions['DELETE']),
                         'CRUD_certified':'No — declared routes are not validated operations'})
         checks.append({'feature_key':c['feature_key'],'feature_name':label,'domain':c['domain'],
-                       'representative_GET_api_registered':'Yes','key_tables_in_268_table_source_schema':'Yes' if names else 'N/A — no stored table mapped',
+                       'representative_GET_api_registered':'Yes','key_tables_in_bundled_source_schema':'Yes' if names else 'N/A — no stored table mapped',
                        'key_tables':', '.join(names),'runtime_MySQL_table_presence':'Not tested',
                        'runtime_MySQL_table_access':'Not tested','end_to_end_save_edit_delete':'Not tested',
                        'complete_feature_coverage':'Not established'})

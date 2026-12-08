@@ -5,6 +5,7 @@ import './style.css';
 import './enterprise-white.css';
 import './botanical-white.css';
 import './sign-in-blue.css';
+import './frontend-layout.css';
 
 /** Show an actionable error screen instead of an empty viewport if React crashes. */
 class AppErrorBoundary extends React.Component<

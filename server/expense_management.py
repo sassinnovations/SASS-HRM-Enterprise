@@ -12,7 +12,8 @@ from typing import Literal
 
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from main import app, audit, current_user, db, require_hr
+from main import app, audit, current_user, db, require_hr, DB_ENGINE
+from leave_rules import lock_clause, write_lock
 
 
 def clock():
@@ -166,8 +167,8 @@ def create_expense_record(c,user,body:ClaimDetails):
     return {'id':expense_id,'status':'Pending','notice':'Claim submitted; no reimbursement has been initiated'}
 
 
-def scoped_claim(c, expense_id:int, user):
-    row=c.execute('SELECT * FROM expenses WHERE id=?',(expense_id,)).fetchone()
+def scoped_claim(c, expense_id:int, user, lock=False):
+    row=c.execute('SELECT * FROM expenses WHERE id=?'+(lock_clause(DB_ENGINE) if lock else ''),(expense_id,)).fetchone()
     if not row:
         raise HTTPException(404,'Expense claim not found')
     if user['role']!='admin' and row['employee_id']!=user['id']:
@@ -178,13 +179,16 @@ def scoped_claim(c, expense_id:int, user):
 @app.put('/api/expenses/{expense_id}/details')
 def update_expense(expense_id:int, body:ClaimEdit, user=Depends(current_user)):
     with db() as c:
-        existing=scoped_claim(c,expense_id,user)
+        write_lock(c,DB_ENGINE)
+        existing=scoped_claim(c,expense_id,user,lock=True)
         policy=read_policy(c)['settings']
         if not policy['allow_employee_edits'] and user['role']!='admin':
             raise HTTPException(403,'Employee edits are disabled')
         if existing['status']!='Pending':
             raise HTTPException(409,'Only pending expense claims can be edited')
         when=validated_claim(body,policy)
+        total=sum((Decimal(str(i['amount'])) for i in c.execute('SELECT amount FROM expense_claim_line_items WHERE expense_id=?',(expense_id,)).fetchall()),Decimal(0))
+        if Decimal(str(total))>Decimal(str(body.amount)): raise HTTPException(409,'Claim amount cannot be less than recorded expense items')
         c.execute('''UPDATE expenses SET title=?,amount=?,category=? WHERE id=?''',
                   (body.title.strip(),body.amount,body.category,expense_id))
         stamp=clock()
@@ -203,7 +207,8 @@ def update_expense(expense_id:int, body:ClaimEdit, user=Depends(current_user)):
 @app.post('/api/expenses/{expense_id}/withdraw')
 def withdraw_expense(expense_id:int,user=Depends(current_user)):
     with db() as c:
-        existing=scoped_claim(c,expense_id,user)
+        write_lock(c,DB_ENGINE)
+        existing=scoped_claim(c,expense_id,user,lock=True)
         policy=read_policy(c)['settings']
         if not policy['allow_withdrawals'] and user['role']!='admin':
             raise HTTPException(403,'Employee withdrawals are disabled')

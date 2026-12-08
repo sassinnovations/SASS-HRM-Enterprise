@@ -1,0 +1,15 @@
+# SASS HRM Enterprise — Phase 9
+
+Based on Phase 8. All 380 tables and all 40 previous SQL files preserved unchanged. No production database accessed, seeded, or deleted.
+
+## Implementation
+- HR task templates: transactional revision snapshots for create, edit, archive/restore, Excel import and existing assistant actions that call these handlers. No-op changes do not add revisions. Legacy templates capture a baseline on their next real change (not their original creation date). HR-only paginated history API and History UI. Deleted unused templates retain detached history rows; the history page is available only for existing templates. Existing assigned tasks are unchanged. No automatic restore of previous revisions.
+- Employee Pulse: new single-question choice surveys store normalized question and ordered options. The original survey/answer-index representation remains authoritative for historical compatibility; older or incompatible bank data falls back to existing choices. Survey close/reopen and vote writes lock the parent. Three-participant aggregation threshold and one response per employee remain. No multi-question survey editor, automatic backfill, or individual-response disclosure.
+- Shared FeatureRecords: unsuccessful writes require refresh before retrying. HR task templates add in-flight mutation protection. Existing module settings remain available; this is not an exhaustive rewrite or proof of all settings controls.
+- Refreshed 75 feature contracts, 76 frontend URLs, 532 unique method/path registrations, 203 of 380 tables with static SQL references, 43 extension tables, and 178 foundations requiring review. Static references do not certify functionality.
+
+## Verification
+114/114 backend scripts passed after correcting and rerunning two stale foundation-count assertions; all original failures and rerun logs retained. 69 TypeScript source files passed syntax transpilation (not type checking or production build). 40 previous SQL files verified byte-identical. Schema consistency and static inventories passed. See docs/PHASE9_VERIFICATION_RESULTS.json and PHASE9_TEST_LOGS. Docker unavailable; isolated live MySQL test not run. npm cache lacks required dependencies; frontend build unavailable. Browser test requires a running MySQL-backed stack and test credentials. Historical merge audit still fails on inherited schema hash differences. 178 database foundations remain; full production integration is not established.
+
+## Upgrade
+Back up the live database with BACKUP_MYSQL.bat. Restore previous configuration using RESTORE_EXISTING_CONFIG.bat with the previous project directory. Run VERIFY_FULL_FEATURE_INTEGRATION.bat. Run TEST_PHASE9_ISOLATED_MYSQL.bat with Docker and Python dependencies installed to exercise a separate temporary MySQL database. Install missing schema only if needed, then START_DOCKER_FULL.bat, CHECK_ALL_DATABASE_CONNECTIONS.bat and VERIFY_BUILD_AND_LIVE_STACK.bat. Preserve existing MySQL volume; never reset it for this upgrade.

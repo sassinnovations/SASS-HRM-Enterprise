@@ -20,6 +20,12 @@ if yaml:
     assert doc['name']=='sass_hrm_real'
     services=doc['services']
     assert set(services)=={'mysql','api','web','vault-av'}
+    assert './server/.env' in services['api']['env_file']
+    assert 'PUBLIC_APP_URL' not in services['api']['environment']
+    assert 'CORS_ORIGINS' not in services['api']['environment']
+    assert services['mysql']==old['services']['mysql']
+    assert services['vault-av']==old['services']['vault-av']
+    assert doc['volumes']==old['volumes']
     assert services['api']['depends_on']['mysql']['condition']=='service_healthy'
     assert services['api']['depends_on']['vault-av']['condition']=='service_started'
     assert services['web']['depends_on']['api']['condition']=='service_healthy'

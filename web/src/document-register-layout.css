@@ -1,0 +1,39 @@
+/* Layout for the Employee documents register, not the private file vault. */
+.document-register-intro{
+ display:flex;align-items:flex-start;gap:8px;
+ margin:0 0 16px;color:#405570;font-size:.875rem;line-height:1.5
+}
+.document-register-intro svg{flex:none;margin-top:2px}
+.document-register-actions{justify-content:flex-end;flex-wrap:wrap}
+.document-register-controls{
+ padding:14px clamp(12px,2vw,22px);border-bottom:1px solid #e4ebf4
+}
+.document-register-controls .service-view-settings{
+ border:0;border-radius:0;background:transparent;padding:0;margin:0 0 12px;color:#233553
+}
+.document-register-controls .service-view-settings summary{font-size:.92rem;width:fit-content;max-width:100%}
+.document-register-controls .service-view-settings[open]{padding-bottom:12px;border-bottom:1px solid #e4ebf4}
+.document-register-controls .document-register-filters{
+ display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr)) auto;
+ gap:10px 12px;margin:0;align-items:end
+}
+.document-register-controls .document-register-filters label{min-width:0;font-size:.875rem;line-height:1.35}
+.document-register-controls .document-register-filters :is(input,select,button){min-height:40px;font-size:.875rem}
+.document-register-controls .document-register-filters button{justify-content:center;white-space:normal}
+.document-register-controls .document-register-count{margin:10px 0 0;color:#405570;font-size:.8125rem}
+.document-register .document-register-state{
+ display:grid;justify-items:center;gap:6px;text-align:center;padding:26px 16px;
+ color:#405570;line-height:1.45
+}
+.document-register-state svg{color:#526d93}
+.document-register-state :is(p,h4){margin:0}
+.document-register-state h4{color:#142944;font-size:1rem}
+.document-register-state .btn{margin-top:4px}
+@media(max-width:1150px){
+ .document-register-controls .document-register-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+ .document-register-controls .document-register-filters{grid-template-columns:minmax(0,1fr)}
+ .document-register-controls .document-register-filters button{justify-self:start}
+ .document-register-actions{justify-content:flex-start}
+}

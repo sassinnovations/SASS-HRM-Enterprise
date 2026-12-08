@@ -11,7 +11,7 @@ app=(ROOT/'web/src/App.tsx').read_text(encoding='utf-8')
 routes=(ROOT/'web/src/pageRoutes.ts').read_text(encoding='utf-8')
 nginx=(ROOT/'docker/nginx.conf').read_text(encoding='utf-8')
 menu_body=re.search(r'const menus:MenuItem\[\]=\[(.*?)\];',app,re.S)
-groups_body=re.search(r'const menuGroups:.*?=\[(.*?)\];',app,re.S)
+groups_body=re.search(r'const menuGroups:.*?=\[(.*?)\];',(ROOT/'web/src/sidebarGroups.ts').read_text(encoding='utf-8'),re.S)
 assert menu_body and groups_body,'Menu or navigation groups not found'
 items=[dict(key=m.group(1),label=m.group(2),restriction=m.group(3) or '') for m in re.finditer(r"\{key:'([^']+)',label:'([^']+)',icon:[^,}\n]+(?:,only:'(admin|management)')?\}",menu_body.group(1))]
 paths=dict(re.findall(r"^\s*([a-z][a-z0-9]*):\s*'(/[^']+)'",routes,re.M))
@@ -64,17 +64,18 @@ for item in items:
   screen=(ROOT/'web/src'/module).read_text(encoding='utf-8')
   assert mount in app, 'Component is not mounted: '+key
   if key in ('followups','reviewprogress'):
-   assert '/api/performance-followups' in screen and 'useRefreshData(load)' in screen, 'Performance follow-up API/refresh integration missing'
+   assert "API+'/performance-followups'" in screen and 'useRefreshData(load)' in screen, 'Performance follow-up API/refresh integration missing'
   elif key in ('growthplans','feedbackrequests'):
-   assert '/api/performance-growth' in screen and 'useRefreshData(load)' in screen, 'Performance growth page missing API/refresh integration'
+   assert "API+'/performance-growth'" in screen and 'useRefreshData(load)' in screen, 'Performance growth page missing API/refresh integration'
   elif key in ('performancecycles','appraisals','checkins'):
-   assert '/api/performance-v2' in screen, 'Performance API integration not found'
+   assert "API+'/performance-v2'" in screen, 'Performance API integration not found'
   elif key in ('evidence','goaljournal'):
    assert '/performance-journal' in screen and 'useRefreshData(load)' in screen, 'Performance journal missing API/refresh integration'
   elif key=='dataquality':
    assert 'function DataQualityCenter' in screen and '/admin/data-quality/issues' in screen, 'Data quality page missing API integration'
   elif key in ('requestdesk','helpdesk'):
-   assert "/service-center/cases?" in screen and f"page==='{key}'" in app
+   assert "/service-center/cases?" in screen and "page==='requestdesk'" in app
+   if key=='helpdesk': assert "key === 'helpdesk' ? 'requestdesk' : key" in routes, 'Legacy helpdesk alias missing'
   elif key=='globalsearch':
    assert 'function GlobalSearch' in screen and '/search/records' in screen, 'Global search is not mounted'
   else:

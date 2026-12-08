@@ -29,3 +29,5 @@
 .hr-search-error{color:#ad2f37;background:#fff2f4;padding:12px;border-radius:9px}
 .hr-search-success{color:#23754f;background:#eafaef;padding:12px;border-radius:9px}
 @media(max-width:700px){.hr-search-form,.hr-search-saved,.hr-search-results{padding:15px}.hr-search-form{display:grid}.hr-search-filter{width:100%}.hr-search-result{align-items:flex-start;flex-wrap:wrap}.hr-search-category{min-width:auto}.hr-search-intro{gap:9px}}
+
+.hr-search-review-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #e2e8f0}.hr-search-review-row label{display:flex;align-items:center;gap:8px}.hr-search-review-row strong{min-width:130px}.hr-search-review-row select{max-width:100%}

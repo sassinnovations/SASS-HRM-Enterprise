@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/mnt/data/phase8_work/SASS-HRM-Enterprise-main/server/feature_records_extended_test.py", line 81, in <module>
+    assert len(SPECS)==35
+           ^^^^^^^^^^^^^^
+AssertionError

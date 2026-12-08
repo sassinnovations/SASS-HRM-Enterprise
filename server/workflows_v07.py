@@ -5,14 +5,16 @@ Development-only single-company implementation. No production identity/complianc
 from __future__ import annotations
 
 import json
+import hashlib
 from datetime import date, datetime, timezone
 from typing import Literal
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
-from main import app, db, rows, current_user, require_hr, require_manager, audit
+from main import app, db, rows, current_user, require_hr, require_manager, audit, DB_ENGINE
+from leave_rules import write_lock, lock_clause
 from enterprise import inform, needs, now, record
 
 
@@ -46,6 +48,14 @@ def initialize_v07():
             revision INTEGER NOT NULL,
             acknowledged_at TEXT NOT NULL,
             UNIQUE(policy_id,employee_id,revision));
+        CREATE TABLE IF NOT EXISTS policy_acknowledgement_campaigns (
+            id INTEGER PRIMARY KEY, policy_id INTEGER REFERENCES policies(id) ON DELETE SET NULL,
+            owner_id INTEGER REFERENCES employees(id) ON DELETE SET NULL,
+            campaign_name TEXT NOT NULL, opens_at TEXT NOT NULL, due_at TEXT NOT NULL,
+            campaign_status TEXT NOT NULL DEFAULT 'draft' CHECK(campaign_status IN ('draft','open','closed')),
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+        CREATE INDEX IF NOT EXISTS ix_policy_acknowledgement_campaigns_1 ON policy_acknowledgement_campaigns(policy_id);
+        CREATE INDEX IF NOT EXISTS ix_policy_acknowledgement_campaigns_2 ON policy_acknowledgement_campaigns(owner_id);
         CREATE INDEX IF NOT EXISTS idx_policy_ack_employee ON policy_acknowledgements(employee_id,policy_id);
         ''')
         columns={r['name'] for r in c.execute('PRAGMA table_info(policies)')}
@@ -190,12 +200,16 @@ def policy_compliance_me(user=Depends(current_user)):
 
 
 @app.post('/api/policy-compliance/{policy_id}/acknowledge')
-def acknowledge_policy(policy_id:int,user=Depends(current_user)):
+def acknowledge_policy(policy_id:int,expected_revision:int | None=Query(None,ge=1),user=Depends(current_user)):
     with db() as c:
-        p=record(c,'policies',policy_id)
-        c.execute('''INSERT OR IGNORE INTO policy_acknowledgements(policy_id,employee_id,revision,acknowledged_at) VALUES(?,?,?,?)''',
+        write_lock(c,DB_ENGINE)
+        p=c.execute('SELECT * FROM policies WHERE id=?'+lock_clause(DB_ENGINE),(policy_id,)).fetchone()
+        if not p: raise HTTPException(404,'Policy not found')
+        if expected_revision is not None and expected_revision!=p['revision']:
+            raise HTTPException(409,'Policy changed. Refresh and read the current revision before acknowledging.')
+        cur=c.execute('''INSERT OR IGNORE INTO policy_acknowledgements(policy_id,employee_id,revision,acknowledged_at) VALUES(?,?,?,?)''',
                   (policy_id,user['id'],p['revision'],now()))
-        audit(c,user['id'],'policy.acknowledged',f'policy:{policy_id}',f'revision:{p["revision"]}')
+        if cur.rowcount: audit(c,user['id'],'policy.acknowledged',f'policy:{policy_id}',f'revision:{p["revision"]}')
         return {'status':'Acknowledged','revision':p['revision']}
 
 
@@ -203,9 +217,104 @@ def acknowledge_policy(policy_id:int,user=Depends(current_user)):
 def policy_compliance_summary(user=Depends(require_hr)):
     with db() as c:
         return rows(c.execute('''SELECT p.id AS policy_id,p.title,p.revision,
-           (SELECT COUNT(*) FROM policy_acknowledgements a WHERE a.policy_id=p.id AND a.revision=p.revision) AS acknowledged,
-           (SELECT COUNT(*) FROM employees e WHERE e.account_active=1) AS active_employees
+           (SELECT COUNT(*) FROM policy_acknowledgements a WHERE a.policy_id=p.id AND a.revision=p.revision AND EXISTS (SELECT 1 FROM employees e WHERE e.id=a.employee_id AND e.account_active=1 AND e.account_deleted_at IS NULL)) AS acknowledged,
+           (SELECT COUNT(*) FROM employees e WHERE e.account_active=1 AND e.account_deleted_at IS NULL) AS active_employees
            FROM policies p ORDER BY p.id'''))
+
+
+class PolicyCampaignIn(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    policy_id: int = Field(ge=1)
+    campaign_name: str = Field(min_length=3,max_length=191)
+    opens_at: datetime
+    due_at: datetime
+
+    def dates(self):
+        if self.opens_at.utcoffset() is None or self.due_at.utcoffset() is None:
+            raise HTTPException(422,'Explicit time zone required for both dates')
+        start,end=(x.astimezone(timezone.utc).strftime('%Y-%m-%d %H:%M:%S') for x in (self.opens_at,self.due_at))
+        if start>=end: raise HTTPException(422,'Due date must follow opening date')
+        return start,end
+
+def campaign_edit_token(row):
+    # Normalize database datetime values to the same representation as SQLite.
+    values=[row[k] for k in ('id','policy_id','campaign_name','opens_at','due_at','campaign_status')]
+    return hashlib.sha256(json.dumps(values,default=str,ensure_ascii=False,separators=(',',':')).encode('utf-8')).hexdigest()
+
+class PolicyCampaignEdit(PolicyCampaignIn):
+    expected_token: str = Field(pattern=r'^[a-f0-9]{64}$')
+
+class CampaignTransition(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    expected_token: str | None = Field(default=None,pattern=r'^[a-f0-9]{64}$')
+    expected_status: Literal['draft','open']
+    campaign_status: Literal['open','closed']
+
+@app.get('/api/policy-campaigns')
+def list_policy_campaigns(user=Depends(require_hr)):
+    with db() as c:
+        result=rows(c.execute("""SELECT pc.*,p.title AS policy_title,p.revision AS current_revision,
+          (SELECT COUNT(*) FROM employees e WHERE e.account_active=1 AND e.account_deleted_at IS NULL) AS active_employees,
+          (SELECT COUNT(*) FROM policy_acknowledgements a JOIN employees e ON e.id=a.employee_id
+           WHERE a.policy_id=p.id AND a.revision=p.revision AND e.account_active=1 AND e.account_deleted_at IS NULL) AS acknowledged
+          FROM policy_acknowledgement_campaigns pc LEFT JOIN policies p ON p.id=pc.policy_id ORDER BY pc.id DESC"""))
+        return [{**item,'edit_token':campaign_edit_token(item)} for item in result]
+
+@app.post('/api/policy-campaigns',status_code=201)
+def create_policy_campaign(body:PolicyCampaignIn,user=Depends(require_hr)):
+    start,end=body.dates()
+    with db() as c:
+        write_lock(c,DB_ENGINE)
+        if not c.execute('SELECT id FROM policies WHERE id=?'+lock_clause(DB_ENGINE),(body.policy_id,)).fetchone():
+            raise HTTPException(404,'Policy not found')
+        cur=c.execute('INSERT INTO policy_acknowledgement_campaigns(policy_id,owner_id,campaign_name,opens_at,due_at) VALUES(?,?,?,?,?)',(body.policy_id,user['id'],body.campaign_name,start,end))
+        audit(c,user['id'],'policy_campaign.created',f'policy_campaign:{cur.lastrowid}')
+        return {'id':cur.lastrowid}
+
+@app.patch('/api/policy-campaigns/{campaign_id}')
+def edit_policy_campaign(campaign_id:int,body:PolicyCampaignEdit,user=Depends(require_hr)):
+    start,end=body.dates()
+    with db() as c:
+        write_lock(c,DB_ENGINE)
+        # Lock policy before campaign to match creation's parent-lock order.
+        if not c.execute('SELECT id FROM policies WHERE id=?'+lock_clause(DB_ENGINE),(body.policy_id,)).fetchone():
+            raise HTTPException(404,'Policy not found')
+        item=c.execute('SELECT * FROM policy_acknowledgement_campaigns WHERE id=?'+lock_clause(DB_ENGINE),(campaign_id,)).fetchone()
+        if not item: raise HTTPException(404,'Campaign not found')
+        if item['campaign_status']!='draft' or campaign_edit_token(item)!=body.expected_token:
+            raise HTTPException(409,'Campaign changed or is no longer a draft. Refresh before editing.')
+        c.execute('UPDATE policy_acknowledgement_campaigns SET policy_id=?,campaign_name=?,opens_at=?,due_at=? WHERE id=?',(body.policy_id,body.campaign_name,start,end,campaign_id))
+        audit(c,user['id'],'policy_campaign.updated',f'policy_campaign:{campaign_id}')
+        return {'status':'updated'}
+
+@app.patch('/api/policy-campaigns/{campaign_id}/status')
+def transition_policy_campaign(campaign_id:int,body:CampaignTransition,user=Depends(require_hr)):
+    with db() as c:
+        write_lock(c,DB_ENGINE)
+        item=c.execute('SELECT * FROM policy_acknowledgement_campaigns WHERE id=?'+lock_clause(DB_ENGINE),(campaign_id,)).fetchone()
+        if not item: raise HTTPException(404,'Campaign not found')
+        if item['campaign_status']!=body.expected_status or (body.expected_status,body.campaign_status) not in {('draft','open'),('open','closed')}:
+            raise HTTPException(409,'Invalid or stale campaign transition')
+        if body.expected_token is not None and campaign_edit_token(item)!=body.expected_token:
+            raise HTTPException(409,'Campaign changed. Refresh before continuing.')
+        if body.campaign_status=='open':
+            if item['policy_id'] is None: raise HTTPException(409,'Campaign has no policy')
+            if str(item['due_at'])<=datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S'): raise HTTPException(409,'Campaign deadline has passed')
+        c.execute('UPDATE policy_acknowledgement_campaigns SET campaign_status=? WHERE id=?',(body.campaign_status,campaign_id))
+        audit(c,user['id'],'policy_campaign.'+body.campaign_status,f'policy_campaign:{campaign_id}')
+        return {'campaign_status':body.campaign_status}
+
+@app.delete('/api/policy-campaigns/{campaign_id}')
+def delete_policy_campaign(campaign_id:int,expected_token:str|None=Query(None,pattern=r'^[a-f0-9]{64}$'),user=Depends(require_hr)):
+    with db() as c:
+        write_lock(c,DB_ENGINE)
+        item=c.execute('SELECT * FROM policy_acknowledgement_campaigns WHERE id=?'+lock_clause(DB_ENGINE),(campaign_id,)).fetchone()
+        if not item: raise HTTPException(404,'Campaign not found')
+        if item['campaign_status']!='draft': raise HTTPException(409,'Only draft campaigns can be deleted')
+        if expected_token is not None and campaign_edit_token(item)!=expected_token: raise HTTPException(409,'Campaign changed. Refresh before deleting.')
+        c.execute('DELETE FROM policy_acknowledgement_campaigns WHERE id=?',(campaign_id,))
+        audit(c,user['id'],'policy_campaign.deleted',f'policy_campaign:{campaign_id}')
+        return {'status':'deleted'}
 
 
 @app.get('/api/privacy/export-me')

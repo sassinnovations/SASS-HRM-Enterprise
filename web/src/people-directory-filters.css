@@ -1,0 +1,7 @@
+.people-directory-filters{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:4px 0 14px}
+.people-directory-filters label{display:grid;gap:5px;flex:1 1 125px;font-weight:650}
+.people-directory-filters label:first-child{flex-basis:235px}
+.people-directory-filters :is(input,select){box-sizing:border-box;width:100%;padding:8px;border:1px solid #b9c7d9;border-radius:8px;background:#fff;color:#25354a;font:inherit}
+.people-focus{background:#edf5ff;color:#25354a;border-radius:8px;padding:8px 10px;margin-bottom:12px}
+.people-focus button{margin-left:5px;color:#245da3;background:transparent;border:0;text-decoration:underline;cursor:pointer;font:inherit}
+.people-focus button:focus-visible,.people-directory-filters :is(button,input,select):focus-visible{outline:2px solid #245da3;outline-offset:2px}

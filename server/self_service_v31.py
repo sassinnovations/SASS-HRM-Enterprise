@@ -20,7 +20,7 @@ from main import DB_ENGINE, app, db, current_user, audit
 SHORTCUTS = {
     'dashboard', 'calendar', 'profile', 'inbox', 'selfservice', 'leave',
     'attendance', 'timesheets', 'helpdesk', 'requestdesk', 'expenses',
-    'onboarding', 'tasks', 'workmode', 'training', 'settings'
+    'onboarding', 'tasks', 'workmode', 'training', 'settings', 'coverage', 'mysecurity'
 }
 # Parameterized, owner-scoped projections. Never select confidential notes,
 # HR-only review records, or personal data belonging to another employee.
@@ -108,6 +108,18 @@ def _status_group(status):
     } else 'active')
 
 
+def _filtered_activity(employee_id,kind,status,search):
+    if kind!='all' and kind not in SOURCES:
+        raise HTTPException(422,'Unknown activity category')
+    with db() as conn:
+        items=_collect(conn,employee_id)
+    if kind!='all': items=[item for item in items if item['kind']==kind]
+    if status!='all': items=[item for item in items if _status_group(item['status'])==status]
+    q=search.strip().casefold()
+    if q: items=[item for item in items if q in item['title'].casefold() or q in item['status'].casefold()]
+    return items
+
+
 @app.get('/api/self-service/activity')
 def my_requests(
     kind: str = Query('all', max_length=32),
@@ -117,14 +129,7 @@ def my_requests(
     limit: int = Query(25,ge=1,le=100),
     user=Depends(current_user)
 ):
-    if kind!='all' and kind not in SOURCES:
-        raise HTTPException(422,'Unknown activity category')
-    with db() as conn:
-        items=_collect(conn,user['id'])
-    if kind!='all': items=[item for item in items if item['kind']==kind]
-    if status!='all': items=[item for item in items if _status_group(item['status'])==status]
-    q=search.strip().casefold()
-    if q: items=[item for item in items if q in item['title'].casefold() or q in item['status'].casefold()]
+    items=_filtered_activity(user['id'],kind,status,search)
     return {'total':len(items), 'items':items[offset:offset+limit],
             'offset':offset, 'limit':limit, 'limited_to_recent':250}
 
@@ -136,9 +141,13 @@ def _csv_cell(value):
 
 
 @app.get('/api/self-service/activity.csv')
-def export_my_requests(user=Depends(current_user)):
-    with db() as conn:
-        items=_collect(conn,user['id'])
+def export_my_requests(
+    kind: str = Query('all', max_length=32),
+    status: Literal['all','active','completed'] = 'all',
+    search: str = Query('', max_length=100),
+    user=Depends(current_user),
+):
+    items=_filtered_activity(user['id'],kind,status,search)
     out=io.StringIO(newline='')
     writer=csv.writer(out)
     writer.writerow(['Category','Reference','Title','Status','Created at','Relevant date'])
@@ -165,6 +174,7 @@ def my_shortcuts(user=Depends(current_user)):
 
 class ShortcutsIn(BaseModel):
     pages:list[str]=Field(max_length=8)
+    expected_pages:list[str]|None=Field(default=None,max_length=8)
 
 
 @app.put('/api/self-service/shortcuts')
@@ -172,6 +182,9 @@ def save_my_shortcuts(body:ShortcutsIn,user=Depends(current_user)):
     if len(body.pages)!=len(set(body.pages)) or any(page not in SHORTCUTS for page in body.pages):
         raise HTTPException(422,'Choose up to eight unique employee-accessible modules')
     with db() as conn:
+        _lock_workspace_account(conn,user['id'])
+        if body.expected_pages is not None and _saved_shortcuts(conn,user['id'])!=body.expected_pages:
+            raise HTTPException(409,'Shortcuts changed in another tab. Load the saved shortcuts before trying again.')
         existing=conn.execute('SELECT employee_id FROM employee_workspace_shortcuts WHERE employee_id=?',(user['id'],)).fetchone()
         pages_json=json.dumps(body.pages,ensure_ascii=False)
         stamp=datetime.now(timezone.utc).isoformat()
@@ -353,11 +366,11 @@ def organize_request_draft(draft_id: int,body: DraftOrganizationIn,user=Depends(
         return _draft_row(conn,draft_id,user['id'])
 
 
-def _lock_draft_capacity(conn,employee_id):
-    # Serialize per-owner capacity checks so multiple browser tabs cannot
-    # exceed the draft quota. SQLite takes a write lock before reading.
+def _lock_workspace_account(conn,employee_id):
+    # Serialize per-owner shortcut edits and draft-capacity checks.
+    # SQLite takes a write lock before reading.
     if DB_ENGINE == 'mysql':
-        conn.execute('SELECT id FROM employees WHERE id=? FOR UPDATE',(employee_id,))
+        conn.execute('SELECT id FROM employees WHERE id=? FOR UPDATE',(employee_id,)).fetchone()
     else:
         conn.execute('BEGIN IMMEDIATE')
 
@@ -377,14 +390,14 @@ def _insert_draft(conn,employee_id,kind,title,notes,action):
 @app.post('/api/self-service/drafts',status_code=201)
 def create_request_draft(body: RequestDraftIn,user=Depends(current_user)):
     with db() as conn:
-        _lock_draft_capacity(conn,user['id'])
+        _lock_workspace_account(conn,user['id'])
         return _insert_draft(conn,user['id'],body.kind,body.title,body.notes,'workspace.request_draft.created')
 
 
 @app.post('/api/self-service/drafts/{draft_id}/duplicate',status_code=201)
 def duplicate_request_draft(draft_id: int,user=Depends(current_user)):
     with db() as conn:
-        _lock_draft_capacity(conn,user['id'])
+        _lock_workspace_account(conn,user['id'])
         source=conn.execute("""SELECT kind,title,notes FROM self_service_drafts
             WHERE id=? AND employee_id=?"""+(' FOR UPDATE' if DB_ENGINE=='mysql' else ''),
             (draft_id,user['id'])).fetchone()

@@ -5,7 +5,7 @@ import {Camera, Fingerprint, ScanEye, ClipboardPen, ShieldCheck, Eye, Trash2} fr
 import './attendance-modalities.css';
 
 type Row=Record<string,any>;
-type Methods={manual_enabled:boolean;photo_enabled:boolean;fingerprint_enabled:boolean;iris_enabled:boolean;photo_retention_days:number;photo_notice:string;device_notice:string};
+type Methods={manual_enabled:boolean;photo_enabled:boolean;photo_detail?:string;device_detail?:string;fingerprint_enabled:boolean;iris_enabled:boolean;photo_retention_days:number;photo_notice:string;device_notice:string};
 const ROOT=(import.meta.env.VITE_API_URL||'').replace(/\/$/,'')+'/api';
 const auth=():Record<string,string>=>{const token=sessionStorage.getItem('sass_token');return token?{'Authorization':`Bearer ${token}`}:{}};
 async function api<T>(path:string,init:RequestInit={}):Promise<T>{
@@ -70,7 +70,7 @@ export function AttendanceModalities({isHR,employees,onChanged}:{isHR:boolean;em
   <div className="attm-grid">
    <section className="attm-card"><h3><Camera size={18}/> Photo check-in / check-out</h3>
     <p>Take a current camera photo for attendance evidence. This does <strong>not</strong> perform facial recognition or identity matching.</p>
-    <span className="attm-status">{methods?.photo_enabled?'Encrypted photo capture is configured':'Not enabled: HR IT must configure encrypted storage'}</span>
+    <span className="attm-status">{methods?.photo_detail||(methods?.photo_enabled?'Encrypted photo capture is configured':methods?'Not enabled: HR IT must configure encrypted storage':'Checking photo settings…')}</span>
     {methods?.photo_enabled&&<>
      <label className="attm-field">Action<select value={photoAction} onChange={e=>setPhotoAction(e.target.value as 'check-in'|'check-out')}><option value="check-in">Check in</option><option value="check-out">Check out</option></select></label>
      <div className="attm-preview">{cameraOn?<video ref={video} playsInline muted autoPlay aria-label="Live camera preview"/>:<div>Camera preview is off</div>}</div>
@@ -81,10 +81,10 @@ export function AttendanceModalities({isHR,employees,onChanged}:{isHR:boolean;em
    </section>
    <section className="attm-card"><h3><Fingerprint size={18}/> Fingerprint device</h3>
     <p>A compatible scanner verifies the employee <strong>on the device</strong>, then sends a signed attendance event. No fingerprints or templates are uploaded to SASS HRM.</p>
-    <span className="attm-status">{methods?.fingerprint_enabled?'Device gateway enabled — connect and test your scanner':'Hardware gateway not configured'}</span>
+    <span className="attm-status">{methods?.fingerprint_enabled?'Device gateway enabled — connect and test your scanner':(methods?.device_detail||'Hardware gateway not configured')}</span>
     <h3 className="attm-sub"><ScanEye size={18}/> Iris device</h3>
     <p>Compatible iris scanners use the same verified-event gateway; browser webcams do not scan irises.</p>
-    <span className="attm-status">{methods?.iris_enabled?'Device gateway enabled — connect and test your scanner':'Hardware gateway not configured'}</span>
+    <span className="attm-status">{methods?.iris_enabled?'Device gateway enabled — connect and test your scanner':(methods?.device_detail||'Hardware gateway not configured')}</span>
    </section>
   </div>
   {isHR&&<section className="attm-card"><h3><ClipboardPen size={18}/> HR manual attendance entry</h3><p>Only HR administrators can create a missing entry. Existing entries require the approved Attendance Corrections workflow.</p>

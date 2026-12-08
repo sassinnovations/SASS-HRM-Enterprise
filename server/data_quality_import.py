@@ -22,8 +22,9 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import PurePath
 from typing import Literal
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException, Query, Request
 from fastapi.responses import Response
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, ValidationError
 from main import app, audit, db, hash_password, require_hr, JWT_SECRET
 from organization_setup import EmployeeImportItem, review_batch
@@ -186,7 +187,7 @@ def _parse_file(filename: str, content: bytes, settings: ImportSettings):
     if filename.lower().endswith('.csv'):
         try:
             raw = content.decode('utf-8-sig',errors='strict')
-            reader = csv.reader(io.StringIO(raw, newline=''))
+            reader = csv.reader(io.StringIO(raw, newline=''), strict=True)
             parsed = iter(reader)
             header = next(parsed, [])
             data = []
@@ -204,7 +205,7 @@ def _parse_file(filename: str, content: bytes, settings: ImportSettings):
                 if len(z.namelist()) > 2500 or sum(i.file_size for i in z.infolist()) > MAX_UNCOMPRESSED:
                     raise HTTPException(413,'Excel workbook exceeds the safe decompressed-size limit.')
             from openpyxl import load_workbook
-            wb = load_workbook(io.BytesIO(content), read_only=True, data_only=False)
+            wb = load_workbook(io.BytesIO(content), read_only=True, data_only=False, keep_links=False)
             try:
                 if settings.sheet_name and settings.sheet_name not in wb.sheetnames:
                     raise HTTPException(422, 'Configured worksheet was not found in this workbook.')
@@ -221,9 +222,9 @@ def _parse_file(filename: str, content: bytes, settings: ImportSettings):
                 wb.close()
         except HTTPException:
             raise
-        except (ImportError, OSError) as exc:
+        except ImportError as exc:
             raise HTTPException(503,'XLSX reading requires the configured openpyxl dependency.') from exc
-        except (ValueError, KeyError, EOFError, zipfile.BadZipFile, TypeError, IndexError, ElementTree.ParseError) as exc:
+        except (ValueError, KeyError, EOFError, OSError, zipfile.BadZipFile, TypeError, IndexError, ElementTree.ParseError) as exc:
             raise HTTPException(422,'Invalid or unsupported Excel workbook.') from exc
     if not header or len(header) > 100 or not any(str(h or '').strip() for h in header):
         raise HTTPException(422,'Import needs a header row with at most 100 columns.')
@@ -315,8 +316,12 @@ def _collect(conn, filename, binary, settings: ImportSettings):
               {'row':row_id,'code':x.code,'name':x.name,'department':x.department} for row_id,x in records[:10]]}, records
 
 
-def _token(uid: int, contents: bytes, settings: ImportSettings) -> str:
-    digest=hashlib.sha256(contents).hexdigest()
+def _source_digest(filename: str, contents: bytes) -> str:
+    return hashlib.sha256(filename.encode('utf-8') + b'\0' + contents).hexdigest()
+
+
+def _token(uid: int, filename: str, contents: bytes, settings: ImportSettings) -> str:
+    digest=_source_digest(filename,contents)
     config_hash=hashlib.sha256(settings.model_dump_json().encode()).hexdigest()
     expires=int((datetime.now(timezone.utc)+timedelta(minutes=15)).timestamp())
     data=f'{uid}:{digest}:{config_hash}:{expires}'
@@ -325,14 +330,14 @@ def _token(uid: int, contents: bytes, settings: ImportSettings) -> str:
     return encoded+'.'+mac
 
 
-def _verify_token(token: str, uid: int, contents: bytes, settings: ImportSettings):
+def _verify_token(token: str, uid: int, filename: str, contents: bytes, settings: ImportSettings):
     try:
         encoded,signature=token.split('.',1)
         expected=hmac.new(JWT_SECRET.encode(),encoded.encode(),hashlib.sha256).hexdigest()
         if not hmac.compare_digest(expected,signature):raise ValueError()
         data=base64.urlsafe_b64decode(encoded+'='*(-len(encoded)%4)).decode().split(':')
         if len(data)!=4 or data[0]!=str(uid):raise ValueError()
-        if data[1]!=hashlib.sha256(contents).hexdigest():raise ValueError()
+        if data[1]!=_source_digest(filename,contents):raise ValueError()
         if data[2]!=hashlib.sha256(settings.model_dump_json().encode()).hexdigest():raise ValueError()
         if int(data[3])<int(datetime.now(timezone.utc).timestamp()):raise ValueError()
     except (ValueError, TypeError, UnicodeDecodeError, binascii.Error) as exc:
@@ -340,21 +345,33 @@ def _verify_token(token: str, uid: int, contents: bytes, settings: ImportSetting
 
 
 @app.post('/api/admin/data-quality/import/columns')
-async def inspect_import_columns(request: Request,user=Depends(require_hr)):
+async def inspect_import_columns(request: Request,
+        sheet_name: str | None = Query(None, max_length=100),
+        max_rows: int | None = Query(None, ge=1, le=5000), user=Depends(require_hr)):
     filename,binary=await _upload(request)
     with db() as conn:
         settings=_get_settings(conn)
-    columns,rows=_parse_file(filename,binary,settings)
-    return {'columns':columns,'file_rows':len(rows),'worksheet':settings.sheet_name or 'First worksheet'}
+    # Inspect what HR has selected in the form without saving those settings.
+    if sheet_name is not None:
+        settings.sheet_name=sheet_name.strip()
+    if max_rows is not None:
+        settings.max_rows=max_rows
+    columns,rows=await run_in_threadpool(_parse_file,filename,binary,settings)
+    return {'columns':columns,'file_rows':len(rows),'worksheet':
+            'CSV' if filename.lower().endswith('.csv') else settings.sheet_name or 'First worksheet'}
 
 
 @app.post('/api/admin/data-quality/import/preview')
 async def preview_import(request: Request,user=Depends(require_hr)):
     filename,binary=await _upload(request)
+    return await run_in_threadpool(_preview_employee_file,filename,binary,user['id'])
+
+
+def _preview_employee_file(filename, binary, actor_id):
     with db() as conn:
         settings=validate_settings(_get_settings(conn))
         result,_=_collect(conn,filename,binary,settings)
-    result['preview_token']=_token(user['id'],binary,settings) if not result['error_count'] and result['valid'] else ''
+    result['preview_token']=_token(actor_id,filename,binary,settings) if not result['error_count'] and result['valid'] else ''
     return result
 
 
@@ -364,10 +381,14 @@ async def commit_import(request: Request,user=Depends(require_hr)):
         raise HTTPException(422,'Type IMPORT to confirm employee creation.')
     filename,binary=await _upload(request)
     token=request.headers.get('x-import-preview-token','')
+    return await run_in_threadpool(_commit_employee_file,filename,binary,token,user['id'])
+
+
+def _commit_employee_file(filename, binary, token, actor_id):
     try:
         with db() as conn:
             settings=validate_settings(_get_settings(conn))
-            _verify_token(token,user['id'],binary,settings)
+            _verify_token(token,actor_id,filename,binary,settings)
             preview,records=_collect(conn,filename,binary,settings)
             if preview['error_count'] or not records:
                 raise HTTPException(409,'Source data changed or validation failed. No employees imported; preview again.')
@@ -384,8 +405,8 @@ async def commit_import(request: Request,user=Depends(require_hr)):
               (filename,content_sha256,source_rows,created_rows,duplicate_rows,actor_id,created_at)
               VALUES(?,?,?,?,?,?,?)''',
               (filename,hashlib.sha256(binary).hexdigest(),preview['total'],len(records),
-               preview['skipped'],user['id'],stamp))
-            audit(conn,user['id'],'quality.employee_imported','employees',
+               preview['skipped'],actor_id,stamp))
+            audit(conn,actor_id,'quality.employee_imported','employees',
                   f'Created {len(records)} inactive employee accounts; duplicate rows skipped {preview["skipped"]}.')
         return {'created':len(records),'skipped':preview['skipped'],'message':'Employees created as inactive accounts. Invite them individually from Account Provisioning.'}
     except sqlite3.IntegrityError as exc:

@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/mnt/data/phase9_work/SASS-HRM-Enterprise-main/server/mysql_schema_status_test.py", line 10, in <module>
+    from mysql_connection_audit_test import FakeMySQL
+  File "/mnt/data/phase9_work/SASS-HRM-Enterprise-main/server/mysql_connection_audit_test.py", line 13, in <module>
+    assert len(REQUIRED) == 380 and len(FOUNDATION_ONLY) == 181
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

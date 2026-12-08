@@ -1,0 +1,1 @@
+PASS: {'tables': 380, 'direct_references': 203, 'foundation_only': 178, 'uncited_existing': 0} (static code references only; not a live workflow test)

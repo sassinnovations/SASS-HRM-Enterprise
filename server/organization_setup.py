@@ -4,7 +4,7 @@ No demonstration records, default credentials or external side effects are creat
 """
 from __future__ import annotations
 
-import os
+from identity_mail import identity_mail_is_configured
 import re
 import secrets
 import sqlite3
@@ -42,6 +42,8 @@ CODE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{1,39}$')
 
 
 def validate_company(body: CompanyProfile):
+    if any(len(value.strip()) < 2 for value in (body.name, body.legal_name, body.country)):
+        raise HTTPException(422, 'Company name, legal name and country cannot be blank')
     if not EMAIL.fullmatch(body.contact_email.strip()):
         raise HTTPException(422, 'A valid organization contact email is required')
     if body.website and not (body.website.startswith('https://') and '.' in body.website[8:]):
@@ -72,7 +74,9 @@ def save_company_profile(body:CompanyProfile,user=Depends(require_hr)):
         else:
             conn.execute('INSERT INTO organization_profile(id,name,legal_name,country,timezone,contact_email,website,updated_at,updated_by) VALUES(1,?,?,?,?,?,?,?,?)',values)
         audit(conn,user['id'],'organization.profile.updated','organization:1')
-    return {'message':'Organization details saved'}
+    return {'message':'Organization details saved','profile':dict(zip(
+        ('name','legal_name','country','timezone','contact_email','website','updated_at'),values[:7]
+    ))}
 
 
 @app.get('/api/admin/setup/overview')
@@ -90,7 +94,7 @@ def setup_overview(user=Depends(require_hr)):
         profile=bool(conn.execute('SELECT 1 FROM organization_profile WHERE id=1').fetchone())
         office_count=int(conn.execute('SELECT COUNT(*) FROM organization_offices WHERE is_active=1').fetchone()[0])
         preferences=bool(conn.execute('SELECT 1 FROM organization_preferences WHERE id=1').fetchone())
-    smtp_ready=all(os.getenv(key) for key in ('SMTP_HOST','SMTP_FROM'))
+    smtp_ready=identity_mail_is_configured()
     checks=[
         {'key':'company','label':'Company profile','ready':profile,'hint':'Enter the legal company details and timezone'},
         {'key':'offices','label':'Active office directory','ready':office_count>0,'hint':'Create at least one official office location'},
@@ -99,7 +103,7 @@ def setup_overview(user=Depends(require_hr)):
         {'key':'employees','label':'Workforce records','ready':counts['employees']>1,'hint':'Add staff individually or import a reviewed CSV'},
         {'key':'leave','label':'Leave entitlements','ready':counts['leave_types']>0,'hint':'Configure applicable leave categories'},
         {'key':'policies','label':'Published HR policies','ready':counts['policies']>0,'hint':'Publish your approved policies'},
-        {'key':'smtp','label':'Employee invitation emails','ready':smtp_ready,'hint':'Configure your SMTP delivery service and test it'},
+        {'key':'smtp','label':'Employee invitation emails','ready':smtp_ready,'hint':'Set SMTP host, port, user, password, sender and PUBLIC_APP_URL. Test delivery separately.'},
         {'key':'mysql','label':'MySQL connection','ready':DB_ENGINE=='mysql','hint':'Real SASS HRM must connect to MySQL, never a testing SQLite file'},
     ]
     return {'database_engine':DB_ENGINE,'backend_version':app.version,'checks':checks,'counts':counts,'completed':sum(1 for c in checks if c['ready']), 'total':len(checks)}

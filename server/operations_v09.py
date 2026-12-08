@@ -46,12 +46,25 @@ def clamd_connect():
     except OSError as exc:
         raise HTTPException(503,'Vault unavailable: malware scanner cannot be reached') from exc
 
+def _clamd_reply(sock, max_bytes=4096):
+    # A TCP read can contain only part of a ClamAV response.
+    response = bytearray()
+    while len(response) < max_bytes:
+        chunk = sock.recv(min(1024, max_bytes - len(response)))
+        if not chunk:
+            break
+        response.extend(chunk)
+        if b'\0' in chunk:
+            return bytes(response).split(b'\0', 1)[0]
+    raise OSError('Incomplete scanner response')
+
+
 def ensure_secure_vault():
     cipher=vault_cipher()
     with clamd_connect() as sock:
         try:
             sock.sendall(b'zPING\0')
-            if b'PONG' not in sock.recv(1024):raise OSError('Invalid scanner health reply')
+            if _clamd_reply(sock,1024) != b'PONG':raise OSError('Invalid scanner health reply')
         except OSError as exc:
             raise HTTPException(503,'Vault malware scanner is not responding') from exc
     return cipher
@@ -65,7 +78,7 @@ def scan_file(blob):
                 chunk=blob[off:off+16384]
                 sock.sendall(struct.pack('!I',len(chunk))+chunk)
             sock.sendall(struct.pack('!I',0))
-            reply=sock.recv(4096).decode('utf-8','replace')
+            reply=_clamd_reply(sock).decode('utf-8','replace')
         except OSError as exc:
             raise HTTPException(503,'Vault scan failed; file was not stored') from exc
     result=reply.strip('\0\r\n ')
