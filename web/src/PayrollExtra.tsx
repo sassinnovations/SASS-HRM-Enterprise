@@ -256,7 +256,7 @@ export function PayrollWorkbench({isHR}:{isHR:boolean}){
   // Bind confirmation to the exact snapshot (including edits), not only the run status.
   let runToken:string|undefined;
   if(kind==='run'){
-   try{const detail=selected?.run.id===record.id?selected:await api<Item>(`/payroll-v2/runs/${record.id}`);if(detail.run.status!==record.status||!detail.review_token)throw Error('Payroll run changed. Refresh and inspect it before deleting.');runToken=detail.review_token;}
+   try{const detail=selected?.run.id===record.id?selected:await api<Item>(`/payroll-v2/runs/${record.id}`);if(!detail||detail.run.status!==record.status||!detail.review_token)throw Error('Payroll run changed. Refresh and inspect it before deleting.');runToken=detail.review_token;}
    catch(e){return setError((e as Error).message)}
   }
   const what=kind==='adjustment'?'monthly adjustment':'unpublished payroll run';
