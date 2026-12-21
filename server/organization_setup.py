@@ -4,7 +4,14 @@ No demonstration records, default credentials or external side effects are creat
 """
 from __future__ import annotations
 
-from identity_mail import identity_mail_is_configured
+from identity_mail import (
+    IdentityMailConfigurationError,
+    IdentityMailDeliveryError,
+    identity_mail_config,
+    identity_mail_is_configured,
+    identity_mail_public_status,
+    send_identity_email,
+)
 import re
 import secrets
 import sqlite3
@@ -103,10 +110,48 @@ def setup_overview(user=Depends(require_hr)):
         {'key':'employees','label':'Workforce records','ready':counts['employees']>1,'hint':'Add staff individually or import a reviewed CSV'},
         {'key':'leave','label':'Leave entitlements','ready':counts['leave_types']>0,'hint':'Configure applicable leave categories'},
         {'key':'policies','label':'Published HR policies','ready':counts['policies']>0,'hint':'Publish your approved policies'},
-        {'key':'smtp','label':'Employee invitation emails','ready':smtp_ready,'hint':'Set SMTP host, port, user, password, sender and PUBLIC_APP_URL. Test delivery separately.'},
+        {'key':'smtp','label':'Employee invitation emails','ready':smtp_ready,'hint':'Set SMTP host, port, user, password, sender and PUBLIC_APP_URL in server/.env, then use Send test email on this page.'},
         {'key':'mysql','label':'MySQL connection','ready':DB_ENGINE=='mysql','hint':'Real SASS HRM must connect to MySQL, never a testing SQLite file'},
     ]
     return {'database_engine':DB_ENGINE,'backend_version':app.version,'checks':checks,'counts':counts,'completed':sum(1 for c in checks if c['ready']), 'total':len(checks)}
+
+
+@app.get('/api/admin/email/status')
+def email_server_status(user=Depends(require_hr)):
+    """Non-secret SMTP readiness for the company setup console."""
+    return identity_mail_public_status()
+
+
+@app.post('/api/admin/email/test')
+def email_server_test(user=Depends(require_hr)):
+    """Send one synthetic message to the signed-in administrator only."""
+    destination = str(user.get('email') or '').strip().lower()
+    if not EMAIL.fullmatch(destination):
+        raise HTTPException(422, 'Your administrator account does not have a usable work email')
+    try:
+        config = identity_mail_config()
+        send_identity_email(
+            config,
+            destination,
+            'SASS HRM email server test',
+            'This is a synthetic SMTP test from SASS HRM — SASS INNOVATIONS ENTERPRISE.\n\n'
+            'No employee records are included. If you received this message, invitation and '
+            f'password-reset delivery can use the configured mail server.\n\nApp URL: {config.app_url}\n',
+        )
+    except IdentityMailConfigurationError as exc:
+        raise HTTPException(
+            503,
+            'Employee invitation email is not configured. Set SMTP and PUBLIC_APP_URL in server/.env.',
+        ) from exc
+    except IdentityMailDeliveryError as exc:
+        raise HTTPException(503, 'Test email could not be sent; check the configured SMTP service') from exc
+    with db() as conn:
+        audit(conn, user['id'], 'organization.email.test', f'employee:{user["id"]}', destination)
+    return {
+        'message': f'Test email accepted by the SMTP server for {destination}. Confirm receipt in that inbox.',
+        'destination': destination,
+        'status': identity_mail_public_status(),
+    }
 
 
 class EmployeeImportItem(BaseModel):

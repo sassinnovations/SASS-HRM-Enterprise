@@ -358,7 +358,7 @@ Requirements: Python 3.11+, Node.js 20+, Docker Desktop with MySQL 8.4 image acc
 3. Run **`CREATE_ADMIN.bat`**. Enter your work email, display name, employee code, and office location, then choose your own password at the hidden prompt. It works **only if the employee table is empty**. No default admin exists.
 4. Open `http://localhost:5173` and sign in with the administrator account you created.
 5. In Organization, create departments, holidays and announcements. In Leave Management, add the organization's leave categories and approved entitlements. In Policies, add approved handbook documents. In Employee HRIS, create employee profiles.
-6. Before sending invitations, edit `server/.env` and supply `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`. The invitations API uses TLS SMTP and **never sends an activation token to the browser**. Then use Account Provisioning to email invitation tokens to your staff.
+6. Before sending invitations, edit `server/.env` and supply `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` (and keep `PUBLIC_APP_URL` correct). Restart the API. Open **Company setup & import**, confirm the Email server panel, and use **Send test email to my account**. The invitations API uses TLS SMTP (STARTTLS on 587, or SSL on 465) and **never sends an activation token to the browser**. Then use Account Provisioning to email invitation tokens to your staff.
 
 ### Key entry points
 
