@@ -40,6 +40,10 @@ not contain existing MySQL data, active credentials or deployed services.
   `MYSQL_PASSWORD`, `MYSQL_DATABASE` **or** Railway's `MYSQLHOST`, `MYSQLPORT`,
   `MYSQLUSER`, `MYSQLPASSWORD`, `MYSQLDATABASE` variables. Explicit MYSQL_* wins.
 - Do **not** set `MYSQL_HOST=127.0.0.1` on Railway; that would override `MYSQLHOST`.
+- For employee invitation and password-reset mail, also set `SMTP_HOST`, `SMTP_PORT`,
+  `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` on the Railway API service. See
+  [`docs/EMAIL_SERVER_SETUP.md`](docs/EMAIL_SERVER_SETUP.md). After deploy, use
+  **Company setup → Send test email to my account**.
 - A live database migration is a distinct authorized production operation; this ZIP
   does not connect to Railway or modify its service.
 

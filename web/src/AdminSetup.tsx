@@ -2,13 +2,14 @@ import webPackage from '../package.json';
 import {hrmFetch} from './apiTransport';
 import {useRefreshData} from './useRefreshData';
 import {useEffect,useState} from 'react';
-import {AlertCircle,CheckCircle2,Database,UploadCloud,Building2,ShieldCheck,ArrowRight,Settings2,UsersRound,ClipboardCheck} from 'lucide-react';
+import {AlertCircle,CheckCircle2,Database,UploadCloud,Building2,ShieldCheck,ArrowRight,Settings2,UsersRound,ClipboardCheck,Mail} from 'lucide-react';
 import {DataQualityImporter} from './DataQualityImporter';
 import {UploadReadiness} from './UploadReadiness';
 import './data-quality-center.css';
 import './admin-setup.css';
 
 type Summary={database_engine:string;backend_version?:string;completed:number;total:number;checks:{key:string;label:string;ready:boolean;hint:string}[];counts:Record<string,number>};
+type EmailStatus={configured:boolean;host:string|null;port:number|null;sender:string|null;public_app_url:string|null;transport:string;missing:string[];hint:string};
 const API=(import.meta.env.VITE_API_URL||'').replace(/\/$/,'')+'/api';
 const FRONTEND_RELEASE=webPackage.version;
 async function request<T>(path:string,method='GET',body?:unknown):Promise<T>{
@@ -22,20 +23,36 @@ async function request<T>(path:string,method='GET',body?:unknown):Promise<T>{
 }
 export function AdminSetupCenter({navigate,onChanged}:{navigate:(page:string)=>void;onChanged:()=>Promise<void>}){
  const[summary,setSummary]=useState<Summary|null>(null);
+ const[emailStatus,setEmailStatus]=useState<EmailStatus|null>(null);
  const[error,setError]=useState('');
- async function load(){setError('');try{setSummary(await request<Summary>('/admin/setup/overview'))}
- catch(err){setSummary(null);setError((err as Error).message)}}
+ const[emailMessage,setEmailMessage]=useState('');
+ const[emailBusy,setEmailBusy]=useState(false);
+ async function load(){setError('');try{
+  const [overview,mail]=await Promise.all([
+   request<Summary>('/admin/setup/overview'),
+   request<EmailStatus>('/admin/email/status').catch(()=>null),
+  ]);
+  setSummary(overview);setEmailStatus(mail);
+ }catch(err){setSummary(null);setEmailStatus(null);setError((err as Error).message)}}
  useEffect(()=>{void load()},[]);
  useRefreshData(load);
+ async function sendTestEmail(){
+  setEmailBusy(true);setEmailMessage('');setError('');
+  try{
+   const result=await request<{message:string;status:EmailStatus}>('/admin/email/test','POST');
+   setEmailMessage(result.message);setEmailStatus(result.status);await load();
+  }catch(err){setError((err as Error).message)}finally{setEmailBusy(false)}
+ }
  const safeConnection=summary?.database_engine==='mysql'&&summary?.backend_version===FRONTEND_RELEASE;
  const staleOrTesting=!!summary&&!safeConnection;
  return <div className="setup-page">
   <div className="setup-hero"><div><span className="eyebrow">SASS HRM / ORGANIZATION ADMINISTRATION</span><h1>Company setup & HRIS import</h1><p>Set up your real organization, check service readiness, and onboard employees with a validated, database-backed import. No sample people or credentials are added.</p></div></div>
   {staleOrTesting&&<div role="alert" className="setup-connection-alert"><AlertCircle size={22}/><div><strong>MySQL backend not verified — writes are paused here</strong><p>This page is connected to {summary?.database_engine?.toUpperCase()||'an unknown database'} · API version {summary?.backend_version||'unreported (older backend)'}. Expected MySQL and API {FRONTEND_RELEASE}. Stop old backend/Vite processes, run the current START_HERE.bat, then DIAGNOSE_CONNECTION.bat. Do not import employee details into a testing database.</p></div></div>}
   {error&&<div role="alert" className="setup-message setup-error"><AlertCircle size={17}/>{error}</div>}
+  {emailMessage&&<div role="status" className="setup-message setup-success"><CheckCircle2 size={17}/>{emailMessage}</div>}
   <div className="setup-grid">
    <section className="section-card setup-card"><div className="section-heading"><div><h3>Deployment readiness</h3><p>Each check reflects stored records or current configuration.</p></div><span className="setup-completion">{summary?`${summary.completed}/${summary.total}`:'—'}</span></div>
-    <div className="setup-checks">{summary?.checks.map(check=><div key={check.key} className="setup-check"><span className={check.ready?'setup-ready':'setup-pending'}>{check.ready?<CheckCircle2 size={18}/>:<AlertCircle size={18}/>}</span><div><strong>{check.label}</strong><small>{check.ready?(check.key==='smtp'?'Configuration present; delivery not tested':'Configured'):check.hint}</small>{!check.ready&&({departments:'organization',employees:'employees',leave:'leave',policies:'policies'} as Record<string,string>)[check.key]&&<button type="button" className="setup-fix-link" onClick={()=>navigate(({departments:'organization',employees:'employees',leave:'leave',policies:'policies'} as Record<string,string>)[check.key])}>Open {check.label} <ArrowRight size={13}/></button>}</div></div>)}</div>
+    <div className="setup-checks">{summary?.checks.map(check=><div key={check.key} className="setup-check"><span className={check.ready?'setup-ready':'setup-pending'}>{check.ready?<CheckCircle2 size={18}/>:<AlertCircle size={18}/>}</span><div><strong>{check.label}</strong><small>{check.ready?(check.key==='smtp'?'Configuration present; use Send test email below to verify delivery':'Configured'):check.hint}</small>{!check.ready&&({departments:'organization',employees:'employees',leave:'leave',policies:'policies'} as Record<string,string>)[check.key]&&<button type="button" className="setup-fix-link" onClick={()=>navigate(({departments:'organization',employees:'employees',leave:'leave',policies:'policies'} as Record<string,string>)[check.key])}>Open {check.label} <ArrowRight size={13}/></button>}</div></div>)}</div>
     <div className="setup-db"> <Database size={18}/> Database engine: <strong>{summary?.database_engine?.toUpperCase()||'Checking…'}</strong><span className="setup-api-version">API {summary?.backend_version||'legacy'} · Web {FRONTEND_RELEASE}</span>{staleOrTesting&&<span className="setup-db-warning">Not ready — use the verified Docker/MySQL stack.</span>}</div>
    </section>
    <section className="section-card setup-card setup-identity-card">
@@ -43,6 +60,30 @@ export function AdminSetupCenter({navigate,onChanged}:{navigate:(page:string)=>v
     <div className="section-body"><button type="button" className="btn outline" onClick={()=>navigate('orgsettings')}>Open Organization settings <ArrowRight size={15}/></button></div>
    </section>
   </div>
+  <section className="section-card setup-card" aria-label="Email server">
+   <div className="section-heading"><div><h3>Email server (SMTP)</h3><p>Used for employee activation invitations and password-reset messages. Credentials stay in server/.env — never in the browser.</p></div><Mail size={19}/></div>
+   <div className="setup-email-body">
+    <div className="setup-email-status">
+     <span className={emailStatus?.configured?'setup-ready':'setup-pending'}>{emailStatus?.configured?<CheckCircle2 size={18}/>:<AlertCircle size={18}/>}</span>
+     <div>
+      <strong>{emailStatus?.configured?'SMTP configured':'SMTP not configured'}</strong>
+      <small>{emailStatus?.hint||'Loading email configuration…'}</small>
+      {emailStatus?.configured&&<ul className="setup-email-facts">
+       <li>Host: {emailStatus.host}:{emailStatus.port}</li>
+       <li>From: {emailStatus.sender}</li>
+       <li>Transport: {emailStatus.transport?.toUpperCase()}</li>
+       <li>App URL: {emailStatus.public_app_url}</li>
+      </ul>}
+      {!emailStatus?.configured&&!!emailStatus?.missing?.length&&<small className="setup-email-missing">Missing: {emailStatus.missing.join(', ')}</small>}
+     </div>
+    </div>
+    <div className="setup-email-actions">
+     <button type="button" className="btn outline" disabled={emailBusy||!emailStatus?.configured} onClick={()=>void sendTestEmail()}>{emailBusy?'Sending…':'Send test email to my account'}</button>
+     <button type="button" className="setup-fix-link" onClick={()=>navigate('accounts')}>Open account invitations <ArrowRight size={13}/></button>
+    </div>
+    <p className="setup-email-note">Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM and PUBLIC_APP_URL in server/.env, restart the API, then send a test. The test message goes only to your signed-in administrator email.</p>
+   </div>
+  </section>
   <section className="section-card setup-card setup-import-hub" aria-label="Company setup configuration">
    <div className="section-heading"><div><h3>Company setup & HRIS settings</h3><p>Configure the organization and review employees before onboarding. Settings are saved to the existing MySQL-backed HRM services.</p></div><Settings2 size={19}/></div>
    <div className="section-body"><div className="setup-config-grid">

@@ -14,6 +14,7 @@ with tempfile.TemporaryDirectory() as folder:
     import main
     import accounts_v25
     import platform_plus
+    import organization_setup  # noqa: F401
 
     good={'SMTP_HOST':'smtp.example.test','SMTP_PORT':'587','SMTP_USER':'synthetic@example.test',
           'SMTP_PASSWORD':'not-a-production-secret','SMTP_FROM':'HR <hr@example.test>',
@@ -44,12 +45,17 @@ with tempfile.TemporaryDirectory() as folder:
                           ('PUBLIC_APP_URL','https://'),('PUBLIC_APP_URL','https://user@hr.example.test'),
                           ('PUBLIC_APP_URL','http://hr.example.test'),('SMTP_FROM','not-an-email')]:
             with (patch.dict(os.environ,{**good,key:value}),
-                  patch.object(identity_mail.smtplib,'SMTP',side_effect=AssertionError('Unexpected network'))):
+                  patch.object(identity_mail.smtplib,'SMTP',side_effect=AssertionError('Unexpected network')),
+                  patch.object(identity_mail.smtplib,'SMTP_SSL',side_effect=AssertionError('Unexpected network'))):
                 assert not ready(),key
                 r=invite()
                 assert r.status_code==503 and 'PUBLIC_APP_URL' in r.text,r.text
                 assert reset().status_code==202
                 assert counts()==(0,0)
+                status=client.get('/api/admin/email/status',headers=headers)
+                assert status.status_code==200 and status.json()['configured'] is False
+                assert 'not-a-production-secret' not in status.text
+                assert client.post('/api/admin/email/test',headers=headers).status_code==503
         with patch.dict(os.environ,{**good,'PUBLIC_APP_URL':'http://localhost:5173'}):
             assert ready()
         with (patch.dict(os.environ,good),patch.object(identity_mail.smtplib,'SMTP') as factory):
@@ -71,4 +77,22 @@ with tempfile.TemporaryDirectory() as folder:
             assert all('https://hr.example.test' in m.get_content() for m in sent)
             assert all(c.kwargs['context'].check_hostname for c in smtp.starttls.call_args_list)
             assert 'token' not in r.json()
-print('PASS: one fail-closed SMTP config for readiness, invites and recovery; TLS required, no network, rollback on failure.')
+            status=client.get('/api/admin/email/status',headers=headers)
+            assert status.status_code==200,status.text
+            body=status.json()
+            assert body['configured'] is True and body['host']=='smtp.example.test' and body['transport']=='starttls'
+            assert 'not-a-production-secret' not in status.text and 'SMTP_PASSWORD' not in status.text
+            probe=client.post('/api/admin/email/test',headers=headers)
+            assert probe.status_code==201 or probe.status_code==200,probe.text
+            assert probe.json()['destination']=='admin@example.test'
+            assert 'not-a-production-secret' not in probe.text
+            assert str(smtp.send_message.call_args_list[-1].args[0]['To'])=='admin@example.test'
+        with (patch.dict(os.environ,{**good,'SMTP_PORT':'465','SMTP_USE_SSL':'1'}),
+              patch.object(identity_mail.smtplib,'SMTP_SSL') as ssl_factory,
+              patch.object(identity_mail.smtplib,'SMTP',side_effect=AssertionError('STARTTLS unexpected for SSL'))):
+            ssl_smtp=ssl_factory.return_value.__enter__.return_value
+            ssl_smtp.send_message.return_value={}
+            assert client.post('/api/admin/email/test',headers=headers).status_code in (200,201)
+            assert ssl_factory.called
+            assert client.get('/api/admin/email/status',headers=headers).json()['transport']=='ssl'
+print('PASS: one fail-closed SMTP config for readiness, invites, recovery, status and admin test mail; TLS/SSL required, no network, rollback on failure.')
