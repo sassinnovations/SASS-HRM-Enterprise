@@ -70,13 +70,15 @@
     "feature": "reports",
     "table": "hr_saved_report_definitions",
     "parents": "owner_id:employees",
-    "purpose": "hr saved report definitions"
+    "purpose": "hr saved report definitions",
+    "status": "owner_saved_aggregate_reports_implemented"
   },
   {
     "feature": "reports",
     "table": "hr_report_execution_runs",
     "parents": "definition_id:hr_saved_report_definitions",
-    "purpose": "hr report execution runs"
+    "purpose": "hr report execution runs",
+    "status": "aggregate_report_execution_history_implemented"
   },
   {
     "feature": "candidatesearch",
@@ -128,26 +130,21 @@
     "feature": "leave",
     "table": "leave_entitlement_adjustment_requests",
     "parents": "employee_id:employees",
-    "purpose": "leave entitlement adjustment requests"
+    "purpose": "leave entitlement adjustment requests",
+    "status": "manual_leave_adjustments_review_implemented"
   },
   {
     "feature": "attendance",
     "table": "attendance_device_sync_checkpoints",
     "parents": "device_id:attendance_device_registry",
-    "purpose": "attendance device sync checkpoints"
+    "purpose": "attendance device sync checkpoints",
+    "status": "manual_external_report_checkpoint_implemented"
   },
   {
     "feature": "shifts",
     "table": "shift_coverage_requirements",
     "parents": "shift_id:shifts,department_id:departments",
     "purpose": "shift coverage requirements",
-    "status": "extension_crud_implemented"
-  },
-  {
-    "feature": "timesheets",
-    "table": "project_timesheet_billing_codes",
-    "parents": "catalog_id:hrm_work_catalog",
-    "purpose": "project timesheet billing codes",
     "status": "extension_crud_implemented"
   },
   {
@@ -160,7 +157,8 @@
     "feature": "taxcalculator",
     "table": "tax_rule_set_revisions",
     "parents": "created_by:employees",
-    "purpose": "tax rule set revisions"
+    "purpose": "tax rule set revisions",
+    "status": "tax_reference_history_implemented"
   },
   {
     "feature": "benefits",
@@ -177,27 +175,6 @@
     "status": "extension_crud_implemented"
   },
   {
-    "feature": "performancecycles",
-    "table": "performance_cycle_rating_scales",
-    "parents": "cycle_id:performance_review_cycles",
-    "purpose": "performance cycle rating scales",
-    "status": "extension_crud_implemented"
-  },
-  {
-    "feature": "performance",
-    "table": "goal_dependency_links",
-    "parents": "goal_id:goals,depends_on_id:goals",
-    "purpose": "goal dependency links",
-    "status": "extension_crud_implemented"
-  },
-  {
-    "feature": "training",
-    "table": "training_course_prerequisites",
-    "parents": "course_id:courses,prerequisite_id:courses",
-    "purpose": "training course prerequisites",
-    "status": "extension_crud_implemented"
-  },
-  {
     "feature": "surveys",
     "table": "employee_pulse_question_bank",
     "parents": "survey_id:surveys",
@@ -205,38 +182,10 @@
     "status": "pulse_question_storage_implemented"
   },
   {
-    "feature": "voice",
-    "table": "employee_voice_resolution_milestones",
-    "parents": "case_id:employee_voice_cases",
-    "purpose": "employee voice resolution milestones",
-    "status": "extension_crud_implemented"
-  },
-  {
     "feature": "assets",
     "table": "asset_warranty_contracts",
     "parents": "asset_id:assets",
     "purpose": "asset warranty contracts",
-    "status": "extension_crud_implemented"
-  },
-  {
-    "feature": "products",
-    "table": "product_catalog_versions",
-    "parents": "catalog_id:hrm_work_catalog",
-    "purpose": "product catalog versions",
-    "status": "extension_crud_implemented"
-  },
-  {
-    "feature": "projects",
-    "table": "project_catalog_milestones",
-    "parents": "catalog_id:hrm_work_catalog",
-    "purpose": "project catalog milestones",
-    "status": "extension_crud_implemented"
-  },
-  {
-    "feature": "projects",
-    "table": "project_catalog_team_allocations",
-    "parents": "catalog_id:hrm_work_catalog,employee_id:employees",
-    "purpose": "project catalog team allocations",
     "status": "extension_crud_implemented"
   },
   {
@@ -282,7 +231,7 @@
     "table": "leave_coverage_handover_tasks",
     "parents": "plan_id:leave_coverage_manual_plans;assignee_id:employees",
     "purpose": "leave coverage handover tasks",
-    "status": "foundation_only"
+    "status": "coverage_handover_tasks_implemented"
   },
   {
     "feature": "selfservice",
@@ -317,7 +266,7 @@
     "table": "hr_data_quality_rule_executions",
     "parents": "policy_id:hr_data_quality_policies",
     "purpose": "hr data quality rule executions",
-    "status": "foundation_only"
+    "status": "actual_data_quality_checks_implemented"
   },
   {
     "feature": "excelcenter",
@@ -331,7 +280,7 @@
     "table": "module_import_column_mappings",
     "parents": "employee_id:employees",
     "purpose": "module import column mappings",
-    "status": "foundation_only"
+    "status": "personal_versioned_hris_mapping_templates_implemented"
   },
   {
     "feature": "companysetup",
@@ -380,14 +329,14 @@
     "table": "hr_report_delivery_schedules",
     "parents": "report_id:hr_saved_report_definitions;recipient_id:employees",
     "purpose": "hr report delivery schedules",
-    "status": "foundation_only"
+    "status": "personal_manual_due_report_execution_implemented"
   },
   {
     "feature": "readiness",
     "table": "database_finding_remediation_actions",
     "parents": "finding_id:database_verification_findings;owner_id:employees",
     "purpose": "database finding remediation actions",
-    "status": "foundation_only"
+    "status": "manual_schema_finding_remediation_implemented"
   },
   {
     "feature": "candidatesearch",
@@ -450,7 +399,7 @@
     "table": "attendance_device_ingestion_batches",
     "parents": "device_id:attendance_device_registry",
     "purpose": "attendance device ingestion batches",
-    "status": "foundation_only"
+    "status": "external_batch_evidence_implemented"
   },
   {
     "feature": "corrections",
@@ -499,7 +448,7 @@
     "table": "payslip_employee_dispute_requests",
     "parents": "payslip_id:payslips;employee_id:employees",
     "purpose": "payslip employee dispute requests",
-    "status": "foundation_only"
+    "status": "historical_payslip_dispute_implemented"
   },
   {
     "feature": "benefits",
@@ -516,39 +465,11 @@
     "status": "foundation_only"
   },
   {
-    "feature": "appraisals",
-    "table": "performance_appraisal_rating_breakdown",
-    "parents": "appraisal_id:performance_appraisals",
-    "purpose": "performance appraisal rating breakdown",
-    "status": "extension_crud_implemented"
-  },
-  {
-    "feature": "checkins",
-    "table": "performance_checkin_agenda_items",
-    "parents": "checkin_id:performance_checkins",
-    "purpose": "performance checkin agenda items",
-    "status": "extension_crud_implemented"
-  },
-  {
     "feature": "growthplans",
     "table": "development_milestone_completion_evidence",
     "parents": "milestone_id:performance_development_milestones",
     "purpose": "development milestone completion evidence",
     "status": "extension_crud_implemented"
-  },
-  {
-    "feature": "training",
-    "table": "training_course_learning_units",
-    "parents": "course_id:courses",
-    "purpose": "training course learning units",
-    "status": "extension_crud_implemented"
-  },
-  {
-    "feature": "training",
-    "table": "training_enrollment_unit_progress",
-    "parents": "enrollment_id:enrollments;unit_id:training_course_learning_units",
-    "purpose": "training enrollment unit progress",
-    "status": "enrollment_progress_implemented"
   },
   {
     "feature": "surveys",
@@ -562,20 +483,6 @@
     "table": "asset_reservation_requests",
     "parents": "asset_id:assets;employee_id:employees",
     "purpose": "asset reservation requests",
-    "status": "extension_crud_implemented"
-  },
-  {
-    "feature": "products",
-    "table": "product_version_release_checklists",
-    "parents": "version_id:product_catalog_versions;owner_id:employees",
-    "purpose": "product version release checklists",
-    "status": "extension_crud_implemented"
-  },
-  {
-    "feature": "projects",
-    "table": "project_milestone_dependency_links",
-    "parents": "milestone_id:project_catalog_milestones;predecessor_id:project_catalog_milestones",
-    "purpose": "project milestone dependency links",
     "status": "extension_crud_implemented"
   },
   {

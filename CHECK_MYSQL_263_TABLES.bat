@@ -1,8 +1,8 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-echo === SASS HRM - SASS INNOVATIONS ENTERPRISE: 263 MySQL tables ===
-python server\mysql_operations21_extension_test.py
+echo === SASS HRM - SASS INNOVATIONS ENTERPRISE: 311 retained MySQL tables ===
+python server\current_release_migrations_test.py
 if errorlevel 1 exit /b 1
 python server\mysql_feature_schema_integrity.py --file-only
 if errorlevel 1 exit /b 1

@@ -318,15 +318,15 @@ def me(user=Depends(current_user)):
 def dashboard(user=Depends(current_user)):
     with db() as c:
         if user['role']=='admin':
-            staff=c.execute('SELECT COUNT(*) FROM employees').fetchone()[0]
-            pending=c.execute("SELECT COUNT(*) FROM leave_requests WHERE status='Pending'").fetchone()[0]
+            staff=c.execute('SELECT COUNT(*) FROM employees WHERE account_deleted_at IS NULL').fetchone()[0]
+            pending=c.execute("SELECT COUNT(*) FROM leave_requests l JOIN employees e ON e.id=l.employee_id WHERE l.status='Pending' AND e.account_deleted_at IS NULL").fetchone()[0]
             recruiting=c.execute('SELECT COUNT(*) FROM candidates').fetchone()[0]
-            present=c.execute("SELECT COUNT(*) FROM attendance WHERE day=? AND status='Present'",(date.today().isoformat(),)).fetchone()[0]
+            present=c.execute("SELECT COUNT(*) FROM attendance a JOIN employees e ON e.id=a.employee_id WHERE a.day=? AND a.status='Present' AND e.account_deleted_at IS NULL",(date.today().isoformat(),)).fetchone()[0]
         elif user['role']=='manager':
-            staff=c.execute('SELECT COUNT(*) FROM employees WHERE manager_id=? OR id=?',(user['id'],user['id'])).fetchone()[0]
-            pending=c.execute("SELECT COUNT(*) FROM leave_requests l JOIN employees e ON l.employee_id=e.id WHERE e.manager_id=? AND l.status='Pending'",(user['id'],)).fetchone()[0]
+            staff=c.execute('SELECT COUNT(*) FROM employees WHERE account_deleted_at IS NULL AND (manager_id=? OR id=?)',(user['id'],user['id'])).fetchone()[0]
+            pending=c.execute("SELECT COUNT(*) FROM leave_requests l JOIN employees e ON l.employee_id=e.id WHERE e.manager_id=? AND e.account_deleted_at IS NULL AND l.status='Pending'",(user['id'],)).fetchone()[0]
             recruiting=c.execute('SELECT COUNT(*) FROM candidates').fetchone()[0]
-            present=c.execute("SELECT COUNT(*) FROM attendance a JOIN employees e ON a.employee_id=e.id WHERE (e.manager_id=? OR e.id=?) AND a.day=? AND a.status='Present'",(user['id'],user['id'],date.today().isoformat())).fetchone()[0]
+            present=c.execute("SELECT COUNT(*) FROM attendance a JOIN employees e ON a.employee_id=e.id WHERE (e.manager_id=? OR e.id=?) AND e.account_deleted_at IS NULL AND a.day=? AND a.status='Present'",(user['id'],user['id'],date.today().isoformat())).fetchone()[0]
         else:
             staff=1
             pending=c.execute("SELECT COUNT(*) FROM leave_requests WHERE employee_id=? AND status='Pending'",(user['id'],)).fetchone()[0]
@@ -338,14 +338,14 @@ def dashboard(user=Depends(current_user)):
 def employees(user=Depends(current_user)):
     # The directory has work contact fields only, not payroll or personal data.
     with db() as c:
-        return [public_emp(e) for e in rows(c.execute('SELECT * FROM employees ORDER BY id'))]
+        return [public_emp(e) for e in rows(c.execute('SELECT * FROM employees WHERE account_deleted_at IS NULL ORDER BY id'))]
 
 @app.post('/api/employees',status_code=201)
 def add_employee(body:EmployeeCreate,user=Depends(require_hr)):
     with db() as c:
         if c.execute('SELECT id FROM employees WHERE lower(email)=lower(?) OR lower(work_email)=lower(?)',(body.email.strip(),body.email.strip())).fetchone():
             raise HTTPException(409,'Email already registered')
-        if body.manager_id is not None and not c.execute("SELECT id FROM employees WHERE id=? AND role IN ('admin','manager')",(body.manager_id,)).fetchone():
+        if body.manager_id is not None and not c.execute("SELECT id FROM employees WHERE id=? AND account_deleted_at IS NULL AND role IN ('admin','manager')",(body.manager_id,)).fetchone():
             raise HTTPException(422,'Manager does not exist')
         email=body.email.strip().lower()
         raw_password=secrets.token_urlsafe(18) # Provision through a separate secure identity channel; never return it.
@@ -429,6 +429,7 @@ def delete_leave(leave_id:int, body:LeaveDelete, user=Depends(current_user)):
         if leave['status'] not in ('Pending','Cancelled'):
             raise HTTPException(409, 'Only pending or cancelled requests can be deleted')
         if c.execute('SELECT id FROM leave_request_handover_items WHERE leave_request_id=? LIMIT 1',(leave_id,)).fetchone(): raise HTTPException(409,'Leave request has handover records')
+        if c.execute('SELECT id FROM leave_supporting_document_reviews WHERE leave_request_id=? LIMIT 1',(leave_id,)).fetchone(): raise HTTPException(409,'Leave request has document review history; retain or cancel it instead')
         try:
             c.execute('DELETE FROM leave_requests WHERE id=?',(leave_id,))
         except sqlite3.IntegrityError as exc:
@@ -604,7 +605,7 @@ async def ai_chat(body:ChatBody,user=Depends(current_user)):
         recognition_received=rows(c.execute("SELECT r.value,r.message,e.name AS sender FROM recognitions r JOIN employees e ON e.id=r.sender_id WHERE r.recipient_id=? ORDER BY r.id DESC LIMIT 5",(user['id'],)))
         my_interviews=rows(c.execute("SELECT i.scheduled_at,ca.name AS candidate_name,i.mode,i.status FROM interviews i JOIN candidates ca ON ca.id=i.candidate_id WHERE i.interviewer_id=? ORDER BY i.scheduled_at DESC LIMIT 5",(user['id'],))) if user['role'] in ('admin','manager') else []
         my_skills=rows(c.execute("SELECT s.name,a.level FROM employee_skills a JOIN skill_catalog s ON s.id=a.skill_id WHERE a.employee_id=? ORDER BY s.name",(user['id'],)))
-        my_manager=c.execute('SELECT name,designation FROM employees WHERE id=?',(user['manager_id'],)).fetchone() if user['manager_id'] else None
+        my_manager=c.execute('SELECT name,designation FROM employees WHERE id=? AND account_deleted_at IS NULL',(user['manager_id'],)).fetchone() if user['manager_id'] else None
         evidence.extend([
             {'source':'my_training','text':json.dumps(my_courses)},
             {'source':'my_goals','text':json.dumps(my_goals)},
@@ -623,11 +624,11 @@ async def ai_chat(body:ChatBody,user=Depends(current_user)):
         ])
         if user['role'] in ('admin','manager'):
             if user['role']=='admin':
-                count=c.execute('SELECT COUNT(*) FROM employees').fetchone()[0]
-                pcount=c.execute("SELECT COUNT(*) FROM leave_requests WHERE status='Pending'").fetchone()[0]
+                count=c.execute('SELECT COUNT(*) FROM employees WHERE account_deleted_at IS NULL').fetchone()[0]
+                pcount=c.execute("SELECT COUNT(*) FROM leave_requests l JOIN employees e ON e.id=l.employee_id WHERE l.status='Pending' AND e.account_deleted_at IS NULL").fetchone()[0]
             else:
-                count=c.execute('SELECT COUNT(*) FROM employees WHERE manager_id=? OR id=?',(user['id'],user['id'])).fetchone()[0]
-                pcount=c.execute("SELECT COUNT(*) FROM leave_requests l JOIN employees e ON e.id=l.employee_id WHERE e.manager_id=? AND l.status='Pending'",(user['id'],)).fetchone()[0]
+                count=c.execute('SELECT COUNT(*) FROM employees WHERE account_deleted_at IS NULL AND (manager_id=? OR id=?)',(user['id'],user['id'])).fetchone()[0]
+                pcount=c.execute("SELECT COUNT(*) FROM leave_requests l JOIN employees e ON e.id=l.employee_id WHERE e.manager_id=? AND e.account_deleted_at IS NULL AND l.status='Pending'",(user['id'],)).fetchone()[0]
             evidence.append({'source':'team_summary','text':f'Authorized team employee count: {count}; pending team leave approvals: {pcount}'})
     # Sensitive requests never even reach the external model. No arbitrary SQL or tools are exposed.
     protected=('other employee salary','salary of','pay of','payroll of','bank account','password','credentials','personal address','phone number of')
@@ -763,6 +764,7 @@ import asset_management  # noqa: E402,F401
 
 # v2.4.0: authenticated, role-scoped CSV exports
 import exports_v24  # noqa: E402,F401
+import leave_reporting  # role-scoped leave reports
 
 # v2.5.0: identity administration, password recovery and JWT session revocation
 import accounts_v25  # noqa: E402,F401
@@ -842,5 +844,31 @@ import upload_readiness  # noqa: E402,F401 - configuration-only administrator up
 
 # Explicit catalog extension workflows and full integration inventory.
 import feature_records  # noqa: E402,F401
-import training_unit_progress  # noqa: E402,F401
+import personnel_review_workflows  # noqa: E402,F401
+import followup_review_workflows  # noqa: E402,F401
+import payroll_attendance_reviews  # noqa: E402,F401
+import lifecycle_compliance_reviews  # noqa: E402,F401
+import operational_lifecycle  # noqa: E402,F401
+import financial_exit_reviews  # noqa: E402,F401
+import operational_evidence  # noqa: E402,F401
+import career_privacy_reviews  # noqa: E402,F401
+import document_payroll_reviews  # noqa: E402,F401
+import attendance_evidence_reviews  # noqa: E402,F401
+import roster_break_reviews  # noqa: E402,F401
+import coverage_service_controls  # noqa: E402,F401
+import asset_inventory_controls  # noqa: E402,F401
+import recruitment_quality_controls  # noqa: E402,F401
+import report_quality_workflows  # noqa: E402,F401
+import report_schedule_remediation  # noqa: E402,F401
+import governance_controls  # noqa: E402,F401
+import import_privacy_controls  # noqa: E402,F401
+import attendance_device_operations  # noqa: E402,F401
+import shift_request_operations  # noqa: E402,F401
+import device_mapping_evidence  # noqa: E402,F401
+import screening_template_management  # noqa: E402,F401
+import interview_management  # noqa: E402,F401
+import payroll_component_management  # noqa: E402,F401
+import workforce_hiring_management  # noqa: E402,F401
+import offer_management  # noqa: E402,F401
+import integration_operations  # noqa: E402,F401
 import full_integration_audit  # noqa: E402,F401

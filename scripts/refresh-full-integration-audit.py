@@ -18,6 +18,8 @@ with tempfile.TemporaryDirectory() as tmp:
     save_json(ROOT/'docs/FULL_INTEGRATION_AUDIT.json',report)
     for filename,key in [('FULL_FEATURE_INTEGRATION_AUDIT.csv','features'),('FULL_TABLE_INTEGRATION_AUDIT.csv','tables'),('FULL_API_HANDLER_AUDIT.csv','api_routes')]:
         save_csv(ROOT/'docs'/filename,report[key])
+    remaining=[row for row in report['tables'] if not row['source_reference_detected']]
+    if remaining: save_csv(ROOT/'docs/REMAINING_CONNECTIVITY_TABLES.csv',remaining)
     save_json(ROOT/'database/MODULE_MYSQL_PLAN.json',module_plan)
     save_csv(ROOT/'database/MODULE_MYSQL_PLAN.csv',module_plan['features'])
     for name in ['ENTERPRISE_FEATURE_DATA_MAP.json','ENTERPRISE_WORKFLOW_DATA_MAP.json']:

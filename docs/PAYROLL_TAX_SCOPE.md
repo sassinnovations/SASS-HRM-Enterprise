@@ -8,7 +8,7 @@
 - Per-employee/per-month adjustments: bonus, reimbursements, additional deductions, partial-pay period fraction, manual TDS override, purpose note. Locked after a pay run snapshot exists.
 - Monthly snapshot records: exact salary and adjustment values captured as immutable JSON; payroll run is `Draft` → `Reviewed` → `Published` (only HR administrator can move status). A reviewed run is **not** permission-separated from its creator; a second reviewer is required for production.
 - Payslip preview: gross, employee PF/ESI, illustrative TDS, deductions, net, employer contribution estimates, employer cost. HR can export a CSV. Employees see only their own **published** statements.
-- Three **independent annual income-tax estimators**: India (old/new, resident rebate), UK (England/Wales/Northern Ireland, standard rate), US (federal individual *single* filing status only). All are illustrative and manually reviewed. They do **not** automatically enable UK/US payroll processing.
+- Five **independent annual income-tax estimators**: India (old/new, resident rebate), UK (standard and Scotland), US (four federal filing scenarios), Australia (full-year resident), UAE (employment salary). See the Country Tax Calculator guide for current fixed-year scope. All are illustrative and manually reviewed. They do **not** automatically enable UK/US payroll processing.
 - AI assistant: may provide an authenticated employee's **own** latest published simulated payslip summary and links to the tax calculator; no colleague's salary detail.
 
 ## India 2026–27 income tax assumptions
@@ -29,11 +29,11 @@ PF/ESI **do not mean eligibility is automatic.** PF is a simplified 12% of the *
 
 ## International tax estimates, NOT international payroll
 
-**United Kingdom:** 2026–27 ordinary employment earnings, standard Personal Allowance of £12,570 with the £1 per £2 taper over £100K, and 20%/40%/45% bands for England/Wales/Northern Ireland. Does not support Scotland's separate bands, tax codes, National Insurance, student loans, pension salary sacrifice, payroll cumulative PAYE or Real Time Information filing.
+**United Kingdom:** 2026–27 ordinary employment earnings, standard Personal Allowance of £12,570 with the £1 per £2 taper over £100K, and 20%/40%/45% bands for England/Wales/Northern Ireland. The separate Scotland reference option is also available. Does not support tax codes, National Insurance, student loans, pension salary sacrifice, payroll cumulative PAYE or Real Time Information filing.
 - [HMRC 2026–27 employer rates/thresholds](https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027)
 - [UK 2026–27 tax bands](https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past)
 
-**United States:** Calendar **2026** ordinary income, federal **single** tax schedule and $16,100 standard deduction. Does not support Head of Household/joint filing, Form W-4, federal withholding worksheets, Social Security/Medicare, state/local payroll rules, tax credits, tips/overtime special deductions, unemployment taxes, benefits or IRS filings.
+**United States:** Calendar **2026** ordinary income, federal reference filing schedules for single, married jointly, head of household and married separately. Does not support Form W-4, federal withholding worksheets, Social Security/Medicare, state/local payroll rules, tax credits, tips/overtime special deductions, unemployment taxes, benefits or IRS filings.
 - [IRS 2026 tax adjustments and standard deduction](https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill)
 - [IRS 2026 Publication 505 federal schedules](https://www.irs.gov/publications/p505)
 

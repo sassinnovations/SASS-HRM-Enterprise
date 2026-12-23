@@ -15,9 +15,9 @@ class ExpansionTest(unittest.TestCase):
         full, _, _, order = sql_objects(SCHEMA.read_text())
         patch = SCHEMA.parent.parent/'database/32_ENTERPRISE_FEATURE_DATA_ADD_ONLY.sql'
         new, _, fks, new_order = sql_objects(patch.read_text())
-        self.assertEqual(len(new),40)
-        self.assertEqual(len(required),380)
-        self.assertEqual(order[-90:-50],new_order)
+        self.assertEqual(len(new),len(FEATURE_DATA_TABLES))
+        self.assertEqual(len(required),311)
+        self.assertEqual([t for t in order if t in new],new_order)
         self.assertEqual(set(new),set(FEATURE_DATA_TABLES))
         self.assertTrue(set(new)<=FOUNDATION_ONLY | ACTIVE_EXTENSION_TABLES)
         self.assertTrue(all(s.startswith('CREATE TABLE IF NOT EXISTS ') for s in split_ddl(patch.read_text())))

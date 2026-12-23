@@ -60,7 +60,6 @@ export const PAGE_ROUTES: Record<string, string> = {
   performance: '/culture/performance-goals',
   performancecycles: '/culture/review-cycles',
   appraisals: '/culture/employee-appraisals',
-  checkins: '/culture/one-on-one-checkins',
   growthplans: '/culture/development-plans',
   feedbackrequests: '/culture/manager-feedback',
   followups: '/culture/performance-followups',

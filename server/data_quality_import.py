@@ -95,14 +95,14 @@ def validate_settings(s: ImportSettings) -> ImportSettings:
     if set(s.mapping) != set(FIELDS):
         raise HTTPException(422, 'All nine field mappings must be provided.')
     values = [v.strip() for v in s.mapping.values() if v.strip()]
-    if any(len(v) > 100 or any(c in v for c in '\r\n\x00') for v in values):
-        raise HTTPException(422, 'Column mapping names must be plain text of 100 characters or less.')
+    if any(len(v) > 100 or any(c in v for c in '\r\n\x00') or v.startswith(('=', '+', '-', '@')) for v in values):
+        raise HTTPException(422, 'Column mapping names must be plain text of 100 characters or less, without formula prefixes.')
     if len({v.casefold() for v in values}) != len(values):
         raise HTTPException(422, 'Two employee fields cannot use the same spreadsheet column.')
     if any(not s.mapping[field].strip() for field in REQUIRED):
         raise HTTPException(422, 'Required employee fields must have a column mapping.')
-    if s.sheet_name and ('/' in s.sheet_name or '\\' in s.sheet_name):
-        raise HTTPException(422, 'Enter a worksheet name, not a file path.')
+    if s.sheet_name and (len(s.sheet_name)>31 or any(c in s.sheet_name for c in '[]:*?/\\') or s.sheet_name.startswith("'") or s.sheet_name.endswith("'")):
+        raise HTTPException(422, 'Enter a valid Excel worksheet name (up to 31 characters).')
     return s
 
 
@@ -159,7 +159,7 @@ def _filename(request: Request) -> str:
         original = unquote(original)
     except Exception:
         pass
-    if not original or '/' in original or '\\' in original or '\x00' in original:
+    if not original or '/' in original or '\\' in original or any(ord(c)<32 or ord(c)==127 for c in original):
         raise HTTPException(422, 'Provide a valid .csv or .xlsx filename.')
     if len(original) > 180 or not original.lower().endswith(('.csv', '.xlsx')):
         raise HTTPException(422, 'Only .csv and .xlsx files are supported (180-character filename limit).')
@@ -183,6 +183,39 @@ def _header(value) -> str:
     return str(value or '').strip().casefold()
 
 
+def _open_workbook(content: bytes):
+    if not zipfile.is_zipfile(io.BytesIO(content)):
+        raise ValueError('Not a valid XLSX file')
+    with zipfile.ZipFile(io.BytesIO(content)) as archive:
+        if len(archive.namelist()) > 2500 or sum(i.file_size for i in archive.infolist()) > MAX_UNCOMPRESSED:
+            raise HTTPException(413, 'Excel workbook exceeds the safe decompressed-size limit.')
+    from openpyxl import load_workbook
+    return load_workbook(io.BytesIO(content), read_only=True, data_only=False, keep_links=False)
+
+
+def _workbook_sheets(content: bytes):
+    try:
+        book = _open_workbook(content)
+        try:
+            return {'worksheets': book.sheetnames}
+        finally:
+            book.close()
+    except HTTPException:
+        raise
+    except ImportError as exc:
+        raise HTTPException(503, 'Excel reading requires openpyxl.') from exc
+    except (ValueError, KeyError, EOFError, OSError, zipfile.BadZipFile, TypeError, IndexError, ElementTree.ParseError) as exc:
+        raise HTTPException(422, 'Invalid or unsupported Excel workbook.') from exc
+
+
+@app.post('/api/admin/data-quality/import/worksheets')
+async def inspect_worksheets(request: Request, user=Depends(require_hr)):
+    filename, binary = await _upload(request)
+    if not filename.lower().endswith('.xlsx'):
+        raise HTTPException(422, 'Worksheet discovery is available for XLSX files only.')
+    return await run_in_threadpool(_workbook_sheets, binary)
+
+
 def _parse_file(filename: str, content: bytes, settings: ImportSettings):
     if filename.lower().endswith('.csv'):
         try:
@@ -199,17 +232,13 @@ def _parse_file(filename: str, content: bytes, settings: ImportSettings):
             raise HTTPException(422, 'CSV must use UTF-8 text and valid CSV formatting.') from exc
     else:
         try:
-            if not zipfile.is_zipfile(io.BytesIO(content)):
-                raise ValueError('Not a valid XLSX file')
-            with zipfile.ZipFile(io.BytesIO(content)) as z:
-                if len(z.namelist()) > 2500 or sum(i.file_size for i in z.infolist()) > MAX_UNCOMPRESSED:
-                    raise HTTPException(413,'Excel workbook exceeds the safe decompressed-size limit.')
-            from openpyxl import load_workbook
-            wb = load_workbook(io.BytesIO(content), read_only=True, data_only=False, keep_links=False)
+            wb = _open_workbook(content)
             try:
                 if settings.sheet_name and settings.sheet_name not in wb.sheetnames:
                     raise HTTPException(422, 'Configured worksheet was not found in this workbook.')
                 sheet = wb[settings.sheet_name] if settings.sheet_name else wb.worksheets[0]
+                if sheet.max_column is not None and sheet.max_column > 100:
+                    raise HTTPException(422, 'Excel worksheets may contain at most 100 columns.')
                 parsed = sheet.iter_rows(values_only=False)
                 first = next(parsed, [])
                 header = [cell.value for cell in first]
@@ -250,7 +279,7 @@ def _date_value(value, mode):
 
 def _collect(conn, filename, binary, settings: ImportSettings):
     columns, values = _parse_file(filename,binary,settings)
-    names = {_header(v):i for i,v in enumerate(columns)}
+    names = {_header(v):i for i,v in enumerate(columns) if _header(v)}
     mapping = {}
     for field in FIELDS:
         candidates = [settings.mapping[field]]
@@ -261,16 +290,20 @@ def _collect(conn, filename, binary, settings: ImportSettings):
         if index is None and field in REQUIRED:
             raise HTTPException(422, f'Missing required spreadsheet column: {settings.mapping[field]}')
         mapping[field] = index
+    resolved = [i for i in mapping.values() if i is not None]
+    if len(resolved) != len(set(resolved)):
+        raise HTTPException(422, 'Two employee fields resolve to the same spreadsheet column. Check column mapping.')
     known_emails={str(v).casefold() for r in conn.execute('SELECT email,work_email FROM employees') for v in (r['email'],r['work_email']) if v}
     known_codes={str(r['code']).casefold() for r in conn.execute('SELECT code FROM employees')}
+    departments={str(r['name']).strip().casefold():str(r['name']) for r in conn.execute('SELECT name FROM departments')}
     seen_emails=set();seen_codes=set()
     records=[]; errors=[]; duplicates=[]; processed=0
     for row_number,row in enumerate(values,2):
-        if len(row) > 100:
-            errors.append({'row':row_number,'issues':['Too many columns']});continue
         if settings.skip_blank_rows and not any(v is not None and str(v).strip() for v in row):
             continue
         processed += 1
+        if len(row) > 100 or any(v is not None and str(v).strip() for v in row[len(columns):]):
+            errors.append({'row':row_number,'issues':['Data extends beyond the spreadsheet header']});continue
         payload={}
         invalid_formula=[]
         for field, col in mapping.items():
@@ -293,7 +326,8 @@ def _collect(conn, filename, binary, settings: ImportSettings):
             item=EmployeeImportItem.model_validate(payload)
         except ValidationError as exc:
             errors.append({'row':row_number,'issues':[f'{".".join(map(str,e["loc"]))}: {e["msg"]}' for e in exc.errors()][:5]});continue
-        code=item.code.casefold(); email=item.email.casefold()
+        # Identity comparisons use the same trimmed representation as the INSERT.
+        code=item.code.strip().casefold(); email=item.email.strip().casefold()
         if code in known_codes or email in known_emails or code in seen_codes or email in seen_emails:
             if settings.duplicate_mode=='skip':
                 duplicates.append(row_number)
@@ -301,6 +335,7 @@ def _collect(conn, filename, binary, settings: ImportSettings):
                 errors.append({'row':row_number,'issues':['Duplicate employee code or work email']})
             continue
         seen_codes.add(code);seen_emails.add(email)
+        item=item.model_copy(update={'department':departments.get(item.department.strip().casefold(),item.department)})
         records.append((row_number,item))
     if processed == 0:
         raise HTTPException(422,'Spreadsheet has no employee rows.')
@@ -312,7 +347,7 @@ def _collect(conn, filename, binary, settings: ImportSettings):
         # Validation must be all-or-nothing; never save the valid subset if other rows are invalid.
         records=[]
     return {'columns':columns,'total':processed,'valid':len(records),'skipped':len(duplicates),
-            'errors':errors[:100],'error_count':len(errors),'sample':[
+            'errors':errors,'error_count':len(errors),'skipped_rows':duplicates,'sample':[
               {'row':row_id,'code':x.code,'name':x.name,'department':x.department} for row_id,x in records[:10]]}, records
 
 
@@ -320,11 +355,16 @@ def _source_digest(filename: str, contents: bytes) -> str:
     return hashlib.sha256(filename.encode('utf-8') + b'\0' + contents).hexdigest()
 
 
-def _token(uid: int, filename: str, contents: bytes, settings: ImportSettings) -> str:
+def _selection_digest(records, skipped_rows) -> str:
+    data={'records':[(row,item.model_dump(mode='json')) for row,item in records], 'skipped_rows':skipped_rows}
+    return hashlib.sha256(json.dumps(data,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
+
+
+def _token(uid: int, filename: str, contents: bytes, settings: ImportSettings, selection: str) -> str:
     digest=_source_digest(filename,contents)
     config_hash=hashlib.sha256(settings.model_dump_json().encode()).hexdigest()
     expires=int((datetime.now(timezone.utc)+timedelta(minutes=15)).timestamp())
-    data=f'{uid}:{digest}:{config_hash}:{expires}'
+    data=f'{uid}:{digest}:{config_hash}:{expires}:{selection}'
     encoded=base64.urlsafe_b64encode(data.encode()).decode().rstrip('=')
     mac=hmac.new(JWT_SECRET.encode(),encoded.encode(),hashlib.sha256).hexdigest()
     return encoded+'.'+mac
@@ -336,10 +376,11 @@ def _verify_token(token: str, uid: int, filename: str, contents: bytes, settings
         expected=hmac.new(JWT_SECRET.encode(),encoded.encode(),hashlib.sha256).hexdigest()
         if not hmac.compare_digest(expected,signature):raise ValueError()
         data=base64.urlsafe_b64decode(encoded+'='*(-len(encoded)%4)).decode().split(':')
-        if len(data)!=4 or data[0]!=str(uid):raise ValueError()
+        if len(data)!=5 or data[0]!=str(uid):raise ValueError()
         if data[1]!=_source_digest(filename,contents):raise ValueError()
         if data[2]!=hashlib.sha256(settings.model_dump_json().encode()).hexdigest():raise ValueError()
         if int(data[3])<int(datetime.now(timezone.utc).timestamp()):raise ValueError()
+        return data[4]
     except (ValueError, TypeError, UnicodeDecodeError, binascii.Error) as exc:
         raise HTTPException(409,'Import preview has expired or settings/file changed. Preview the file again.') from exc
 
@@ -370,8 +411,8 @@ async def preview_import(request: Request,user=Depends(require_hr)):
 def _preview_employee_file(filename, binary, actor_id):
     with db() as conn:
         settings=validate_settings(_get_settings(conn))
-        result,_=_collect(conn,filename,binary,settings)
-    result['preview_token']=_token(actor_id,filename,binary,settings) if not result['error_count'] and result['valid'] else ''
+        result,records=_collect(conn,filename,binary,settings)
+    result['preview_token']=_token(actor_id,filename,binary,settings,_selection_digest(records,result['skipped_rows'])) if not result['error_count'] and result['valid'] else ''
     return result
 
 
@@ -388,9 +429,9 @@ def _commit_employee_file(filename, binary, token, actor_id):
     try:
         with db() as conn:
             settings=validate_settings(_get_settings(conn))
-            _verify_token(token,actor_id,filename,binary,settings)
+            selection=_verify_token(token,actor_id,filename,binary,settings)
             preview,records=_collect(conn,filename,binary,settings)
-            if preview['error_count'] or not records:
+            if preview['error_count'] or not records or not hmac.compare_digest(selection,_selection_digest(records,preview['skipped_rows'])):
                 raise HTTPException(409,'Source data changed or validation failed. No employees imported; preview again.')
             for _,item in records:
                 password=secrets.token_urlsafe(40)
@@ -413,19 +454,99 @@ def _commit_employee_file(filename, binary, token, actor_id):
         raise HTTPException(409,'Employee record changed concurrently. No records imported; preview the file again.') from exc
 
 
+def _history_filter(search: str, outcome: str):
+    clauses, args = [], []
+    if search.strip():
+        # INSTR treats %, _ and other spreadsheet filename characters literally.
+        clauses.append("(INSTR(LOWER(h.filename), ?) > 0 OR INSTR(LOWER(COALESCE(e.name, '')), ?) > 0)")
+        args.extend([search.strip().lower()] * 2)
+    if outcome == 'with_skips':
+        clauses.append('h.duplicate_rows > 0')
+    elif outcome == 'without_skips':
+        clauses.append('h.duplicate_rows = 0')
+    return clauses, args
+
+
+_HISTORY_FROM = ' FROM hr_data_quality_import_history h LEFT JOIN employees e ON e.id=h.actor_id '
+_HISTORY_COLUMNS = 'h.id,h.filename,h.source_rows,h.created_rows,h.duplicate_rows,h.actor_id,h.created_at,e.name AS actor_name'
+
+
+def _history_query(conn, search, outcome, before_id=None, limit=50):
+    clauses,args = _history_filter(search,outcome)
+    if before_id is not None:
+        clauses.append('h.id < ?'); args.append(before_id)
+    where = 'WHERE ' + ' AND '.join(clauses) if clauses else ''
+    return [dict(row) for row in conn.execute('SELECT '+_HISTORY_COLUMNS+_HISTORY_FROM+where+' ORDER BY h.id DESC LIMIT ?', (*args,limit))]
+
+
 @app.get('/api/admin/data-quality/import/history')
-def import_history(user=Depends(require_hr)):
+def import_history(before_id: int | None = Query(None, ge=1), search: str = Query('',max_length=180),
+                   outcome: Literal['all','with_skips','without_skips']='all', user=Depends(require_hr)):
     with db() as conn:
-        return [dict(row) for row in conn.execute('''SELECT id,filename,source_rows,created_rows,
-           duplicate_rows,actor_id,created_at FROM hr_data_quality_import_history ORDER BY id DESC LIMIT 50''')]
+        return _history_query(conn,search,outcome,before_id)
+
+
+@app.get('/api/admin/data-quality/import/history/summary')
+def import_history_summary(search: str = Query('',max_length=180),
+                           outcome: Literal['all','with_skips','without_skips']='all', user=Depends(require_hr)):
+    clauses,args = _history_filter(search,outcome)
+    where = 'WHERE ' + ' AND '.join(clauses) if clauses else ''
+    with db() as conn:
+        return dict(conn.execute('SELECT COUNT(*) AS batches, COALESCE(SUM(h.source_rows),0) AS source_rows, COALESCE(SUM(h.created_rows),0) AS created_rows, COALESCE(SUM(h.duplicate_rows),0) AS skipped_rows'+_HISTORY_FROM+where,args).fetchone())
+
+
+@app.get('/api/admin/data-quality/import/history/export.csv')
+def import_history_export(search: str = Query('',max_length=180),
+                          outcome: Literal['all','with_skips','without_skips']='all', user=Depends(require_hr)):
+    def safe(value):
+        text=str(value if value is not None else '')
+        return "'"+text if text.lstrip().startswith(('=','+','-','@')) or text.startswith(('\t','\r','\n')) else text
+    with db() as conn:
+        records=_history_query(conn,search,outcome,limit=10001)
+        if len(records)>10000:
+            raise HTTPException(413,'More than 10,000 matching batches. Narrow the history filters before exporting.')
+        output=io.StringIO()
+        writer=csv.writer(output)
+        keys=('id','filename','source_rows','created_rows','duplicate_rows','actor_id','actor_name','created_at')
+        writer.writerow(keys)
+        writer.writerows([safe(row[key]) for key in keys] for row in records)
+        audit(conn,user['id'],'quality.import.history_exported','hr-data-import',f'Exported {len(records)} import history batches.')
+    return Response('\ufeff'+output.getvalue(),media_type='text/csv; charset=utf-8',headers={'Content-Disposition':'attachment; filename="sass-hris-import-history.csv"','Cache-Control':'no-store'})
 
 
 @app.get('/api/admin/data-quality/import/template.csv')
 def import_template(user=Depends(require_hr)):
     with db() as conn:
-        settings=_get_settings(conn)
+        settings=validate_settings(_get_settings(conn))
     out=io.StringIO()
-    csv.writer(out).writerow([settings.mapping[key] or key for key in FIELDS])
+    csv.writer(out).writerow([settings.mapping[key].strip() for key in FIELDS if settings.mapping[key].strip()])
     return Response(out.getvalue(),media_type='text/csv; charset=utf-8',headers={
         'Content-Disposition':'attachment; filename="sass-hrm-employee-import-template.csv"',
+        'Cache-Control':'no-store'})
+
+
+@app.get('/api/admin/data-quality/import/template.xlsx')
+def import_excel_template(user=Depends(require_hr)):
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+    with db() as conn:
+        settings=validate_settings(_get_settings(conn))
+    book=Workbook()
+    sheet=book.active
+    # Use the configured worksheet so the downloaded file can be imported directly.
+    sheet.title=settings.sheet_name or 'Employees'
+    sheet.append([settings.mapping[key].strip() for key in FIELDS if settings.mapping[key].strip()])
+    for cell in sheet[1]:
+        cell.data_type='s'
+        cell.font=Font(bold=True,color='FFFFFF')
+        cell.fill=PatternFill('solid',fgColor='183B67')
+        sheet.column_dimensions[cell.column_letter].width=max(20,min(60,len(str(cell.value))+5))
+        # Preserve employee codes as text, including leading zeroes.
+        sheet.column_dimensions[cell.column_letter].number_format='@'
+    sheet.freeze_panes='A2'
+    out=io.BytesIO()
+    book.save(out)
+    book.close()
+    return Response(out.getvalue(),media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',headers={
+        'Content-Disposition':'attachment; filename="sass-hrm-employee-import-template.xlsx"',
         'Cache-Control':'no-store'})

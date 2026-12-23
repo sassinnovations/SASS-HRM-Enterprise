@@ -14,19 +14,26 @@ export function asList<T>(value: unknown): T[] {
 
 let sessionEventToken: string | null = null;
 let connectionUnavailable = false;
+export function reportHrmConnectionLost(): void {
+  if (connectionUnavailable) return;
+  connectionUnavailable = true;
+  window.dispatchEvent(new Event(HRM_CONNECTION_LOST));
+}
 
 export async function hrmFetch(input: RequestInfo | URL, init: RequestInit = {}, timeoutMs: number = DEFAULT_API_TIMEOUT_MS): Promise<Response> {
   const controller = new AbortController();
   let timedOut = false;
   const timeout = window.setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
-  const callerSignal = init.signal;
+  const callerSignal = init.signal ?? (input instanceof Request ? input.signal : undefined);
   const cancel = () => controller.abort();
   if (callerSignal?.aborted) controller.abort();
   else callerSignal?.addEventListener('abort', cancel, { once: true });
   try {
     const response = await fetch(input, { ...init, signal: controller.signal, cache: init.cache ?? 'no-store' });
     // Only a successful request confirms connectivity; 403 is a permission denial, not logout.
-    if (response.ok && connectionUnavailable) {
+    if ([502, 503, 504].includes(response.status)) {
+      reportHrmConnectionLost();
+    } else if (response.ok && connectionUnavailable) {
       connectionUnavailable = false;
       window.dispatchEvent(new Event(HRM_CONNECTION_RESTORED));
     }
@@ -44,10 +51,7 @@ export async function hrmFetch(input: RequestInfo | URL, init: RequestInit = {},
     return response;
   } catch (error) {
     if (callerSignal?.aborted && !timedOut) throw error;
-    if (!connectionUnavailable) {
-      connectionUnavailable = true;
-      window.dispatchEvent(new Event(HRM_CONNECTION_LOST));
-    }
+    reportHrmConnectionLost();
     if (timedOut) throw new Error('The server took too long to respond. Check the API connection and use Refresh data.');
     throw new Error('Cannot connect to the SASS HRM API. Check the configured API URL and backend health, then use Refresh data.');
   } finally {

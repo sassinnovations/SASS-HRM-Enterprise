@@ -21,7 +21,7 @@ Run `CHECK_FILE_UPLOAD_SETTINGS.bat` on Windows for the isolated scanner/profile
 
 - SQLite-backed role-scoped backend feature suites and route registry/static checks.
 - New real-socket ClamAV protocol simulation plus API tests for clean upload, blocked malware, encrypted data, permissions, size/type validation, download/delete, scanner/key failures. Simulator is **not** a genuine antivirus scan.
-- Existing profile photo, HRIS import, and API smoke tests. See the [full upload audit](../UPLOAD_AUDIT_RELEASE_NOTES.md) for the complete workflow inventory, new checks and limitations.
+- Existing profile photo, HRIS import, and API smoke tests. See the [full upload audit](RELEASE_HISTORY.md#guide-upload-audit-release-notes) for the complete workflow inventory, new checks and limitations.
 
 ## Remaining environment-dependent verification
 

@@ -35,11 +35,7 @@ jobs:
           SASS_HRM_TESTING: '1'
           DB_ENGINE: sqlite
           JWT_SECRET: test-only-strong-secret-string-0123456789-abcdef
-        run: |
-          for test_file in *_test.py; do
-            echo "Running $test_file"
-            python "$test_file"
-          done
+        run: python ../scripts/run-release-regression.py --workers 2
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -52,3 +48,4 @@ jobs:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
       - run: npm run build
+      - run: node --test tests/*.cjs

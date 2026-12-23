@@ -18,7 +18,7 @@ import sqlite3
 from datetime import date, datetime, timezone, timedelta
 from typing import Literal
 
-from fastapi import Depends, HTTPException
+from fastapi import Response, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from main import app, db, audit, hash_password, require_hr, DB_ENGINE
@@ -90,14 +90,20 @@ def save_company_profile(body:CompanyProfile,user=Depends(require_hr)):
 def setup_overview(user=Depends(require_hr)):
     with db() as conn:
         counts={}
-        for name,table in (('employees','employees'),('active_accounts','employees'),('departments','departments'),('leave_types','leave_entitlements'),('policies','policies'),('holidays','holidays'),('skills','skill_catalog')):
+        for name,table in (('employees','employees'),('active_accounts','employees'),('inactive_accounts','employees'),('deleted_accounts','employees'),('departments','departments'),('leave_types','leave_entitlements'),('policies','policies'),('holidays','holidays'),('skills','skill_catalog')):
             try:
                 if name == 'active_accounts':
-                    counts[name]=int(conn.execute('SELECT COUNT(*) FROM employees WHERE account_active=1').fetchone()[0])
+                    counts[name]=int(conn.execute('SELECT COUNT(*) FROM employees WHERE account_active=1 AND account_deleted_at IS NULL').fetchone()[0])
+                elif name == 'inactive_accounts':
+                    counts[name]=int(conn.execute('SELECT COUNT(*) FROM employees WHERE account_active=0 AND account_deleted_at IS NULL').fetchone()[0])
+                elif name == 'deleted_accounts':
+                    counts[name]=int(conn.execute('SELECT COUNT(*) FROM employees WHERE account_deleted_at IS NOT NULL').fetchone()[0])
+                elif name == 'employees':
+                    counts[name]=int(conn.execute('SELECT COUNT(*) FROM employees WHERE account_deleted_at IS NULL').fetchone()[0])
                 else:
                     counts[name]=int(conn.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0])
-            except Exception:
-                counts[name]=0
+            except Exception as exc:
+                raise HTTPException(503, f'Could not verify setup count: {name}. Check database schema and connection.') from exc
         profile=bool(conn.execute('SELECT 1 FROM organization_profile WHERE id=1').fetchone())
         office_count=int(conn.execute('SELECT COUNT(*) FROM organization_offices WHERE is_active=1').fetchone()[0])
         preferences=bool(conn.execute('SELECT 1 FROM organization_preferences WHERE id=1').fetchone())
@@ -109,22 +115,24 @@ def setup_overview(user=Depends(require_hr)):
         {'key':'departments','label':'Departments','ready':counts['departments']>0,'hint':'Create your actual business units'},
         {'key':'employees','label':'Workforce records','ready':counts['employees']>1,'hint':'Add staff individually or import a reviewed CSV'},
         {'key':'leave','label':'Leave entitlements','ready':counts['leave_types']>0,'hint':'Configure applicable leave categories'},
-        {'key':'policies','label':'Published HR policies','ready':counts['policies']>0,'hint':'Publish your approved policies'},
-        {'key':'smtp','label':'Employee invitation emails','ready':smtp_ready,'hint':'Set SMTP host, port, user, password, sender and PUBLIC_APP_URL in server/.env, then use Send test email on this page.'},
+        {'key':'policies','label':'HR policy records','ready':counts['policies']>0,'hint':'Add approved HR policy records; publication status is not checked here'},
+        {'key':'smtp','label':'Employee invitation emails','ready':smtp_ready,'hint':'Set SMTP host, port, user, password, sender and PUBLIC_APP_URL. Test delivery using the Email server panel.'},
         {'key':'mysql','label':'MySQL connection','ready':DB_ENGINE=='mysql','hint':'Real SASS HRM must connect to MySQL, never a testing SQLite file'},
     ]
     return {'database_engine':DB_ENGINE,'backend_version':app.version,'checks':checks,'counts':counts,'completed':sum(1 for c in checks if c['ready']), 'total':len(checks)}
 
 
 @app.get('/api/admin/email/status')
-def email_server_status(user=Depends(require_hr)):
+def email_server_status(response: Response,user=Depends(require_hr)):
     """Non-secret SMTP readiness for the company setup console."""
+    response.headers['Cache-Control'] = 'no-store'
     return identity_mail_public_status()
 
 
 @app.post('/api/admin/email/test')
-def email_server_test(user=Depends(require_hr)):
+def email_server_test(response: Response,user=Depends(require_hr)):
     """Send one synthetic message to the signed-in administrator only."""
+    response.headers['Cache-Control'] = 'no-store'
     destination = str(user.get('email') or '').strip().lower()
     if not EMAIL.fullmatch(destination):
         raise HTTPException(422, 'Your administrator account does not have a usable work email')
@@ -146,7 +154,7 @@ def email_server_test(user=Depends(require_hr)):
     except IdentityMailDeliveryError as exc:
         raise HTTPException(503, 'Test email could not be sent; check the configured SMTP service') from exc
     with db() as conn:
-        audit(conn, user['id'], 'organization.email.test', f'employee:{user["id"]}', destination)
+        audit(conn, user['id'], 'organization.email.test', f'employee:{user["id"]}', 'Synthetic SMTP probe accepted')
     return {
         'message': f'Test email accepted by the SMTP server for {destination}. Confirm receipt in that inbox.',
         'destination': destination,
@@ -186,6 +194,9 @@ def review_batch(conn,items):
         row_errors=[]
         email=item.email.strip().lower()
         code=item.code.strip()
+        for field in ('name','designation','location'):
+            if len(getattr(item,field).strip())<2:
+                row_errors.append(f'{field.title()} must contain at least two non-whitespace characters')
         if not EMAIL.fullmatch(email):row_errors.append('Invalid email')
         if not CODE.fullmatch(code):row_errors.append('Employee code must use 2-40 letters, digits, dots, hyphens or underscores')
         if email in known_emails or email in seen_emails:row_errors.append('Duplicate employee email')
@@ -213,11 +224,12 @@ def commit_employee_import(batch:EmployeeCommitBatch,user=Depends(require_hr)):
             errors=review_batch(conn,batch.records)
             if errors:
                 raise HTTPException(422,detail={'message':'Import validation failed; no rows were saved','errors':errors})
+            departments={str(r['name']).strip().lower():str(r['name']) for r in conn.execute('SELECT name FROM departments')}
             for item in batch.records:
                 raw_password=secrets.token_urlsafe(40)  # Unusable until HR sends a one-time activation invitation.
                 conn.execute('''INSERT INTO employees(code,name,email,work_email,role,designation,department,location,work_mode,join_date,manager_id,password_hash,account_active)
                          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)''',
-                            (item.code.strip(),item.name.strip(),item.email.strip().lower(),item.email.strip().lower(),item.role,item.designation.strip(),item.department.strip(),item.location.strip(),item.work_mode,item.join_date.isoformat(),None,hash_password(raw_password),0))
+                            (item.code.strip(),item.name.strip(),item.email.strip().lower(),item.email.strip().lower(),item.role,item.designation.strip(),departments[item.department.strip().lower()],item.location.strip(),item.work_mode,item.join_date.isoformat(),None,hash_password(raw_password),0))
             audit(conn,user['id'],'employee.imported','employees',f'{len(batch.records)} inactive employee account(s) created via validated import')
     except sqlite3.IntegrityError:
         # A concurrent writer may insert an employee between preview and commit.

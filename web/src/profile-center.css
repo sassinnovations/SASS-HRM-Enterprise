@@ -82,3 +82,61 @@
 .profile-request-summary { padding: 10px 0; border-bottom: 1px solid #e8ebf3; }
 .profile-request-summary small { margin-left: 8px; color: #65728d; }
 .profile-request-summary p { margin: 6px 0; font-size: 12px; text-transform: capitalize; }
+
+/* Official work-detail request deletion */
+.official-request-actions{min-width:0;max-width:100%;flex:0 1 280px}.official-request-actions:empty{display:none}.official-delete-confirm{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #f3d3d8;border-radius:10px;background:#fffafb;min-width:0}.official-delete-confirm p{margin:0;white-space:normal;overflow-wrap:anywhere}.official-delete-confirm input{box-sizing:border-box;min-width:0}.official-delete-confirm button{white-space:normal}
+
+/* Phase 63: align the professional editor by actual card width.
+   Retain the shared UI control dimensions and original palette. */
+.profile-two-col{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
+.profile-professional-card{container:professional-profile / inline-size}
+.profile-professional-card .profile-card-heading{flex-wrap:wrap}
+.profile-professional-card .profile-photo-actions{display:grid;gap:8px;min-width:0}
+.profile-professional-card .profile-photo-actions strong,
+.profile-professional-card .profile-photo-actions small{width:auto;overflow-wrap:anywhere}
+.profile-photo-buttons{display:flex;align-items:center;gap:var(--hr-action-gap,.5rem);flex-wrap:wrap;min-width:0}
+.profile-professional-form{gap:16px}
+.profile-professional-fields{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:16px}
+.profile-professional-form .profile-field{min-width:0;gap:8px}
+.profile-professional-form .profile-field>span,
+.profile-professional-form .timezone-picker-label{font:600 var(--hr-text,.875rem)/1.4 var(--hr-ui-family,inherit)}
+.profile-professional-form .profile-field>:is(input,select,textarea){width:100%;box-sizing:border-box}
+
+/* The timezone's two controls share a full form row instead of making one
+   half of the preceding row much taller than its neighboring field. */
+.profile-professional-fields>.profile-timezone-field{
+ display:grid;
+ grid-column:1/-1;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ grid-template-areas:"label status" "search selection";
+ gap:8px 16px;
+ align-items:center;
+}
+.profile-timezone-field>.timezone-picker-label{grid-area:label}
+.profile-timezone-field>input{grid-area:search}
+.profile-timezone-field>select{grid-area:selection}
+.profile-timezone-field>small{
+ grid-area:status;
+ justify-self:end;
+ text-align:right;
+ font-weight:500;
+ line-height:1.4;
+ min-width:0;
+ overflow-wrap:anywhere;
+}
+.profile-professional-form .profile-edit-actions{align-items:center;gap:var(--hr-action-gap,.5rem)}
+.profile-professional-card .profile-reset p{margin:0 0 10px}
+@media(max-width:1100px){.profile-two-col{grid-template-columns:minmax(0,1fr)}}
+@container professional-profile (max-width:30rem){
+ .profile-professional-fields{grid-template-columns:minmax(0,1fr)}
+ .profile-professional-fields>.profile-timezone-field{
+  grid-template-columns:minmax(0,1fr);
+  grid-template-areas:"label" "search" "selection" "status";
+ }
+ .profile-timezone-field>small{justify-self:start;text-align:left}
+}
+@container professional-profile (max-width:24rem){
+ .profile-professional-card .profile-photo-settings{align-items:flex-start;flex-direction:column;gap:12px}
+ .profile-professional-card .profile-photo-actions{width:100%}
+ .profile-professional-form .profile-edit-actions>button{flex:1 1 100%}
+}

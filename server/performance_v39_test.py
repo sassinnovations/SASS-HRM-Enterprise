@@ -58,15 +58,6 @@ with tempfile.TemporaryDirectory() as work:
   assert c.post(endpoint+f'/appraisals/{app_id}/acknowledge',headers=manager).status_code==403
   assert c.post(endpoint+f'/appraisals/{app_id}/acknowledge',headers=alice).status_code==200
   assert c.post(endpoint+f'/appraisals/{app_id}/acknowledge',headers=alice).status_code==409
-  check={'employee_id':users['Alice'],'meeting_on':add_days(1),'discussion':'Reviewed project milestones and feedback.','action_items':'Document next steps'}
-  assert c.post(endpoint+'/checkins',headers=alice,json=check).status_code==403
-  assert c.post(endpoint+'/checkins',headers=other,json=check).status_code==403
-  assert c.post(endpoint+'/checkins',headers=manager,json={**check,'employee_id':users['Bob']}).status_code==403
-  meeting=c.post(endpoint+'/checkins',headers=manager,json=check);assert meeting.status_code==201,meeting.text
-  assert len(c.get(endpoint+'/checkins',headers=alice).json())==1
-  assert len(c.get(endpoint+'/checkins',headers=bob).json())==0
-  assert len(c.get(endpoint+'/checkins',headers=other).json())==0
-  assert len(c.get(endpoint+'/checkins',headers=manager).json())==1
   assert c.patch(endpoint+f'/cycles/{cycle_id}',headers=hr,json={'status':'Closed'}).status_code==200
   assert c.patch(endpoint+f'/cycles/{cycle_id}',headers=hr,json={'status':'Open'}).status_code==409
   assert c.post(endpoint+'/appraisals',headers=alice,json=self_body).status_code==409
@@ -74,5 +65,5 @@ with tempfile.TemporaryDirectory() as work:
    record=db.execute('SELECT manager_rating,acknowledged_at FROM performance_appraisals WHERE id=?',(app_id,)).fetchone()
    assert record['manager_rating']==4 and record['acknowledged_at']
    actions=[r['action'] for r in db.execute("SELECT action FROM audit_events WHERE action LIKE 'performance.%'")]
-   assert len(actions)>=7,actions
- print('PASS v3.9 performance: isolation, role guards, cycles, self-review, manager-review, acknowledgement, check-ins, audit')
+   assert len(actions)>=6,actions
+ print('PASS: performance cycles, self-review, manager-review, acknowledgement, audit and access control')

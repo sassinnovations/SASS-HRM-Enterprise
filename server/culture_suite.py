@@ -131,7 +131,7 @@ def create_career(body: CareerPlanCreate, user=Depends(current_user)):
     eid = body.employee_id or user['id']
     with db() as c:
         require_team(c, user, eid)
-        if not c.execute('SELECT id FROM employees WHERE id=?', (eid,)).fetchone():
+        if not c.execute('SELECT id FROM employees WHERE id=? AND account_deleted_at IS NULL', (eid,)).fetchone():
             raise HTTPException(404, 'Employee not found')
         cursor = c.execute('''INSERT INTO career_plans(employee_id,target_role,aspiration,target_date,
             manager_note,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)''',
@@ -269,7 +269,6 @@ def voice_decide(case_id: int, body: VoiceDecision, user=Depends(require_hr)):
             raise HTTPException(409, 'Invalid case status transition')
         if body.status in ('Resolved','Closed') and len(body.resolution_note.strip()) < 8:
             raise HTTPException(422, 'A human review note is required for resolution')
-        if body.status in ('Resolved','Closed') and c.execute('SELECT id FROM employee_voice_resolution_milestones WHERE case_id=? AND completed_at IS NULL LIMIT 1'+lock_clause(DB_ENGINE),(case_id,)).fetchone(): raise HTTPException(409,'Complete recorded resolution milestones first')
         c.execute('UPDATE employee_voice_cases SET status=?,resolution_note=?,updated_at=? WHERE id=?',
                   (body.status, body.resolution_note, now(), case_id))
         c.execute('INSERT INTO culture_case_status_history(case_kind,case_id,actor_id,old_status,new_status,created_at) VALUES(?,?,?,?,?,?)',
@@ -311,7 +310,7 @@ def discipline_create(body: DisciplineCreate, user=Depends(require_hr)):
     with db() as c:
         if body.employee_id == user['id']:
             raise HTTPException(403, 'Cannot open a disciplinary case about yourself')
-        if not c.execute('SELECT id FROM employees WHERE id=?', (body.employee_id,)).fetchone():
+        if not c.execute('SELECT id FROM employees WHERE id=? AND account_deleted_at IS NULL', (body.employee_id,)).fetchone():
             raise HTTPException(404, 'Employee not found')
         record = c.execute('''INSERT INTO discipline_cases(employee_id,created_by,category,summary,incident_date,outcome,employee_response,created_at,updated_at)
                               VALUES(?,?,?,?,?,?,?,?,?)''', (body.employee_id, user['id'], body.category, body.summary,
@@ -492,7 +491,6 @@ def service_decide(request_id:int,body:ServiceRequestDecision,user=Depends(requi
             raise HTTPException(409,'Invalid request status transition')
         if body.status in ('Fulfilled','Declined') and len(body.hr_response.strip())<5:
             raise HTTPException(422,'HR resolution note is required')
-        if body.status in ('Fulfilled','Declined') and c.execute('SELECT id FROM service_request_sla_pauses WHERE request_id=? AND resumed_at IS NULL LIMIT 1'+lock_clause(DB_ENGINE),(request_id,)).fetchone(): raise HTTPException(409,'Resume or remove the open pause before finalizing the request')
         c.execute('UPDATE service_requests SET status=?,hr_response=?,updated_at=? WHERE id=?',
                   (body.status,body.hr_response,now(),request_id))
         audit(c,user['id'],'requestdesk.request.status',f'service_requests:{request_id}',body.status)

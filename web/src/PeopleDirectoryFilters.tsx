@@ -26,10 +26,10 @@ export function accountTier(row:PeopleRow){
  return row.role==='admin'?'HR Administrator':row.role==='manager'?'Manager':'Employee';
 }
 export const matchesEmployee=(row:PeopleRow,filter:EmployeeFilters)=>
- (!filter.department||row.department===filter.department)&&(!filter.location||row.location===filter.location)&&
+ !row.account_deleted_at&&(!filter.department||row.department===filter.department)&&(!filter.location||row.location===filter.location)&&
  (!filter.mode||row.work_mode===filter.mode)&&wordsMatch(filter.query,[row.code,row.name,row.designation,row.department,row.location,row.work_mode]);
 export const matchesAccount=(row:PeopleRow,filter:AccountFilters)=>
- (filter.focus===null||Number(row.id)===filter.focus)&&(!filter.status||accountStatus(row)===filter.status)&&
+ (!row.account_deleted_at||filter.status==='Permanently deleted')&&(filter.focus===null||Number(row.id)===filter.focus)&&(!filter.status||accountStatus(row)===filter.status)&&
  (!filter.tier||accountTier(row)===filter.tier)&&
  wordsMatch(filter.query,[row.code,row.name,row.location,row.account_deleted_at?null:row.email,row.work_email,accountStatus(row),accountTier(row)]);
 const options=(rows:PeopleRow[],get:(row:PeopleRow)=>unknown)=>[...new Set(rows.map(row=>String(get(row)??'')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));

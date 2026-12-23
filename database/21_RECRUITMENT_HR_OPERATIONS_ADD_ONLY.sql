@@ -151,40 +151,7 @@ CREATE TABLE IF NOT EXISTS employee_onboarding_task_assignments (
   INDEX idx_onboarding_due (due_on,completion_status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_employment_verification_requests (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  request_type VARCHAR(64) NOT NULL,
-  external_reference VARCHAR(191) NOT NULL DEFAULT '',
-  request_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
-  requested_by BIGINT NOT NULL,
-  verified_by BIGINT NULL,
-  verified_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (requested_by) REFERENCES employees(id),
-  FOREIGN KEY (verified_by) REFERENCES employees(id),
-  INDEX idx_employment_verify_employee (employee_id,created_at),
-  INDEX idx_employment_verify_status (request_status,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_policy_exception_requests (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  policy_id BIGINT NULL,
-  exception_type VARCHAR(80) NOT NULL,
-  justification VARCHAR(1200) NOT NULL,
-  decision_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
-  requested_by BIGINT NOT NULL,
-  approved_by BIGINT NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (policy_id) REFERENCES policies(id) ON DELETE SET NULL,
-  FOREIGN KEY (requested_by) REFERENCES employees(id),
-  FOREIGN KEY (approved_by) REFERENCES employees(id),
-  INDEX idx_policy_exception_employee (employee_id,decision_status),
-  INDEX idx_policy_exception_policy (policy_id,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Time and leave governance (2).
 CREATE TABLE IF NOT EXISTS attendance_location_exception_reviews (

@@ -32,23 +32,24 @@ with tempfile.TemporaryDirectory() as directory:
         assert client.get(path,headers=staff).status_code == 403
         catalog = client.get(path,headers=admin)
         assert catalog.status_code == 200, catalog.text
-        assert len(catalog.json()['features']) == 75
+        assert 'features' not in catalog.json()
         assert len(catalog.json()['datasets']) == len(DATASETS) == 26
         assert sorted(x['key'] for x in catalog.json()['datasets'] if x['importable']) == ['hr_task_templates', 'office_locations', 'service_categories']
         assert client.get('/api/admin/excel/export/employees.xlsx',headers=admin).status_code == 404
-        assert client.get('/api/admin/excel/export/employee_directory.xlsx',headers=staff).status_code == 403
-        response=client.get('/api/admin/excel/export/employee_directory.xlsx',headers=admin)
+        assert client.get('/api/admin/excel/export/employee_directory.xlsx',headers=staff).status_code == 404
+        assert client.get('/api/admin/excel/export/employee_directory.xlsx',headers=admin).status_code == 404
+        response=client.get('/api/admin/excel/database.xlsx',headers=admin)
         assert response.status_code==200,response.text
         with zipfile.ZipFile(io.BytesIO(response.content)) as z:
             assert 'xl/worksheets/sheet1.xml' in z.namelist()
-            data=z.read('xl/worksheets/sheet1.xml').decode()
+            data=z.read('xl/worksheets/sheet2.xml').decode()
             assert 'admin@example.org' in data and 'password_hash' not in data and 'StrongPassword123!' not in data
             ET.fromstring(data)
         with main.db() as conn:
             conn.execute("UPDATE employees SET designation=? WHERE code='TEX'", ('=HYPERLINK("evil")',))
-        response=client.get('/api/admin/excel/export/employee_directory.xlsx',headers=admin)
+        response=client.get('/api/admin/excel/database.xlsx',headers=admin)
         with zipfile.ZipFile(io.BytesIO(response.content)) as z:
-            data=z.read('xl/worksheets/sheet1.xml').decode()
+            data=z.read('xl/worksheets/sheet2.xml').decode()
             assert "'=HYPERLINK" in data, 'Injection-leading formula must be escaped as plain Excel text'
         assert client.get('/api/admin/excel/template/employee_directory.xlsx',headers=admin).status_code==404
         assert client.get('/api/admin/excel/database.xlsx?limit=2',headers=staff).status_code==403
@@ -103,4 +104,4 @@ with tempfile.TemporaryDirectory() as directory:
         with main.db() as conn:
             events=[x['action'] for x in conn.execute('SELECT action FROM audit_events ORDER BY id')]
             assert events.count('excel.import_create') == 3 and 'excel.export_workbook' in events
-        print('PASS: 75 feature links, 26 curated Excel sheets, roles, formula safety, 3 create-only imports, preview signature, duplicate/atomic validation, existing editor compatibility and audit')
+        print('PASS: Retired feature links and individual exports absent, 26 curated Excel sheets, roles, formula safety, 3 create-only imports, preview signature, duplicate/atomic validation, existing editor compatibility and audit')

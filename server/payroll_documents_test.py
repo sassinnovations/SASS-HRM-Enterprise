@@ -255,4 +255,16 @@ with tempfile.TemporaryDirectory(prefix='sass-payroll-docs-') as d:
         # Future salary package edits do not affect published monthly or annual amounts.
         r=client.put(f'/api/payroll-v2/salary-packages/{eid}',headers=hr,json={'employee_id':eid,'basic':90000,'hra':10000,'allowance':10000});assert r.status_code==200,r.text
         assert client.get('/api/payroll-v2/payslip-archive',headers=staff).json()[0]['net']==67300
+        # Deleting sign-in hides the current salary package and roster entry, never the archived salary.
+        response=client.request('DELETE',f'/api/admin/accounts/{eid}',headers=hr,json={'confirm_code':'TEST01'})
+        assert response.status_code==200,response.text
+        assert eid not in {x['employee_id'] for x in client.get('/api/payroll-v2/salary-packages',headers=hr).json()}
+        assert eid in {x['employee_id'] for x in client.get('/api/payroll-v2/salary-packages?include_deleted=true',headers=hr).json()}
+        assert eid not in {x['id'] for x in client.get(roster,headers=hr).json()}
+        deleted=next(x for x in client.get(roster+'?include_deleted=true',headers=hr).json() if x['id']==eid)
+        assert deleted['deleted']==1 and deleted['has_published']==1 and deleted['active']==0
+        assert client.get(monthly+'/pdf',headers=hr).status_code==200
+        assert client.get(annual+'/docx',headers=hr).status_code==200
+        assert client.get(monthly+'/pdf',headers=staff).status_code==401
+        assert client.get(roster+'?include_deleted=true',headers=other_staff).status_code==403
 print('PASS HR-only draft/reviewed monthly and annual previews; monthly payroll correction and deletion, immutable publication, private PDF/DOCX and yearly statements, employee-specific ZIP, branding upload/replace/remove/restore, concurrency, permissions and audit history')

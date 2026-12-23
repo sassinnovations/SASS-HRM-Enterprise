@@ -16,7 +16,8 @@ SHARED = ('employees', 'audit_events')
 WORKSPACE_TABLES = {
     'Team leave & coverage planner': (
         'organization_profile', 'leave_requests', 'holidays', 'leave_coverage_settings', 'leave_coverage_warning_options',
-        'leave_coverage_manual_plans', 'leave_coverage_personal_preferences',
+        'leave_coverage_manual_plans', 'leave_coverage_personal_preferences', 'leave_coverage_handover_tasks',
+        'employee_service_view_settings', 'audit_events',
     ),
     'My requests & shortcuts': (
         'leave_requests', 'tickets', 'expenses', 'offboarding', 'work_mode_requests',

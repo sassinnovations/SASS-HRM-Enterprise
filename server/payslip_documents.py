@@ -188,19 +188,19 @@ def archive_index(employee_id:int|None=None,user=Depends(current_user)):
         return Response(json.dumps(result),media_type='application/json',headers={'Cache-Control':'no-store, private'})
 
 @app.get('/api/payroll-v2/payslip-employees')
-def archive_employees(user=Depends(require_hr)):
+def archive_employees(include_deleted:bool=False,user=Depends(require_hr)):
     # A roster is not a payroll archive: employees must be selectable even before
     # their first published run. Preserve access to historical former employees.
     with db() as c:
-        people=rows(c.execute("""SELECT e.id,e.code,e.name,e.department,
+        people=rows(c.execute("""SELECT e.id,e.code,e.name,e.department,CASE WHEN e.account_deleted_at IS NULL THEN 0 ELSE 1 END AS deleted,
             CASE WHEN published.employee_id IS NULL THEN 0 ELSE 1 END AS has_published,
             CASE WHEN e.account_deleted_at IS NOT NULL OR e.account_active=0 THEN 0 ELSE 1 END AS active
             FROM employees e LEFT JOIN (
                 SELECT DISTINCT i.employee_id FROM pay_items_v2 i
                 JOIN pay_runs_v2 r ON r.id=i.run_id WHERE r.status='Published'
             ) published ON published.employee_id=e.id
-            WHERE e.account_deleted_at IS NULL OR published.employee_id IS NOT NULL
-            ORDER BY e.name,e.code,e.id"""))
+            WHERE e.account_deleted_at IS NULL OR (?=1 AND published.employee_id IS NOT NULL)
+            ORDER BY e.name,e.code,e.id""",(int(include_deleted),)))
     return Response(json.dumps(people),media_type='application/json',headers={'Cache-Control':'no-store, private'})
 
 @app.get('/api/payroll-v2/payslip-archive-status/{employee_id}')

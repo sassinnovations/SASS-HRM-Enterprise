@@ -21,7 +21,8 @@ from fastapi import Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from main import app, audit, db, require_hr, require_manager
+from main import app, audit, db, require_hr, require_manager, DB_ENGINE
+from leave_rules import lock_clause, write_lock
 
 M = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
 R = '{http://schemas.openxmlformats.org/officeDocument/2006/relationships}'
@@ -604,6 +605,15 @@ def _clear_preview(conn) -> dict[str, int]:
         'recruitment_activity': 'candidate_activity',
         'hiring_reviews': 'hiring_stage_reviews',
         'hiring_events': 'hiring_stage_events',
+        'assessments': 'candidate_assessment_results',
+        'reference_checks': 'candidate_reference_check_reviews',
+        'talent_tags': 'recruitment_candidate_talent_tags',
+        'duplicate_reviews': 'candidate_duplicate_review_cases',
+        'stage_deadlines': 'candidate_stage_sla_cases',
+        'screening_responses': 'recruitment_screening_responses',
+        'interview_scorecards': 'recruitment_interview_scorecards',
+        'offer_approvals': 'candidate_offer_approvals',
+        'offer_responses': 'recruitment_offer_acceptance_events',
     }
     return {name: int(conn.execute(f'SELECT COUNT(*) AS n FROM {table}').fetchone()['n'])
             for name, table in sources.items()}
@@ -621,9 +631,9 @@ def preview_clear_all_candidates(user=Depends(require_hr)):
     """Read-only administrator preflight; never touches employee or job records."""
     with db() as conn:
         counts = _clear_preview(conn)
-    return {'counts': counts, 'blocked': bool(counts['interviews'] or counts['recruitment_activity']),
-            'message': ('Resolve linked interviews or recruitment activity first; no candidates were deleted.'
-                        if counts['interviews'] or counts['recruitment_activity']
+    return {'counts': counts, 'blocked': bool(counts['interviews'] or counts['recruitment_activity'] or counts['assessments'] or counts['reference_checks'] or counts['talent_tags'] or counts['duplicate_reviews'] or counts['stage_deadlines'] or counts['screening_responses'] or counts['interview_scorecards'] or counts['offer_approvals'] or counts['offer_responses']),
+            'message': ('Resolve linked interviews, assessments, reference checks, tags, duplicate reviews, stage deadlines, screening responses, scorecards, offer history or recruitment activity first; no candidates were deleted.'
+                        if counts['interviews'] or counts['recruitment_activity'] or counts['assessments'] or counts['reference_checks'] or counts['talent_tags'] or counts['duplicate_reviews'] or counts['stage_deadlines'] or counts['screening_responses'] or counts['interview_scorecards'] or counts['offer_approvals'] or counts['offer_responses']
                         else 'Eligible for administrator-confirmed deletion; take a MySQL backup first.')}
 
 
@@ -636,12 +646,15 @@ def clear_all_candidates(body: ClearCandidatesRequest, user=Depends(require_hr))
     """
     try:
         with db() as conn:
+            write_lock(conn,DB_ENGINE)
+            # Serialize destructive clear with review creation on the candidate parent.
+            conn.execute('SELECT id FROM candidates ORDER BY id'+lock_clause(DB_ENGINE)).fetchall()
             before = _clear_preview(conn)
             if (before['candidates'] != body.expected_candidates or
                     before['import_batches'] != body.expected_import_batches):
                 raise HTTPException(409,'Candidate data changed since preview. Refresh and review the counts again.')
-            if before['interviews'] or before['recruitment_activity']:
-                raise HTTPException(409, 'Linked interviews or recruitment activity must be resolved before clearing candidates. No data deleted.')
+            if before['interviews'] or before['recruitment_activity'] or before['assessments'] or before['reference_checks'] or before['talent_tags'] or before['duplicate_reviews'] or before['stage_deadlines'] or before['screening_responses'] or before['interview_scorecards'] or before['offer_approvals'] or before['offer_responses']:
+                raise HTTPException(409, 'Linked interviews, assessments, reference checks, tags, duplicate reviews, stage deadlines, screening responses, scorecards, offer history or recruitment activity must be resolved before clearing candidates. No data deleted.')
             if before['candidate_profiles']:
                 conn.execute('DELETE FROM candidate_profiles')
             if before['candidates']:
@@ -691,6 +704,9 @@ def remove_candidate_import(batch_id: int,
     """
     try:
         with db() as conn:
+            if mode == 'all':
+                write_lock(conn,DB_ENGINE)
+                conn.execute('SELECT c.id FROM candidates c JOIN candidate_profiles p ON p.candidate_id=c.id WHERE p.import_batch_id=? ORDER BY c.id'+lock_clause(DB_ENGINE),(batch_id,)).fetchall()
             batch = conn.execute("""SELECT id,sha256,file_size_bytes,archive_chunks,content_sha256
                                     FROM candidate_import_batches WHERE id=?""", (batch_id,)).fetchone()
             if not batch:
@@ -722,12 +738,14 @@ def remove_candidate_import(batch_id: int,
                             candidates_deleted=0, candidates_retained=candidate_count)
             if confirm != 'DELETE':
                 raise HTTPException(400, 'Type DELETE to confirm removing the Excel import and its candidate records.')
-            for dependent in ('interviews', 'candidate_activity'):
+            for dependent in ('interviews', 'candidate_activity', 'candidate_assessment_results', 'candidate_reference_check_reviews', 'recruitment_candidate_talent_tags', 'candidate_stage_sla_cases', 'recruitment_screening_responses', 'recruitment_interview_scorecards','candidate_offer_approvals','recruitment_offer_acceptance_events'):
                 linked = conn.execute(f"""SELECT 1 FROM {dependent} d JOIN candidate_profiles p
                                           ON p.candidate_id=d.candidate_id
                                           WHERE p.import_batch_id=? LIMIT 1""", (batch_id,)).fetchone()
                 if linked:
-                    raise HTTPException(409, 'Cannot delete imported candidates with linked interview or recruitment activity. Resolve those records first, or remove only the Excel file.')
+                    raise HTTPException(409, 'Cannot delete imported candidates with linked interviews, assessments, reference checks, tags, duplicate reviews, stage deadlines, screening responses, scorecards, offer history or recruitment activity. Resolve those records first, or remove only the Excel file.')
+            if conn.execute('''SELECT 1 FROM candidate_duplicate_review_cases d JOIN candidate_profiles p ON (p.candidate_id=d.candidate_id OR p.candidate_id=d.possible_duplicate_id) WHERE p.import_batch_id=? LIMIT 1''',(batch_id,)).fetchone():
+                raise HTTPException(409,'Imported candidates have protected duplicate-review history.')
             # InnoDB/SQLite reject unexpected future relationships, so the whole
             # transaction rolls back without partially deleting the import.
             deleted = conn.execute("""DELETE FROM candidates WHERE id IN
@@ -887,11 +905,17 @@ def edit_candidate(candidate_id: int, body: CandidateEdit, user=Depends(require_
 def delete_candidate(candidate_id: int, user=Depends(require_manager)):
     try:
         with db() as conn:
-            if not conn.execute('SELECT id FROM candidates WHERE id=?',(candidate_id,)).fetchone():
+            write_lock(conn,DB_ENGINE)
+            if not conn.execute('SELECT id FROM candidates WHERE id=?'+lock_clause(DB_ENGINE),(candidate_id,)).fetchone():
                 raise HTTPException(404,'Candidate not found')
             # Existing interviews/related hiring records must not be silently discarded.
             if conn.execute('SELECT 1 FROM interviews WHERE candidate_id=? LIMIT 1',(candidate_id,)).fetchone():
                 raise HTTPException(409,'Candidate has interview history. Remove dependent records using the authorized workflow first.')
+            for table in ('candidate_assessment_results','candidate_reference_check_reviews','recruitment_candidate_talent_tags','candidate_stage_sla_cases','recruitment_screening_responses','recruitment_interview_scorecards','candidate_offer_approvals','recruitment_offer_acceptance_events'):
+                if conn.execute(f'SELECT id FROM {table} WHERE candidate_id=? LIMIT 1'+lock_clause(DB_ENGINE),(candidate_id,)).fetchone():
+                    raise HTTPException(409,'Candidate has protected assessment, reference-check, tag, screening, scorecard, offer history or deadline records.')
+            if conn.execute('SELECT id FROM candidate_duplicate_review_cases WHERE candidate_id=? OR possible_duplicate_id=?'+lock_clause(DB_ENGINE),(candidate_id,candidate_id)).fetchone():
+                raise HTTPException(409,'Candidate has protected duplicate-review history.')
             conn.execute('DELETE FROM candidate_profiles WHERE candidate_id=?',(candidate_id,))
             conn.execute('DELETE FROM candidates WHERE id=?',(candidate_id,))
             audit(conn,user['id'],'candidate.deleted',f'candidate:{candidate_id}')

@@ -1,12 +1,11 @@
 import {TimezonePicker} from './TimezonePicker';
-import {useCallback,useEffect,useMemo,useState} from 'react';
-import {ArrowRight,CheckCircle2,Database,Download,FileSpreadsheet,FileUp,Search,Settings2,ShieldCheck,AlertTriangle,Trash2,Pencil} from 'lucide-react';
+import {useCallback,useEffect,useState} from 'react';
+import {ArrowRight,CheckCircle2,Database,Download,FileUp,Settings2,ShieldCheck,AlertTriangle,Trash2,Pencil} from 'lucide-react';
 import {hrmFetch} from './apiTransport';
 import './excel-data-center.css';
 
 type Dataset={key:string;name:string;feature:string;columns:string[];importable:boolean;note:string;import_fields:string[]};
-type Feature={key:string;name:string;domain:string;url:string;settings:string;datasets:string[];management:string};
-type Catalog={features:Feature[];datasets:Dataset[];import_limit:number;export_limit:number;existing_imports:{feature:string;page:string;label:string}[];caveat:string};
+type Catalog={datasets:Dataset[];import_limit:number;export_limit:number;existing_imports:{feature:string;page:string;label:string}[];caveat:string};
 type Preview={module:string;valid_rows:number;errors:{row:number;message:string}[];sample:Record<string,unknown>[];preview_token:string|null;note:string};
 type MasterRecord={id:number;[key:string]:string|number|boolean|null};
 const API=(import.meta.env.VITE_API_URL||'').replace(/\/$/,'')+'/api';
@@ -68,18 +67,13 @@ function MasterCatalogManager({selected,navigate}:{selected:string;navigate:(key
 
 export function ExcelDataCenter({navigate}:{navigate:(key:string)=>void}){
  const [catalog,setCatalog]=useState<Catalog|null>(null);
- const [query,setQuery]=useState('');const [domain,setDomain]=useState('All');
  const [selected,setSelected]=useState('office_locations');const [file,setFile]=useState<File|null>(null);
  const [fileContent,setFileContent]=useState<string|null>(null);const [preview,setPreview]=useState<Preview|null>(null);
  const [exportRows,setExportRows]=useState(1000);const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');const [notice,setNotice]=useState('');
  const load=useCallback(async()=>{try{setCatalog(await api<Catalog>('/admin/excel/catalog'))}catch(e){setError((e as Error).message)}},[]);
  useEffect(()=>{void load()},[load]);
- const domains=useMemo(()=>['All',...new Set((catalog?.features||[]).map(f=>f.domain))],[catalog]);
- const filtered=useMemo(()=>catalog?.features.filter(f=>(domain==='All'||domain===f.domain)&&
-  [f.name,f.key,f.domain,...f.datasets].join(' ').toLowerCase().includes(query.trim().toLowerCase()))||[],[catalog,domain,query]);
  const withBusy=async(action:()=>Promise<void>)=>{setBusy(true);setError('');setNotice('');try{await action()}catch(e){setError((e as Error).message)}finally{setBusy(false)}};
- const exportOne=(d:Dataset)=>void withBusy(async()=>{await download(`/admin/excel/export/${d.key}.xlsx?limit=${exportRows}`,`sass-hrm-${d.key}.xlsx`);setNotice(`Downloaded ${d.name} workbook (maximum ${exportRows} rows).`)});
  const exportAll=()=>void withBusy(async()=>{await download(`/admin/excel/database.xlsx?limit=${Math.min(exportRows,2000)}`,'sass-hrm-curated-database.xlsx');setNotice('Downloaded reviewed database workbook. This is not a full MySQL backup.');});
  const template=(d:Dataset)=>void withBusy(async()=>{await download(`/admin/excel/template/${d.key}.xlsx`,`sass-hrm-${d.key}-template.xlsx`);setNotice('Blank import template downloaded.')});
  const chooseFile=(next:File|null)=>{
@@ -112,9 +106,7 @@ export function ExcelDataCenter({navigate}:{navigate:(key:string)=>void}){
    <article className="exc-panel"><div className="exc-panel-header"><FileUp size={21}/><h2>Bulk-create master records</h2></div><p>Choose a supported catalog and upload its exact template. Every row is validated and must pass an explicit preview and confirmation before any insert.</p><label>Dataset<select value={selected} disabled={busy} onChange={e=>{setSelected(e.target.value);chooseFile(null)}}>{catalog?.datasets.filter(d=>d.importable).map(d=><option value={d.key} key={d.key}>{d.name}</option>)}</select></label><div className="exc-row">{selectedDataset&&<button type="button" disabled={busy} onClick={()=>template(selectedDataset)}><Download size={15}/> Blank template</button>}<label className="exc-file">Excel / CSV<input aria-label="Excel or CSV file" type="file" accept=".xlsx,.csv" disabled={busy||!selectedDataset} onChange={e=>{chooseFile(e.currentTarget.files?.[0]||null);e.currentTarget.value=''}}/></label></div><small>{file?`${file.name} · ${(file.size/1024).toFixed(0)} KB`:'CSV and XLSX, up to 500 data rows, 2 MiB file limit'}</small><button type="button" className="exc-primary" disabled={busy||!file} onClick={review}>Validate & preview import</button>
     {preview&&<div className="exc-preview"><strong>{preview.errors.length?'Import rejected':`${preview.valid_rows} new rows ready for review`}</strong>{preview.errors.map((e,i)=><p key={`${e.row}-${i}`}>Row {e.row}: {e.message}</p>)}{!preview.errors.length&&preview.valid_rows>0&&preview.preview_token&&<><pre>{JSON.stringify(preview.sample,null,2)}</pre><button type="button" className="exc-primary" disabled={busy} onClick={confirm}>Confirm create-only import</button></>}</div>}</article></div>
   <MasterCatalogManager selected={selected} navigate={navigate}/>
-  <section className="exc-panel"><div className="exc-section-head"><div><h2><FileSpreadsheet size={21}/> Excel exports by module</h2><p>Download individual, approved table views. Edit and Delete are performed in each module using its current record relationships and safeguards.</p></div></div><div className="exc-datasets">{catalog?.datasets.map(d=><article key={d.key} className="exc-dataset"><div><strong>{d.name}</strong><small>{d.columns.length} reviewed columns · {d.importable?'Validated create-only import':'Export only'}</small>{d.note&&<small>{d.note}</small>}</div><div className="exc-buttons"><button type="button" disabled={busy} onClick={()=>exportOne(d)}><Download size={14}/> Excel</button><button type="button" onClick={()=>navigate(d.feature)}><Pencil size={14}/> Manage</button></div></article>)}</div></section>
   <section className="exc-panel"><div className="exc-section-head"><div><h2>Existing specialized Excel imports</h2><p>These workflows have their own validations and must not be replaced by a generic spreadsheet writer.</p></div></div><div className="exc-shortcuts">{catalog?.existing_imports.map(item=><button key={item.page} type="button" onClick={()=>navigate(item.page)}>{item.label}<ArrowRight size={15}/></button>)}</div></section>
-  <section className="exc-panel"><div className="exc-section-head"><div><h2>Find any HRM feature</h2><p>Browse all 73 established feature screens. Edit/Delete buttons lead to their owning feature when permitted; they do not delete entire database tables.</p></div><div className="exc-filter"><Search size={15}/><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search modules or datasets"/></div><select aria-label="Filter by workstream" value={domain} onChange={e=>setDomain(e.target.value)}>{domains.map(d=><option key={d} value={d}>{d}</option>)}</select></div><div className="exc-features">{filtered.map(feature=><article key={feature.key}><div><strong>{feature.name}</strong><small>{feature.domain}</small><small>{feature.datasets.length?`Export: ${feature.datasets.join(', ')}`:'Module-specific workflow: no generic Excel dataset'}</small></div><div className="exc-buttons"><button type="button" onClick={()=>navigate(feature.key)}><Pencil size={14}/> Manage / edit</button>{feature.settings&&feature.settings!==feature.key&&<button type="button" onClick={()=>navigate(feature.settings)}><Settings2 size={14}/> Settings</button>}{feature.datasets.map(key=><button type="button" key={key} disabled={busy} onClick={()=>{const dataset=catalog?.datasets.find(d=>d.key===key);if(dataset)exportOne(dataset)}}><Download size={14}/> {key}</button>)}</div></article>)}{!filtered.length&&<p>No matching features.</p>}</div></section>
   <p className="exc-foot"><Trash2 size={16}/> For deletion or archiving, open the owning HRM feature. Historical payroll, approvals, identity and audit records are intentionally not exposed to generic spreadsheet deletion.</p>
  </section>;
 }

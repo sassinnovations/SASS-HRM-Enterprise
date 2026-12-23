@@ -27,7 +27,7 @@ const newChecklistItem=(defaultDue:ChecklistSettings['default_due']):ItemInput=>
  title:'',completed:false,due_on:defaultDue==='none'?null:localDate(defaultDue==='week'?7:0),
 });
 const isDue=(item:ChecklistItem,today:string)=>!item.completed&&item.due_on!==null&&item.due_on<=today;
-type Account={id:number;code:string;name:string;email:string;role:string;account_active:number;account_deleted_at?:string|null;last_login:string|null;successful_logins:number};
+type Account={id:number;code:string;name:string;email:string;role:string;account_active:number;account_deleted_at?:string|null;last_login:string|null;successful_logins:number;open_reviews:number};
 const API=(import.meta.env.VITE_API_URL||'').replace(/\/$/,'')+'/api';
 async function api<T>(path:string,method='GET',body?:unknown):Promise<T>{
   const token=sessionStorage.getItem('sass_token');
@@ -48,26 +48,63 @@ const niceDate=(stamp:string|null,zone='local')=>{
   return d.toLocaleString('en-IN',{...options,timeZone:'UTC'})+' (UTC fallback)';
  }
 };
-type LoginReviewEvent={id:number;created_at:string;finding_id:number|null;finding_code:string|null;review_status:'open'|'resolved'|'dismissed'|null;reviewed_at:string|null};
+type ActivitySummary={matching_accounts:number;successful_logins:number;open_reviews:number;without_signins:number};
+async function downloadSecurityCSV(path:string,filename:string){
+ const token=sessionStorage.getItem('sass_token');
+ const response=await hrmFetch(API+path,{headers:{Authorization:`Bearer ${token||''}`}});
+ if(!response.ok){const payload=await response.json().catch(()=>null);throw new Error(typeof payload?.detail==='string'?payload.detail:`Export failed (${response.status})`)}
+ const url=URL.createObjectURL(await response.blob());
+ const link=document.createElement('a');link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+const reviewWindows=[7,30,90,180];
+const reviewTime=(stamp:string|null)=>stamp?niceDate(stamp.includes('T')&&/(Z|[+-]\d\d:\d\d)$/.test(stamp)?stamp:stamp.replace(' ','T')+'Z','utc')+' UTC':'—';
+type LoginReviewEvent={id:number;created_at:string;finding_id:number|null;finding_code:string|null;review_status:'open'|'resolved'|'dismissed'|null;reviewed_at:string|null;finding_created_at:string|null;opened_by:string|null};
 const findingLabels:Record<string,string>={employee_reported:'Employee reported',unexpected_time:'Unexpected time',manual_review:'Manual review'};
-function LoginReviewPanel({account}:{account:Account}){
+function LoginReviewPanel({account,onChange,days}:{account:Account;onChange:()=>void;days:number}){
  const [events,setEvents]=useState<LoginReviewEvent[]|null>(null);
  const [finding,setFinding]=useState('manual_review');
+ const [reviewStatus,setReviewStatus]=useState('all'),[page,setPage]=useState(0),[more,setMore]=useState(false);
+ const [category,setCategory]=useState('all'),[total,setTotal]=useState(0),[exportingReview,setExportingReview]=useState(false),[exportReviewError,setExportReviewError]=useState('');
+ const pageSize=25;
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  const request=useRef(false),sequence=useRef(0);
  const base=`/security/admin/accounts/${account.id}/login-review`;
- const load=useCallback(async()=>{const seq=++sequence.current;setEvents(null);setError('');try{const data=await api<{items:LoginReviewEvent[]}>(base);if(seq===sequence.current)setEvents(data.items)}catch(e){if(seq===sequence.current)setError((e as Error).message)}},[base]);
+ const reviewQuery=new URLSearchParams({status:reviewStatus,days:String(days),category}).toString();
+ const load=useCallback(async()=>{const seq=++sequence.current;setEvents(null);setError('');try{const data=await api<{items:LoginReviewEvent[];has_more:boolean;total:number}>(`${base}?${reviewQuery}&limit=${pageSize}&offset=${page*pageSize}`);if(seq===sequence.current){setEvents(data.items);setMore(data.has_more);setTotal(data.total);if(!data.items.length&&page>0)setPage(0)}}catch(e){if(seq===sequence.current)setError((e as Error).message)}},[base,reviewQuery,page]);
+ const exportReview=async()=>{setExportingReview(true);setExportReviewError('');try{await downloadSecurityCSV(`${base}/export.csv?${reviewQuery}`,`sass-signin-review-${account.id}.csv`)}catch(e){setExportReviewError((e as Error).message)}finally{setExportingReview(false)}};
  useEffect(()=>{void load();return()=>{sequence.current++}},[load]);
  const update=async(id:number,method:'POST'|'PATCH',body:unknown)=>{
   if(request.current||!events)return;request.current=true;setBusy(true);setError('');
-  try{await api(`${base}/${id}`,method,body);await load()}catch(e){setEvents(null);setError((e as Error).message+' Refresh before retrying.')}finally{request.current=false;setBusy(false)}
+  try{await api(`${base}/${id}`,method,body);if(page!==0)setPage(0);else await load();onChange()}catch(e){setEvents(null);setError((e as Error).message+' Refresh before retrying.')}finally{request.current=false;setBusy(false)}
  };
  return <section className="sec-panel"><div className="sec-panel-title"><ShieldCheck size={20}/><h2>Sign-in investigations — {account.name}</h2></div>
- <p>Manual review of recent successful sign-ins, not automated threat detection. Findings are restricted to HR administrators; no credentials or device information are collected.</p>
- <div className="sec-buttons"><button type="button" disabled={busy} onClick={()=>void load()}>Refresh reviews</button></div>
+ <p>Manual review of successful sign-ins in the last {days} days, not automated threat detection. Findings are restricted to HR administrators; no credentials or device information are collected.</p>
+ <div className="sec-buttons"><button type="button" disabled={busy} onClick={()=>void load()}>Refresh reviews</button><button type="button" disabled={busy||exportingReview||!events} onClick={()=>void exportReview()}><Download size={15}/> {exportingReview?'Preparing CSV…':'Export filtered sign-ins (CSV)'}</button></div>{exportReviewError&&<p className="sec-error" role="alert">{exportReviewError}</p>}
  {error&&<p className="sec-error" role="alert">{error}</p>}
- <label>Finding category<select value={finding} disabled={busy} onChange={e=>setFinding(e.target.value)}>{Object.entries(findingLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
- <div className="sec-table-wrap"><table><thead><tr><th>Sign-in time</th><th>Finding</th><th>Status</th><th>Review</th></tr></thead><tbody>{events?.map(event=><tr key={event.id}><td>{niceDate(event.created_at)}</td><td>{event.finding_code?findingLabels[event.finding_code]||event.finding_code:'—'}</td><td>{event.review_status||'Not reviewed'}</td><td>{event.finding_id===null?<button type="button" disabled={busy} onClick={()=>void update(event.id,'POST',{finding_code:finding})}>Open review</button>:event.review_status==='open'?<div className="sec-buttons"><button type="button" disabled={busy} onClick={()=>void update(event.id,'PATCH',{review_status:'resolved'})}>Resolve</button><button type="button" disabled={busy} onClick={()=>void update(event.id,'PATCH',{review_status:'dismissed'})}>Dismiss</button></div>:'Finalized'}</td></tr>)}{!events?.length&&<tr><td colSpan={4}>{error?'Reviews unavailable':events?'No recent sign-ins':'Loading reviews…'}</td></tr>}</tbody></table></div>
+ <div className="sec-review-filters sec-checklist-toolbar"><label>Review status<select value={reviewStatus} disabled={busy} onChange={e=>{setEvents(null);setReviewStatus(e.target.value);setPage(0)}}><option value="all">All sign-ins</option><option value="unreviewed">Not reviewed</option><option value="open">Open</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option></select></label><label>Filter finding category<select value={category} disabled={busy} onChange={e=>{setEvents(null);setCategory(e.target.value);setPage(0)}}><option value="all">All categories</option>{Object.entries(findingLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><label>Category for new review<select value={finding} disabled={busy} onChange={e=>setFinding(e.target.value)}>{Object.entries(findingLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label></div>
+ <div className="sec-table-wrap"><table><thead><tr><th>Sign-in time (UTC)</th><th>Finding</th><th>Status</th><th>Opened by / time</th><th>Finalized time (UTC)</th><th>Review</th></tr></thead><tbody>{events?.map(event=><tr key={event.id}><td>{reviewTime(event.created_at)}</td><td>{event.finding_code?findingLabels[event.finding_code]||event.finding_code:'—'}</td><td>{event.review_status||'Not reviewed'}</td><td>{event.opened_by||'—'}<small>{reviewTime(event.finding_created_at)}</small></td><td>{reviewTime(event.reviewed_at)}</td><td>{event.finding_id===null?<button type="button" disabled={busy} onClick={()=>void update(event.id,'POST',{finding_code:finding})}>Open review</button>:event.review_status==='open'?<div className="sec-buttons"><button type="button" disabled={busy} onClick={()=>void update(event.id,'PATCH',{review_status:'resolved'})}>Resolve</button><button type="button" disabled={busy} onClick={()=>void update(event.id,'PATCH',{review_status:'dismissed'})}>Dismiss</button></div>:'Finalized'}</td></tr>)}{!events?.length&&<tr><td colSpan={6}>{error?'Reviews unavailable':events?'No sign-ins match this review filter':'Loading reviews…'}</td></tr>}</tbody></table></div>
+ <div className="sec-pagination sec-buttons"><span>Review page {page+1}{events?` · ${total} matching sign-ins`:""}</span><button disabled={busy||page===0} onClick={()=>{setEvents(null);setPage(p=>p-1)}}>Previous</button><button disabled={busy||!events||!more} onClick={()=>{setEvents(null);setPage(p=>p+1)}}>Next</button></div>
+ </section>
+}
+type InsightFinding={event_id:number;employee_id:number;employee_code:string;employee_name:string;account_deleted_at:string|null;sign_in_at:string;finding_code:string;review_status:string;opened_at:string;reviewed_at:string|null;opened_by:string|null};
+type Insights={daily:{day:string;signins:number;accounts:number}[];items:InsightFinding[];total:number;cutoff_utc:string;window_days:number};
+function AdminActivityInsights({query,refreshKey,onChange}:{query:string;refreshKey:unknown;onChange:()=>void}){
+ const [findingStatus,setFindingStatus]=useState('open'),[category,setCategory]=useState('all'),[page,setPage]=useState(0);
+ const [result,setResult]=useState<Insights|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
+ const sequence=useRef(0),write=useRef(false),size=25;
+ const load=useCallback(async()=>{const seq=++sequence.current;setResult(null);setError('');try{const data=await api<Insights>(`/security/admin/activity/insights?${query}&finding_status=${findingStatus}&category=${category}&limit=${size}&offset=${page*size}`);if(seq===sequence.current){setResult(data);if(page>0&&!data.items.length)setPage(0)}}catch(e){if(seq===sequence.current)setError((e as Error).message)}},[query,findingStatus,category,page,refreshKey]);
+ useEffect(()=>{void load();return()=>{sequence.current++}},[load]);useRefreshData(load);
+ const finalize=async(row:InsightFinding,state:'resolved'|'dismissed')=>{if(write.current||!result||row.account_deleted_at)return;if(!window.confirm(`${state==='resolved'?'Resolve':'Dismiss'} this sign-in investigation for ${row.employee_name}? This finalizes the review.`))return;write.current=true;setBusy(true);setError('');setNotice('');try{await api(`/security/admin/accounts/${row.employee_id}/login-review/${row.event_id}`,'PATCH',{review_status:state});setNotice(`Investigation ${state}.`);await load();onChange()}catch(e){setResult(null);setError((e as Error).message+' Refresh before retrying.')}finally{write.current=false;setBusy(false)}};
+ const max=Math.max(1,...(result?.daily.map(d=>d.signins)||[]));
+ return <section className="sec-panel sec-insight-queue" aria-label="Sign-in insights and investigation queue"><div className="sec-panel-title"><ShieldCheck size={20}/><h2>Daily activity & investigation queue</h2></div>
+  <p>Uses the account filters above across all pages. Daily activity shows successful sign-ins by UTC date in the selected rolling period (partial days at the boundaries). Days without activity are omitted. Queue filters below affect investigations only.</p>
+  <div className="sec-buttons"><button type="button" onClick={()=>void load()} disabled={busy}>Refresh insights</button></div>
+  {error&&<p role="alert" className="sec-error">{error}</p>}{notice&&<p role="status" className="sec-success">{notice}</p>}
+  <details><summary>Daily successful sign-ins {result?`(${result.daily.length} dates with activity)`:''}</summary><div className="sec-table-wrap sec-insight-daily"><table><thead><tr><th>UTC date</th><th>Successful sign-ins</th><th>Distinct accounts</th><th>Relative activity</th></tr></thead><tbody>{result?.daily.map(d=><tr key={d.day}><td>{d.day}</td><td>{d.signins}</td><td>{d.accounts}</td><td><meter min={0} max={max} value={d.signins} aria-label={`${d.signins} successful sign-ins`}/></td></tr>)}{!result?.daily.length&&<tr><td colSpan={4}>{error?'Activity unavailable':result?'No sign-ins in this period':'Loading activity…'}</td></tr>}</tbody></table></div></details>
+  <div className="sec-review-filters sec-checklist-toolbar"><label>Queue status<select value={findingStatus} disabled={busy} onChange={e=>{setResult(null);setFindingStatus(e.target.value);setPage(0)}}><option value="open">Open findings</option><option value="all">All recorded findings</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option></select></label><label>Finding category<select value={category} disabled={busy} onChange={e=>{setResult(null);setCategory(e.target.value);setPage(0)}}><option value="all">All categories</option>{Object.entries(findingLabels).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select></label></div>
+  <p className="sec-note">Oldest investigations first. Deleted accounts are read-only. Only sign-ins still in the retained review window appear here.</p>
+  <div className="sec-table-wrap"><table><thead><tr><th>Employee</th><th>Sign-in (UTC)</th><th>Finding</th><th>Opened (UTC)</th><th>Status</th><th>Action</th></tr></thead><tbody>{result?.items.map(r=><tr key={r.event_id}><td><strong>{r.employee_name}</strong><small>{r.employee_code}</small></td><td>{reviewTime(r.sign_in_at)}</td><td>{findingLabels[r.finding_code]||r.finding_code}</td><td>{reviewTime(r.opened_at)}<small>{r.opened_by||'—'}</small></td><td>{r.review_status}{r.reviewed_at&&<small>{reviewTime(r.reviewed_at)}</small>}</td><td>{r.review_status==='open'&&!r.account_deleted_at?<div className="sec-buttons"><button type="button" disabled={busy} onClick={()=>void finalize(r,'resolved')}>Resolve</button><button type="button" disabled={busy} onClick={()=>void finalize(r,'dismissed')}>Dismiss</button></div>:r.account_deleted_at?'Historical account':'Finalized'}</td></tr>)}{!result?.items.length&&<tr><td colSpan={6}>{error?'Queue unavailable':result?'No matching findings':'Loading investigations…'}</td></tr>}</tbody></table></div>
+  <div className="sec-pagination sec-buttons"><span>Queue page {page+1}{result?` · ${result.total} matching findings`:''}</span><button type="button" disabled={busy||page===0} onClick={()=>{setResult(null);setPage(p=>p-1)}}>Previous</button><button type="button" disabled={busy||!result||(page+1)*size>=result.total} onClick={()=>{setResult(null);setPage(p=>p+1)}}>Next</button></div>
  </section>
 }
 export function AccountSecurityCenter({mode,navigate,onRevoke}:{mode:'me'|'admin';navigate:(page:string)=>void;onRevoke:()=>void}){
@@ -108,11 +145,15 @@ export function AccountSecurityCenter({mode,navigate,onRevoke}:{mode:'me'|'admin
  const [newPassword,setNewPassword]=useState(''), [confirmPassword,setConfirmPassword]=useState('');
  const [passwordError,setPasswordError]=useState(''), [passwordSaving,setPasswordSaving]=useState(false);
  const [reviewAccount,setReviewAccount]=useState<number|null>(null);
- const [accountResult,setAccountResult]=useState<{filter:string;items:Account[]}|null>(null);
+ const [accountResult,setAccountResult]=useState<{filter:string;items:Account[];has_more:boolean;summary:ActivitySummary}|null>(null);
  const loadSequence=useRef(0);
  const identityAction=useRef(false);
  const [term,setTerm]=useState('');const [query,setQuery]=useState('');
  const [status,setStatus]=useState('all');
+ const [reviewFilter,setReviewFilter]=useState('all'),[accountPage,setAccountPage]=useState(0);
+ const [days,setDays]=useState(180),[role,setRole]=useState('all'),[sort,setSort]=useState('newest');
+ const [adminExportBusy,setAdminExportBusy]=useState(false),[adminExportError,setAdminExportError]=useState('');
+ const accountPageSize=25;
  const [error,setError]=useState('');const [loading,setLoading]=useState(false);
  const [revoking,setRevoking]=useState(false);
  const [sessionError,setSessionError]=useState('');
@@ -139,7 +180,10 @@ export function AccountSecurityCenter({mode,navigate,onRevoke}:{mode:'me'|'admin
    setExportNotice('Sign-in report prepared for download.');
   }catch(e){setExportError((e as Error).message)}finally{setExporting(false)}
  };
- const filterKey=new URLSearchParams({q:query,status,limit:'100'}).toString();
+ const adminQuery=new URLSearchParams({q:query,status,review:reviewFilter,days:String(days),role,sort}).toString();
+ const filterKey=`${adminQuery}&limit=${accountPageSize}&offset=${accountPage*accountPageSize}`;
+ const adminExport=async()=>{setAdminExportBusy(true);setAdminExportError('');try{await downloadSecurityCSV(`/security/admin/activity/export.csv?${adminQuery}`,'sass-account-signin-summary.csv')}catch(e){setAdminExportError((e as Error).message)}finally{setAdminExportBusy(false)}};
+ const summary=accountResult?.filter===filterKey?accountResult.summary:undefined;
  const accounts=accountResult?.filter===filterKey?accountResult.items:undefined;
  const load=useCallback(async()=>{
   const seq=++loadSequence.current;
@@ -149,8 +193,8 @@ export function AccountSecurityCenter({mode,navigate,onRevoke}:{mode:'me'|'admin
     const result=await api<PersonalData>('/security/me/activity');
     if(seq===loadSequence.current)setMine(result);
    }else{
-    const result=await api<{items:Account[]}>(`/security/admin/activity?${filterKey}`);
-    if(seq===loadSequence.current)setAccountResult({filter:filterKey,items:result.items});
+    const result=await api<{items:Account[];has_more:boolean;summary:ActivitySummary}>(`/security/admin/activity?${filterKey}`);
+    if(seq===loadSequence.current)setAccountResult({filter:filterKey,items:result.items,has_more:result.has_more,summary:result.summary});
    }
   }catch(e){if(seq===loadSequence.current){setError((e as Error).message);setMine(null);setAccountResult(null)}}
   finally{if(seq===loadSequence.current)setLoading(false)}
@@ -303,12 +347,15 @@ export function AccountSecurityCenter({mode,navigate,onRevoke}:{mode:'me'|'admin
     </div>}
    </div>
   </div>:<div className="sec-panel"><div className="sec-panel-title"><LockKeyhole size={20}/><h2>Account sign-in activity</h2></div><p>Review successful sign-ins and record manual findings. Manage account creation, suspensions, and password resets from Account Provisioning.</p>
-   <form className="sec-filters" onSubmit={e=>{e.preventDefault();setQuery(term)}}><input aria-label="Find account" value={term} maxLength={100} onChange={e=>setTerm(e.target.value)} placeholder="Search name, staff ID or sign-in email"/><select aria-label="Account status" value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All accounts</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="never">No recorded sign-in</option></select><button type="submit">Search accounts</button></form>
-   <div className="sec-table-wrap"><table><thead><tr><th>Employee</th><th>Role</th><th>State</th><th>Last successful sign-in</th><th>Recorded sign-ins</th><th>Investigation</th></tr></thead><tbody>{accounts?.length?accounts.map(a=><tr key={a.id}><td><strong>{a.name}</strong><small>{a.code}</small></td><td>{a.role}</td><td>{a.account_deleted_at?'Permanently deleted':a.account_active?'Active':'Inactive'}</td><td>{niceDate(a.last_login)}</td><td>{a.successful_logins}</td><td><button type="button" disabled={Boolean(a.account_deleted_at)||!a.successful_logins} onClick={()=>setReviewAccount(reviewAccount===a.id?null:a.id)}>{reviewAccount===a.id?'Close review':'Review sign-ins'}</button></td></tr>):<tr><td colSpan={6}>{error?'Account activity unavailable.':loading||!accounts?'Loading accounts…':'No matching accounts.'}</td></tr>}</tbody></table></div>
-   {accounts?.find(a=>a.id===reviewAccount)&&<LoginReviewPanel key={reviewAccount} account={accounts.find(a=>a.id===reviewAccount)!}/>}
-   {accounts?.length===100&&<p className="sec-note">Showing the first 100 results. Narrow your search to find a specific account.</p>}
+   <form className="sec-filters" onSubmit={e=>{e.preventDefault();setQuery(term.trim());setAccountPage(0);setReviewAccount(null)}}><input aria-label="Find account" value={term} maxLength={100} onChange={e=>setTerm(e.target.value)} placeholder="Search name, staff ID or sign-in email"/><select aria-label="Account status" value={status} onChange={e=>{setStatus(e.target.value);setAccountPage(0);setReviewAccount(null)}}><option value="all">Current accounts</option><option value="deleted">Permanently deleted (history)</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="never">No sign-in in selected window</option></select><select aria-label="Investigation status" value={reviewFilter} onChange={e=>{setReviewFilter(e.target.value);setAccountPage(0);setReviewAccount(null)}}><option value="all">All investigations</option><option value="open">Open findings</option><option value="resolved">Resolved findings</option><option value="dismissed">Dismissed findings</option></select><label className="sec-filter-label">Review window<select value={days} onChange={e=>{setDays(Number(e.target.value));setAccountPage(0);setReviewAccount(null)}}>{reviewWindows.map(n=><option key={n} value={n}>Last {n} days</option>)}</select></label><label className="sec-filter-label">Role<select value={role} onChange={e=>{setRole(e.target.value);setAccountPage(0);setReviewAccount(null)}}><option value="all">All roles</option><option value="admin">HR Administrator</option><option value="manager">HR Sub-Admin / Manager</option><option value="employee">Employee</option></select></label><label className="sec-filter-label">Sort by<select value={sort} onChange={e=>{setSort(e.target.value);setAccountPage(0);setReviewAccount(null)}}><option value="newest">Newest account</option><option value="name">Employee name</option><option value="recent">Latest sign-in</option><option value="signins">Most sign-ins</option><option value="findings">Most open findings</option></select></label><button type="submit">Search accounts</button><button type="button" onClick={()=>{setTerm('');setQuery('');setStatus('all');setReviewFilter('all');setRole('all');setSort('newest');setDays(180);setAccountPage(0);setReviewAccount(null)}}>Clear filters</button></form>
+   <div className="sec-activity-summary" aria-label="Filtered activity summary">{([["Matching accounts",summary?.matching_accounts],["Successful sign-ins",summary?.successful_logins],["Open findings",summary?.open_reviews],["Accounts without sign-ins",summary?.without_signins]] as const).map(([label,value])=><div key={label}><small>{label}</small><strong>{value??'—'}</strong></div>)}</div><p className="sec-note">Summary covers all matching accounts, not just this page, in the selected {days}-day window.</p>
+   <div className="sec-buttons"><button type="button" disabled={adminExportBusy||loading||!summary} onClick={()=>void adminExport()}><Download size={15}/> {adminExportBusy?'Preparing CSV…':'Export filtered accounts (CSV)'}</button></div>{adminExportError&&<p className="sec-error" role="alert">{adminExportError}</p>}
+   <div className="sec-table-wrap"><table><thead><tr><th>Employee</th><th>Role</th><th>State</th><th>Last sign-in (UTC, {days} days)</th><th>Sign-ins ({days} days)</th><th>Investigation</th></tr></thead><tbody>{accounts?.length?accounts.map(a=><tr key={a.id}><td><strong>{a.name}</strong><small>{a.code}</small></td><td>{a.role}</td><td>{a.account_deleted_at?'Permanently deleted':a.account_active?'Active':'Inactive'}</td><td>{a.last_login?reviewTime(a.last_login):'No recorded sign-ins'}</td><td>{a.successful_logins}<small>{a.open_reviews} open findings</small></td><td><button type="button" disabled={Boolean(a.account_deleted_at)||!a.successful_logins} onClick={()=>setReviewAccount(reviewAccount===a.id?null:a.id)}>{reviewAccount===a.id?'Close review':'Review sign-ins'}</button></td></tr>):<tr><td colSpan={6}>{error?'Account activity unavailable.':loading||!accounts?'Loading accounts…':'No matching accounts.'}</td></tr>}</tbody></table></div>
+   {accounts?.find(a=>a.id===reviewAccount)&&<LoginReviewPanel key={reviewAccount} account={accounts.find(a=>a.id===reviewAccount)!} days={days} onChange={()=>void load()}/>}
+   <div className="sec-pagination sec-buttons"><span>Account page {accountPage+1}{summary?` · ${summary.matching_accounts} matching accounts`:""}{accounts?.length?` · ${accountPage*accountPageSize+1}–${accountPage*accountPageSize+accounts.length}`:''}</span><button disabled={loading||accountPage===0} onClick={()=>{setAccountPage(p=>p-1);setReviewAccount(null)}}>Previous</button><button disabled={loading||!accounts||!accountResult?.has_more} onClick={()=>{setAccountPage(p=>p+1);setReviewAccount(null)}}>Next</button><button disabled={loading} onClick={()=>void load()}>Refresh accounts</button></div>
+   <AdminActivityInsights key={adminQuery} query={adminQuery} refreshKey={accountResult} onChange={()=>void load()}/>
    <div className="sec-links"><button onClick={()=>navigate('accounts')}>Open Account Provisioning <ArrowRight size={15}/></button><button onClick={()=>navigate('audit')}>Open Audit Trail <ArrowRight size={15}/></button></div>
-   <p className="sec-note">This page records successful sign-ins only. It cannot determine the exact device, the user's physical location, or all currently open sessions. Login history begins when this upgrade is installed.</p>
+   <p className="sec-note">This page records successful sign-ins only. It cannot determine the exact device, the user's physical location, or all currently open sessions. Counts and review results cover the selected window (up to 180 days). CSV exports include matching records across pages, up to 10,000 per file; exports are audit-logged.</p>
   </div>}
  </section>
 }

@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory() as temp:
   proposal={'proposed_start':'2090-01-01T10:00:00','duration_minutes':45,'timezone_name':'Asia/Kolkata','proposal_status':'pending'}
   line={'line_number':1,'description':'Travel ticket','amount':'0.10','expense_date':date.today().isoformat()}
   rule={'rule_name':'Tenure requirement','criteria_text':'Review six months of service manually.','effective_from':'2026-01-01','effective_to':'2026-12-31'}
-  for path,kind,pid,body in [(i,'interview-proposals',interview,proposal),(e,'expense-lines',expense,line),(b,'benefit-rules',plan,rule)]:
+  for path,kind,pid,body in [(i,'interview-proposals',interview,proposal),(e,'expense-lines',expense,line)]:
    assert any(r['id']==pid for r in req('GET',base+kind+'/parents'))
    req('GET',path,headers=staff,status=403)
    req('POST',path,body,headers=staff,status=403)
@@ -79,14 +79,5 @@ with tempfile.TemporaryDirectory() as temp:
   req('POST',f'/compensation/expenses/{expense}/review',{'decision':'Approved','reason':'Verified receipt'})
   req('DELETE',e+'/'+str(first['id'])+'?confirm=DELETE',status=409)
   req('PUT',e+'/'+str(first['id']),line,status=409)
-  rec=req('POST',b,rule,status=201)
-  assert rec['criteria_text']==rule['criteria_text'] and not rec['legacy_criteria']
-  req('POST',b,{**rule,'effective_from':'2026-06-01'},status=409)
-  req('POST',b,{**rule,'effective_from':'2027-01-01','effective_to':None},status=201)
-  req('POST',b,{**rule,'effective_from':'2028-01-01','effective_to':'2027-01-01'},status=422)
-  with main.db() as c:
-   c.execute('UPDATE benefit_plans SET active=0 WHERE id=?',(plan,))
-  req('DELETE',b+'/'+str(rec['id'])+'?confirm=DELETE',status=409)
-  req('POST',b,rule,status=409)
-  report=req('GET','/admin/database/full-integration-audit');assert report['implemented_extension_count']==54 and report['foundation_count']==167
-  print('PASS phase 8:',engine,'three workflows, role restrictions, item totals, proposal lifecycle and effective dates')
+  report=req('GET','/admin/database/full-integration-audit');assert report['implemented_extension_count']==77 and report['foundation_count']==76
+  print('PASS: interview proposals and expense line CRUD, role restrictions, totals and lifecycle')

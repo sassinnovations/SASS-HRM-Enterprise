@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 echo === SASS HRM: 20-table operational extension (153 to 173) ===
-python server\mysql_operational_extension_test.py
+python server\current_release_migrations_test.py
 if errorlevel 1 (
   echo ERROR: Operational schema checks failed; no database changes attempted.
   exit /b 1

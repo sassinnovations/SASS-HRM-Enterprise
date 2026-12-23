@@ -8,8 +8,8 @@ import './workforce-planning.css';
 type Day={day:string;approved_count:number;coverage_warning:boolean;on_leave:{employee_id:number;employee_name:string;department:string;leave_type:string|null}[];holidays:{name:string;location:string}[]};
 type CoverageDraft={label:string;primary_employee_id:string;backup_employee_id:string;starts_on:string;ends_on:string;status:'Planned'|'Confirmed';notes:string};
 type CoveragePlan=Omit<CoverageDraft,'primary_employee_id'|'backup_employee_id'|'notes'>&{id:number;primary_employee_id:number;backup_employee_id:number;primary_name:string;backup_name:string;revision:number;notes?:string;is_mine:boolean;backup_on_leave?:boolean;parallel_backup_days?:string[];backup_leave_days?:string[]};
-type CoveragePreferences={default_department:string|null;show_holidays:boolean;plan_status:'All'|CoverageDraft['status'];my_assignments_only:boolean};
-const defaultCoveragePreferences:CoveragePreferences={default_department:null,show_holidays:true,plan_status:'All',my_assignments_only:false};
+type CoveragePreferences={show_holidays:boolean;plan_status:'All'|CoverageDraft['status'];my_assignments_only:boolean};
+const defaultCoveragePreferences:CoveragePreferences={show_holidays:true,plan_status:'All',my_assignments_only:false};
 type Planner={month:string;scope:string;department:string|null;warning_threshold:number;weekdays_only:boolean;settings_updated_at?:string|null;days:Day[];manual_plans:CoveragePlan[];staff_choices:{id:number;name:string;department:string}[];summary:{approved_requests:number;people_with_leave:number;coverage_warning_days:number}};
 type Template={id:number;title:string;guidance:string;priority:string;due_offset_days:number;active:number;created_at:string};
 type TemplateRevision={revision_no:number;author_id:number|null;published_at:string|null;snapshot:{title:string;guidance:string;priority:string;due_offset_days:number;active:boolean}};
@@ -43,9 +43,7 @@ export function LeaveCoveragePlanner({isHR,zone='UTC'}:{isHR:boolean;zone?:strin
  const currentMonth=currentDay.slice(0,7);
  const [pickedMonth,setPickedMonth]=useState<string|null>(null);
  const month=pickedMonth??currentMonth;
- const [jumpMonth,setJumpMonth]=useState('');
- const setMonth=(value:string)=>{setPickedMonth(value);setJumpMonth('')};
- const [dept,setDept]=useState('');
+ const setMonth=(value:string)=>setPickedMonth(value);
  const [threshold,setThreshold]=useState('2');
  const [weekdaysOnly,setWeekdaysOnly]=useState(false);
  const [data,setData]=useState<Planner|null>(null);
@@ -71,7 +69,7 @@ export function LeaveCoveragePlanner({isHR,zone='UTC'}:{isHR:boolean;zone?:strin
  useEffect(()=>{
   let current=true;
   call<CoveragePreferences>('/workforce/leave-coverage/preferences').then(out=>{
-   if(current){setPrefs(out);if(isHR)setDept(out.default_department||'');setPrefError('')}
+   if(current){setPrefs(out);setPrefError('')}
   }).catch(()=>{if(current)setPrefError('Could not load your settings. Default planner filters are shown.')})
   .finally(()=>{if(current)setPrefsLoading(false)});
   return ()=>{current=false};
@@ -81,14 +79,14 @@ export function LeaveCoveragePlanner({isHR,zone='UTC'}:{isHR:boolean;zone?:strin
   const request=++generation.current;
   setLoading(true);setError('');
   try{
-   const out=await call<Planner>(`/workforce/leave-coverage?month=${month}${dept?`&department=${encodeURIComponent(dept)}`:''}`);
+   const out=await call<Planner>(`/workforce/leave-coverage?month=${month}`);
    if(request===generation.current)setData(out);
   }catch(e){if(request===generation.current)setError((e as Error).message)}
   finally{if(request===generation.current)setLoading(false)}
- },[month,dept,prefsLoading]);
+ },[month,prefsLoading]);
  useEffect(()=>{void load();return ()=>{generation.current++}},[load]);
  useRefreshData(load);
- const visible=data?.month===month&&(data.department||'')===dept?data:null;
+ const visible=data?.month===month?data:null;
  const plans=(visible?.manual_plans||[]).filter(p=>(prefs.plan_status==='All'||p.status===prefs.plan_status)&&
   (!prefs.my_assignments_only||p.is_mine));
  const dayReviews=coverageDayReviews(visible?.days||[],plans);
@@ -102,7 +100,6 @@ export function LeaveCoveragePlanner({isHR,zone='UTC'}:{isHR:boolean;zone?:strin
  };
  const staff=visible?.staff_choices||[];
  const canEdit=visible?.scope==='organization'||visible?.scope==='team';
- const departments=Array.from(new Set((data?.staff_choices||[]).map(person=>person.department).filter(Boolean))).sort();
  const offset=new Date(`${month}-01T12:00:00`).getDay();
  const mondayOffset=(offset+6)%7;
  const monthLabel=new Date(`${month}-01T12:00:00`).toLocaleDateString('en-IN',{month:'long',year:'numeric'});
@@ -112,7 +109,7 @@ export function LeaveCoveragePlanner({isHR,zone='UTC'}:{isHR:boolean;zone?:strin
   setSaving(true);setPrefError('');setNotice('');
   try{
    const out=await call<CoveragePreferences>('/workforce/leave-coverage/preferences','PUT',prefDraft);
-   setPrefs(out);setDept(out.default_department||'');setPrefDraft(null);setNotice('Your planner settings were saved.');
+   setPrefs(out);setPrefDraft(null);setNotice('Your planner settings were saved.');
   }catch(e){setPrefError((e as Error).message)}finally{setSaving(false)}
  };
  const readSavedSettings=(source:Planner)=>{
@@ -154,10 +151,8 @@ export function LeaveCoveragePlanner({isHR,zone='UTC'}:{isHR:boolean;zone?:strin
   setEdit(null);setDraft(null);
    const starts=draft.starts_on.slice(0,7),ends=draft.ends_on.slice(0,7);
    const changedMonth=month<starts||month>ends;
-   const changedDepartment=!!dept&&staff.find(p=>p.id===Number(draft.primary_employee_id))?.department!==dept;
    if(changedMonth)setMonth(starts);
-   if(changedDepartment)setDept('');
-   if(!changedMonth&&!changedDepartment)await load();
+   if(!changedMonth)await load();
   }catch(e){setError((e as Error).message)}finally{setSaving(false)}
  };
  const removePlan=async(p:CoveragePlan)=>{
@@ -185,7 +180,6 @@ export function LeaveCoveragePlanner({isHR,zone='UTC'}:{isHR:boolean;zone?:strin
   {prefDraft&&<form className="wf-panel" onSubmit={e=>{e.preventDefault();void savePreferences()}}>
    <h3>My planner settings</h3><p>These display options are saved to your account. They do not change anyone else's view or any leave record.</p>
    <div className="wf-form-row">
-    {isHR&&<label>Default department<select aria-label="Default department" value={prefDraft.default_department||''} onChange={e=>setPrefDraft({...prefDraft,default_department:e.target.value||null})}><option value="">All departments</option>{departments.map(d=><option key={d}>{d}</option>)}</select></label>}
     <label>Plan status filter<select aria-label="Plan status filter" value={prefDraft.plan_status} onChange={e=>setPrefDraft({...prefDraft,plan_status:e.target.value as CoveragePreferences['plan_status']})}><option>All</option><option>Planned</option><option>Confirmed</option></select></label>
     <label className="wf-coverage-toggle"><input type="checkbox" checked={prefDraft.show_holidays} onChange={e=>setPrefDraft({...prefDraft,show_holidays:e.target.checked})}/> Show holidays</label>
     {canEdit&&<label className="wf-coverage-toggle"><input type="checkbox" checked={prefDraft.my_assignments_only} onChange={e=>setPrefDraft({...prefDraft,my_assignments_only:e.target.checked})}/> My assignments only</label>}
@@ -208,13 +202,6 @@ export function LeaveCoveragePlanner({isHR,zone='UTC'}:{isHR:boolean;zone?:strin
   <div className="wf-panel"><div className="wf-calendar-top"><div className="wf-month-nav">
    <button type="button" aria-label="Previous month" disabled={saving||month<='2000-01'} onClick={()=>setMonth(moveMonth(month,-1))}><ChevronLeft size={18}/></button>
    <h2>{monthLabel}</h2><button type="button" aria-label="Next month" disabled={saving||month>='2100-12'} onClick={()=>setMonth(moveMonth(month,1))}><ChevronRight size={18}/></button>
-   </div><div className="wf-form-row">
-    {isHR&&<label>Department<select value={dept} disabled={saving} onChange={e=>setDept(e.target.value)}><option value="">All departments</option>{departments.map(d=><option key={d}>{d}</option>)}</select></label>}
-    <form className="wf-form-row" onSubmit={e=>{e.preventDefault();if(/^(20\d{2}|2100)-(0[1-9]|1[0-2])$/.test(jumpMonth)){setMonth(jumpMonth);setReviewDate('')}}}>
-     <label>Jump to month<input aria-label="Jump to month" type="month" min="2000-01" max="2100-12" required value={jumpMonth} disabled={saving} onChange={e=>setJumpMonth(e.target.value)}/></label>
-     <button type="submit" disabled={saving||!jumpMonth}>Go</button>
-    </form>
-    <button type="button" disabled={saving} onClick={()=>{setPickedMonth(null);setJumpMonth('');setReviewDate('')}}>Current month</button>
    </div></div>
    {(loading||prefsLoading)&&!visible&&<p className="wf-muted" role="status">Loading coverage…</p>}
    {visible&&<p className="wf-muted">Visibility: {visible.scope} · Calendar time zone: {zone}{canEdit&&` · Warning threshold: ${visible.warning_threshold} approved absences${visible.weekdays_only?' (Monday–Friday)':''}`}</p>}

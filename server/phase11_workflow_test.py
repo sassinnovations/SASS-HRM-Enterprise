@@ -55,16 +55,10 @@ with tempfile.TemporaryDirectory() as tmp:
   plan=req('POST','/benefits/plans',{'name':'Synthetic benefit','category':'Test','description':'Synthetic test benefit plan only'},status=201)['id']
   enrollment=req('POST','/benefits/enrollments',{'plan_id':plan},headers=staff,status=201)['id']
   b=f'/benefits/enrollments/{enrollment}'
-  assert req('GET',b+'/history',headers=staff)[0]['review_status']=='pending'
-  req('GET',b+'/history',headers=manager,status=403)
   req('POST','/benefits/enrollments',{'plan_id':plan},headers=staff,status=409)
   req('POST',f'/compensation/benefits/{enrollment}/verify',{'decision':'Verified','notes':'Synthetic HR review'})
-  assert req('GET',b+'/history')[0]['review_status']=='approved'
   req('POST',b+'/cancel',headers=staff)
   req('POST',f'/compensation/benefits/{enrollment}/verify',{'decision':'Not Eligible','notes':'Cannot review cancelled'},status=409)
   assert req('POST','/benefits/enrollments',{'plan_id':plan},headers=staff,status=201)['id']==enrollment
-  h=req('GET',b+'/history',headers=staff)
-  assert [(x['change_type'],x['review_status']) for x in h]==[('enroll','pending'),('cancel','approved'),('enroll','approved')],h
   req('POST',f'/compensation/benefits/{enrollment}/verify',{'decision':'Not Eligible','notes':'Synthetic rejection'})
-  assert req('GET',b+'/history')[0]['review_status']=='rejected'
-  print('PASS phase 11:',engine,'timesheet edits and history, daily limit, permissions, benefit lifecycle and review history')
+  print('PASS: timesheet edits and revision history; benefit enrollment, review, cancellation and re-enrollment')

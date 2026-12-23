@@ -75,7 +75,11 @@ def identity_mail_is_configured() -> bool:
 
 def identity_mail_public_status() -> dict:
     """Safe status for administrators. Never includes passwords or tokens."""
-    configured = identity_mail_is_configured()
+    try:
+        config = identity_mail_config()
+    except IdentityMailConfigurationError:
+        config = None
+    configured = config is not None
     host = os.getenv('SMTP_HOST', '').strip()
     sender = os.getenv('SMTP_FROM', '').strip()
     origin = os.getenv('PUBLIC_APP_URL', '').strip().rstrip('/')
@@ -97,13 +101,13 @@ def identity_mail_public_status() -> dict:
         missing.append('SMTP_PORT')
     return {
         'configured': configured,
-        'host': host or None,
-        'port': port,
-        'sender': sender or None,
-        'public_app_url': origin or None,
+        'host': config.host if config else None,
+        'port': config.port if config else None,
+        'sender': config.sender if config else None,
+        'public_app_url': config.app_url if config else None,
         'transport': 'ssl' if use_ssl else 'starttls',
         'missing': missing,
-        'hint': ('Employee invitation and password-reset emails are ready to send.'
+        'hint': ('Configuration is valid. Send a test to verify SMTP delivery.'
                  if configured else
                  'Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM and PUBLIC_APP_URL in server/.env, then restart the API.'),
     }

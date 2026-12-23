@@ -44,8 +44,8 @@ with tempfile.TemporaryDirectory() as tmp:
         assert get('/ai/copilot/features', {}).status_code == 401
         admin_features = get('/ai/copilot/features', admin).json()
         employee_features = get('/ai/copilot/features', a).json()
-        assert len(main.ai_copilot.catalog()) == 75
-        assert len(admin_features) == 74, len(admin_features)
+        assert len(main.ai_copilot.catalog()) == 74
+        assert len(admin_features) == 73, len(admin_features)
         assert len(employee_features) < len(admin_features)
         assert 'accounts' not in {x['key'] for x in employee_features}
         assert 'recruitment' not in {x['key'] for x in employee_features}
@@ -59,7 +59,7 @@ with tempfile.TemporaryDirectory() as tmp:
         with main.db() as conn:
             admin_id = conn.execute("SELECT id FROM employees WHERE email='hr@example.test'").fetchone()[0]
             conn.execute('INSERT INTO developer_grants(employee_id,enabled,granted_at) VALUES(?,?,?)',(admin_id,1,'2026-11-24'))
-        assert len(get('/ai/copilot/features', admin).json()) == 75
+        assert len(get('/ai/copilot/features', admin).json()) == 74
         cap = get('/ai/copilot/capabilities', a).json()
         assert cap['mode'] == 'lexical-rag' and cap['private_records_sent_to_llm'] is False
         assert len(cap['confirmed_actions']) == 15 and {'submit_leave','submit_service_request','check_in','check_out','create_personal_event','edit_personal_event','delete_personal_event','request_work_mode','cancel_work_mode','submit_expense','request_attendance_correction','cancel_attendance_correction','update_task_status','mark_notification_read','update_my_preferences'} == set(cap['confirmed_actions'])
@@ -147,8 +147,12 @@ with tempfile.TemporaryDirectory() as tmp:
             conn.execute('UPDATE ai_action_proposals SET expires_at=? WHERE id=?', ('2000-01-01T00:00:00+00:00', expired))
         assert post(f'/ai/copilot/actions/{expired}/confirm', {'confirm':'CONFIRM'}, b).status_code == 410
         # Create an own leave request and honor the original leave workflow validation.
-        start = (date.today() + timedelta(days=8)).isoformat()
-        end = (date.today() + timedelta(days=9)).isoformat()
+        start_day = date.today() + timedelta(days=8)
+        end_day = start_day + timedelta(days=1)
+        # Keep the valid two-day fixture within one calendar year, even on Dec 23.
+        if start_day.year != end_day.year:
+            start_day, end_day = end_day, end_day + timedelta(days=1)
+        start, end = start_day.isoformat(), end_day.isoformat()
         params = {'start_date':start,'end_date':end,'leave_type':'Annual Leave','reason':'Family appointment'}
         invalid = post('/ai/copilot/actions/prepare', {'operation':'submit_leave','parameters':{**params,'start_date':'not-a-date'}}, a)
         assert invalid.status_code == 422, invalid.text
@@ -220,7 +224,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert get('/ai/copilot/health', a).status_code == 403
         health = get('/ai/copilot/health', admin)
         assert health.status_code == 200, health.text
-        assert health.json()['inventoried_features'] == 75 and health.json()['confirmed_action_types'] == 31
+        assert health.json()['inventoried_features'] == 74 and health.json()['confirmed_action_types'] == 31
         assert health.json()['vector_search_enabled'] is False and health.json()['private_records_sent_to_llm'] is False
         options_a = get('/ai/copilot/actions/my-options', a).json()
         assert options_a['personal_events']==[] and options_a['pending_work_mode']==[] and options_a['pending_corrections']==[] and options_a['assignable_staff']==[], options_a
@@ -304,7 +308,7 @@ with tempfile.TemporaryDirectory() as tmp:
         action_chat = post('/ai/copilot/ask', {'message':'Where is the attendance check-in feature?'}, a).json()
         assert any(item['operation']=='check_in' for item in action_chat.get('actions',[])), action_chat
         # A chat suggestion is only a link to the review form; it never creates or mutates anything.
-        # v3: all 75 registered feature pages support role-scoped control plans,
+        # v3: all 74 registered feature pages support role-scoped control plans,
         # without claiming all their CRUD methods are executable by AI.
         for feature in get('/ai/copilot/features', admin).json():
             for intent in ('view','create','edit','delete','settings','help'):
@@ -376,4 +380,4 @@ with tempfile.TemporaryDirectory() as tmp:
         assert post('/ai/copilot/actions/'+cancelp.json()['proposal_id']+'/confirm',{'confirm':'CONFIRM'},a).status_code==200
         with main.db() as conn:
             assert conn.execute('SELECT status FROM attendance_corrections WHERE id=?',(corr_id,)).fetchone()['status']=='Cancelled'
-        print('PASS SASS AI v3: all 75 feature plans, role-filtered feature RAG, 16 confirmed actions, expenses, HR tasks, attendance corrections, owner scope, stale guards and auditing')
+        print('PASS SASS AI v3: all 74 feature plans, role-filtered feature RAG, 16 confirmed actions, expenses, HR tasks, attendance corrections, owner scope, stale guards and auditing')

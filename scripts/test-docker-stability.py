@@ -56,10 +56,10 @@ with tempfile.TemporaryDirectory() as tmp:
     (mod.ROOT/'server').mkdir()
     (mod.ROOT/'.env').write_text('MYSQL_DATABASE=sass_hrm\nMYSQL_USER=sass_hrm_app\nMYSQL_PASSWORD=testing_random\nMYSQL_ROOT_PASSWORD=testing_root\n')
     (mod.ROOT/'server/.env').write_text('APP_ENV=development\nDB_ENGINE=mysql\nMYSQL_HOST=127.0.0.1\nMYSQL_PORT=3307\nMYSQL_DATABASE=sass_hrm\nMYSQL_USER=sass_hrm_app\nMYSQL_PASSWORD=testing_random\nJWT_SECRET=' + 'f'*64 + '\n')
-    mod.verify()
+    mod.verify(Path(tmp))
     (mod.ROOT/'server/.env').write_text((mod.ROOT/'server/.env').read_text().replace('MYSQL_PASSWORD=testing_random','MYSQL_PASSWORD=different'))
     try:
-        mod.verify()
+        mod.verify(Path(tmp))
     except ValueError as e:
         assert 'MYSQL_PASSWORD differs' in str(e)
     else:

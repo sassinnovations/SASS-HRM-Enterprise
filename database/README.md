@@ -1,20 +1,24 @@
+# Current schema: Phase 66 — 311 tables, 2,394 columns
+
+For existing installations, follow [the targeted cleanup and backup instructions](../docs/PHASE66_CLEANUP.md). New installations use the current cleaned schema. All descriptions below are historical; counts and retired-feature additions may differ from the current source.
+
 # Latest expansion: 380 tables
 
-See [Enterprise MySQL 380 upgrade](../ENTERPRISE_MYSQL_380_UPGRADE.md) for current migration and verification. Earlier release counts below are historical.
+See [Enterprise MySQL 380 upgrade](../docs/RELEASE_HISTORY.md#guide-enterprise-mysql-380-upgrade) for current migration and verification. Earlier release counts below are historical.
 
 # Latest expansion: 330 tables
 
-See [Enterprise MySQL 330 upgrade](../ENTERPRISE_MYSQL_330_UPGRADE.md) for the latest migration, safety notes and verification. Older release counts below are historical.
+See [Enterprise MySQL 330 upgrade](../docs/RELEASE_HISTORY.md#guide-enterprise-mysql-330-upgrade) for the latest migration, safety notes and verification. Older release counts below are historical.
 
 # Database provisioning: current release
 
-Start with [Database provisioning controls](../DATABASE_PROVISIONING_CONTROLS.md) for the 290-table and 2,331-column install, upgrade and verification paths. The sections below are release history.
+Start with [Database provisioning controls](../docs/RELEASE_HISTORY.md#guide-database-provisioning-controls) for the 290-table and 2,331-column install, upgrade and verification paths. The sections below are release history.
 
 ---
 
 ## Employee document attachments: 290-table schema
 
-`31_DOCUMENT_ATTACHMENTS_ADD_ONLY.sql` adds the encrypted attachment table. Existing register entries and Secure Document Vault files are unchanged. See [Employee document attachments](../EMPLOYEE_DOCUMENT_ATTACHMENTS.md).
+`31_DOCUMENT_ATTACHMENTS_ADD_ONLY.sql` adds the encrypted attachment table. Existing register entries and Secure Document Vault files are unchanged. See [Employee document attachments](../docs/RELEASE_HISTORY.md#guide-employee-document-attachments).
 
 ## Employee Services views: 289-table schema
 
@@ -24,19 +28,19 @@ Back up and stage before using the guarded schema installer on an existing setup
 
 ## Workspace views: 288-table schema
 
-See the [workspace controls and upgrade guide](../WORKSPACE_WORKFLOWS_RELEASE_NOTES.md). Migration 29 adds two account-owned view preference tables.
+See the [workspace controls and upgrade guide](../docs/RELEASE_HISTORY.md#guide-workspace-workflows-release-notes). Migration 29 adds two account-owned view preference tables.
 
 ---
 
 ## Persistent workspace settings: 286-table schema
 
-See the [database links, update steps and testing guide](../WORKSPACE_PERSISTENT_SETTINGS_RELEASE_NOTES.md). Migration 28 adds six workspace tables.
+See the [database links, update steps and testing guide](../docs/RELEASE_HISTORY.md#guide-workspace-persistent-settings-release-notes). Migration 28 adds six workspace tables.
 
 ---
 
 ## Workspace manual controls: 280-table schema
 
-See the [workspace upgrade and safe installation guide](../WORKSPACE_MANUAL_CONTROLS_RELEASE_NOTES.md). The eight new MySQL tables are additive.
+See the [workspace upgrade and safe installation guide](../docs/RELEASE_HISTORY.md#guide-workspace-manual-controls-release-notes). The eight new MySQL tables are additive.
 
 ---
 

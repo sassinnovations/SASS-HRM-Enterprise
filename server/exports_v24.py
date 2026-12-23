@@ -11,6 +11,9 @@ def safe_csv_cell(value: object) -> str:
     """Keep externally supplied values from being interpreted as spreadsheet formulas."""
     if value is None:
         return ''
+    # Real numeric values are not user-provided formula text; preserve negative totals as numbers.
+    if isinstance(value, (int, float)):
+        return str(value)
     raw = str(value)
     if raw.lstrip('\t\r\n ').startswith(('=', '+', '-', '@')):
         return "'" + raw

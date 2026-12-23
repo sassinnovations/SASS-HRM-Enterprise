@@ -58,14 +58,14 @@ with tempfile.TemporaryDirectory() as d:
         assert client.get(path,headers=manager).json()['summary']['coverage_warning_days']>=1
         prefs='/api/workforce/leave-coverage/preferences'
         assert client.get(prefs).status_code==401
-        default_prefs={'default_department':None,'show_holidays':True,'plan_status':'All','my_assignments_only':False}
+        default_prefs={'show_holidays':True,'plan_status':'All','my_assignments_only':False}
         assert client.get(prefs,headers=one).json()==default_prefs
-        assert client.put(prefs,headers=manager,json={'default_department':'Finance'}).status_code==403
-        assert client.put(prefs,headers=admin,json={'default_department':'Retired dept'}).status_code==422
+        assert 'default_department' not in client.get(prefs,headers=manager).json()
+        assert 'default_department' not in client.get(prefs,headers=admin).json()
         assert client.put(prefs,headers=one,json={'plan_status':'Hidden'}).status_code==422
         manager_prefs={**default_prefs,'show_holidays':False,'plan_status':'Confirmed','my_assignments_only':True}
         assert client.put(prefs,headers=manager,json=manager_prefs).json()==manager_prefs
-        admin_prefs={**default_prefs,'default_department':'Finance'}
+        admin_prefs={**default_prefs,'show_holidays':False}
         assert client.put(prefs,headers=admin,json=admin_prefs).json()==admin_prefs
         assert client.get(prefs,headers=admin).json()==admin_prefs
         assert client.get(prefs,headers=manager).json()==manager_prefs

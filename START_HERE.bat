@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 echo ============================================
-echo SASS HRM Enterprise v4.6 - MySQL + Docker + ClamAV
+echo SASS HRM Enterprise - MySQL + Docker + ClamAV
  echo ============================================
 echo This starts the complete Docker stack: MySQL, ClamAV, FastAPI and React.
 echo For separate Windows dev servers use START_LOCAL_DEV.bat instead.

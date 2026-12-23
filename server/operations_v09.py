@@ -263,7 +263,7 @@ def vault_upload(body:VaultFileIn,user=Depends(current_user)):
     # Reject cross-employee uploads before decoding or scanning untrusted bytes.
     with db() as c:
         if not can_view_employee(user,body.employee_id,c):raise HTTPException(403,'Private files belong to you or HR')
-        if not c.execute('SELECT id FROM employees WHERE id=?',(body.employee_id,)).fetchone():raise HTTPException(404,'Employee not found')
+        if not c.execute('SELECT id FROM employees WHERE id=? AND account_deleted_at IS NULL',(body.employee_id,)).fetchone():raise HTTPException(404,'Employee not found')
         existing=c.execute('SELECT COUNT(*) FROM document_vault WHERE employee_id=?',(body.employee_id,)).fetchone()[0]
         if existing>=30:raise HTTPException(409,'Storage limit: 30 files per employee')
     cipher=ensure_secure_vault()

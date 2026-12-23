@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 echo === SASS HRM: 20 planning/review MySQL tables (173 to 193) ===
-python server\mysql_planning_extension_test.py
+python server\current_release_migrations_test.py
 if errorlevel 1 exit /b 1
 python server\mysql_feature_schema_integrity.py --file-only
 if errorlevel 1 exit /b 1

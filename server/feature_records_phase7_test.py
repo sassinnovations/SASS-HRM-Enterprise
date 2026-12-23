@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory() as temp:
   voice={'milestone':'Investigate','due_at':'2090-01-01T12:00:00','outcome':'','completed':False}
   evidence={'evidence_reference':'QA-reference','review_status':'pending'}
   reserve={'employee_id':eid,'starts_at':'2090-01-01T12:00:00','ends_at':'2090-01-01T13:00:00','reservation_status':'pending'}
-  for path,kind,pid,body in [(v,'voice-milestones',case,voice),(d,'development-evidence',milestone,evidence),(a,'asset-reservations',asset,reserve)]:
+  for path,kind,pid,body in [(d,'development-evidence',milestone,evidence),(a,'asset-reservations',asset,reserve)]:
    assert any(r['id']==pid for r in req('GET',base+kind+'/parents'))
    req('GET',path,headers=staff,status=403)
    req('POST',path,body,headers=staff,status=403)
@@ -56,18 +56,6 @@ with tempfile.TemporaryDirectory() as temp:
    req('DELETE',path+'/'+str(rec['id']),status=422)
    req('DELETE',path+'/'+str(rec['id'])+'?confirm=DELETE')
    assert req('GET',path)==[]
-  assert not any(r['id']==own for r in req('GET',base+'voice-milestones/parents'))
-  req('GET',f'{base}voice-milestones/{own}',status=403)
-  req('POST',f'{base}voice-milestones/{own}',voice,status=403)
-  vid=req('POST',v,voice,status=201)['id']
-  req('POST',f'/voice/cases/{case}/decision',{'status':'In Review'})
-  req('POST',f'/voice/cases/{case}/decision',{'status':'Resolved','resolution_note':'Review completed'},status=409)
-  req('PUT',v+'/'+str(vid),{**voice,'completed':True},status=422)
-  req('PUT',v+'/'+str(vid),{**voice,'completed':True,'outcome':'Reviewed'})
-  assert req('GET',v)[0]['completed']
-  req('DELETE',v+'/'+str(vid)+'?confirm=DELETE',status=409)
-  req('POST',f'/voice/cases/{case}/decision',{'status':'Resolved','resolution_note':'Review completed'})
-  req('POST',v,voice,status=409)
   did=req('POST',d,evidence,status=201)['id']
   req('PATCH',f'/performance-growth/milestones/{milestone}/completion?complete=true',headers=staff,status=409)
   req('PUT',d+'/'+str(did),{**evidence,'review_status':'accepted','evidence_reference':'new'},status=422)
@@ -84,6 +72,6 @@ with tempfile.TemporaryDirectory() as temp:
   req('DELETE',a+'/'+str(rid)+'?confirm=DELETE',status=409)
   req('PUT',a+'/'+str(rid),{**approved,'reservation_status':'cancelled'})
   req('POST',a,approved,status=201)
-  with main.db() as c: assert c.execute("SELECT COUNT(*) AS n FROM audit_events WHERE action LIKE 'feature_records.%'").fetchone()['n']>=14
-  report=req('GET','/admin/database/full-integration-audit');assert report['implemented_extension_count']==54 and report['foundation_count']==167
-  print('PASS phase 7:',engine,'three workflows, completion guards, overlap checks, permissions and audit')
+  with main.db() as c: assert c.execute("SELECT COUNT(*) AS n FROM audit_events WHERE action LIKE 'feature_records.%'").fetchone()["n"]>=12
+  report=req('GET','/admin/database/full-integration-audit');assert report['implemented_extension_count']==77 and report['foundation_count']==76
+  print('PASS: development evidence and asset reservations, roles, lifecycle, overlap and audit')

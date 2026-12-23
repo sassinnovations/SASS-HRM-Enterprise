@@ -11,7 +11,7 @@ checks={
   'empty/search state': ['No matching records', 'Clear search', 'allCount={rowsFor(key).length}'],
   'form validation': ['End date must not be before start date', 'role="dialog"', 'aria-modal="true"', 'e.key===\'Escape\''],
   'date correctness': ['const localDate=', 'const today=()=>localDate(new Date())'],
-  'data resilience': ['Promise.allSettled(', 'setData(previous=>({...previous,...next}))', 'setLoadFailures(failed)'],
+  'data resilience': ['Promise.allSettled(', 'setData(previous=>{', 'const merged={...previous,...next}', 'setLoadFailures(previous=>collectWorkspaceFailures', 'authorized.has(key)'],
   'refresh accessibility': ['aria-label="Refresh data"', 'sass-sync-note'],
 }
 for module,terms in checks.items():

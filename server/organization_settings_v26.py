@@ -130,7 +130,7 @@ def check_duplicates(conn, code: str, name: str, exclude: int = -1):
 def get_offices(user=Depends(require_hr)):
     with db() as conn:
         return [dict(r) for r in conn.execute('''SELECT o.*,
-          (SELECT COUNT(*) FROM employees e WHERE e.location=o.name) AS employee_count
+          (SELECT COUNT(*) FROM employees e WHERE e.location=o.name AND e.account_deleted_at IS NULL) AS employee_count
           FROM organization_offices o ORDER BY o.name''').fetchall()]
 
 
@@ -196,8 +196,6 @@ def delete_office(office_id: int, body: OfficeDelete, user=Depends(require_hr)):
         if references:
             raise HTTPException(409, 'Reassign linked ' + ', '.join(references) +
                                 ' before deleting this office')
-        if conn.execute('SELECT id FROM organization_work_locations WHERE office_id=? LIMIT 1',(office_id,)).fetchone() or conn.execute('SELECT id FROM organization_business_calendar_rules WHERE office_id=? LIMIT 1',(office_id,)).fetchone():
-            raise HTTPException(409,'Remove linked work locations and business calendar rules before deleting this office')
         conn.execute('DELETE FROM organization_offices WHERE id=?', (office_id,))
         audit(conn, user['id'], 'organization.office.deleted', f'office:{office_id}', reason)
     return {'message': 'Office deleted'}

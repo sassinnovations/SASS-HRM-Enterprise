@@ -40,7 +40,6 @@ def initialize_workforce_planning():
                 weekdays_only INTEGER NOT NULL DEFAULT 0);
             CREATE TABLE IF NOT EXISTS leave_coverage_personal_preferences (
                 employee_id INTEGER PRIMARY KEY,
-                default_department TEXT,
                 show_holidays INTEGER NOT NULL DEFAULT 1,
                 plan_status TEXT NOT NULL DEFAULT 'All',
                 my_assignments_only INTEGER NOT NULL DEFAULT 0,
@@ -144,7 +143,6 @@ def save_coverage_settings(body:CoverageSettingsIn,user=Depends(require_hr)):
 
 
 class CoveragePreferences(BaseModel):
-    default_department:str|None=Field(default=None,max_length=191)
     show_holidays:bool=True
     plan_status:Literal['All','Planned','Confirmed']='All'
     my_assignments_only:bool=False
@@ -155,14 +153,11 @@ def _available_department(c,department):
 
 
 def _get_coverage_preferences(c,user):
-    stored=c.execute('''SELECT default_department,show_holidays,plan_status,my_assignments_only
+    stored=c.execute('''SELECT show_holidays,plan_status,my_assignments_only
                         FROM leave_coverage_personal_preferences WHERE employee_id=?''',(user['id'],)).fetchone()
     if not stored:
         return CoveragePreferences()
-    department=stored['default_department']
-    if user['role']!='admin' or (department and not _available_department(c,department)):
-        department=None
-    return CoveragePreferences(default_department=department,show_holidays=bool(stored['show_holidays']),
+    return CoveragePreferences(show_holidays=bool(stored['show_holidays']),
                                plan_status=stored['plan_status'],my_assignments_only=bool(stored['my_assignments_only']))
 
 
@@ -174,18 +169,13 @@ def coverage_preferences(user=Depends(current_user)):
 
 @app.put('/api/workforce/leave-coverage/preferences',response_model=CoveragePreferences)
 def save_coverage_preferences(body:CoveragePreferences,user=Depends(current_user)):
-    department=(body.default_department or '').strip() or None
-    if department and user['role']!='admin':
-        raise HTTPException(403,'Only HR administrators can save a department filter')
     with db() as c:
-        if department:
-            needs(_available_department(c,department),'Choose a department with active employees',422)
         c.execute('''INSERT INTO leave_coverage_personal_preferences
-                         (employee_id,default_department,show_holidays,plan_status,my_assignments_only)
-                     VALUES(?,?,?,?,?) ON CONFLICT(employee_id) DO UPDATE SET
-                         default_department=excluded.default_department,show_holidays=excluded.show_holidays,
+                         (employee_id,show_holidays,plan_status,my_assignments_only)
+                     VALUES(?,?,?,?) ON CONFLICT(employee_id) DO UPDATE SET
+                         show_holidays=excluded.show_holidays,
                          plan_status=excluded.plan_status,my_assignments_only=excluded.my_assignments_only''',
-                  (user['id'],department,int(body.show_holidays),body.plan_status,int(body.my_assignments_only)))
+                  (user['id'],int(body.show_holidays),body.plan_status,int(body.my_assignments_only)))
         return _get_coverage_preferences(c,user)
 
 

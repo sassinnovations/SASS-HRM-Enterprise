@@ -8,7 +8,7 @@ import re
 import mysql_backend
 
 expected, indexes, relations = check_file_package()
-assert len(expected) == 380 and sum(map(len, expected.values())) == 2968
+assert len(expected) == 311 and sum(map(len, expected.values())) == 2394
 assert 'deleted_at' in expected['documents']
 schema_tables, schema_indexes, schema_relations, order = sql_objects(SCHEMA.read_text())
 assert set(schema_tables) == set(expected)
@@ -81,4 +81,4 @@ try:
         assert 'refusing to audit wrong database' in str(exc)
 finally:
     mysql_backend.raw_mysql_connection=old
-print('PASS: full schema file parity, 380 tables, safe read-only metadata and missing-index/FK detection')
+print('PASS: full schema file parity, 311 tables, safe read-only metadata and missing-index/FK detection')

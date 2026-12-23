@@ -1,0 +1,19 @@
+# Phase 47 — verification and acceptance gates
+
+This release builds on Phase 46. No business API, SQL, CSS or image changes. It refreshes stale static API/CRUD inventory exports and adds a verification runner, authenticated route smoke checker, and per-route CRUD gap register. Neither source references nor HTTP method declarations certify CRUD. The prefix-based matrix can miss separately mounted endpoints and includes actions that are not creation/editing. Read-only modules and immutable payroll, audit and finalized workflow records must have tailored acceptance criteria, not unrestricted delete.
+
+## Results in the build environment
+- Eight focused isolated test scripts passed: management, extended records, catalog CRUD, consolidation CRUD, organization CRUD, mocked MySQL audit, device mapping, shift requests. See PHASE47_BUILD_EVIDENCE.json.
+- Static route checks: 76 URLs passed. The rebuilt AST endpoint inventory detects 585 literal method/path declarations; runtime inventory from Phase 46 contains 842 registrations (different methods of counting).
+- The source inventory is still 380 tables / 295 referenced / 85 without detected references. No new workflow implementation is claimed.
+- Actual MySQL: blocked, no Docker or local MySQL server; no PyMySQL installed here.
+- Production frontend: npm offline install failed (Vite 5.4.21 not cached); online installation timed out. Production build was not completed.
+- Authenticated browser: not run against an actual stack. Chromium and Playwright are available but there is no built frontend or authorized running stack. New checker syntax verified only.
+- Full per-module CRUD remains uncertified; 76 route rows (75 canonical features) are tracked in PHASE47_CRUD_GAPS.csv. Only 14 rows have all four categories of verbs under the representative GET route prefix, not a true CRUD coverage percentage.
+
+## Windows acceptance sequence
+1. Extract a clean copy without server/.env. Install Python requirements: `python -m pip install -r server/requirements.txt`. Run `VERIFY_PHASE47.bat offline`. For all existing backend tests separately run `VERIFY_ALL_BACKEND_REGRESSIONS.bat` in this clean copy. Run `VERIFY_PHASE47.bat disposable-mysql` with Docker Desktop running; this launches a fresh isolated MySQL 8.4 instance for the Phase 46 management tests, not the entire suite.
+2. `VERIFY_PHASE47.bat build` installs locked dependencies and builds TypeScript/Vite, checking bundle output. Internet access or a populated npm cache is required.
+3. Back up existing data; restore environment configuration in a separate deployment directory and start the full staging Docker stack using START_DOCKER_FULL.bat. Run `VERIFY_PHASE47.bat mysql` on the running stack for table/column/index/FK metadata and zero-row access probes; then `VERIFY_DOCKER_FULL.bat` for broader live-stack verification. Do not reset volumes.
+4. `python -m pip install playwright` and `python -m playwright install chromium`. Run `VERIFY_PHASE47.bat browser` on a local staging stack. Use a permitted admin test account with developer access for broadest route coverage. Credentials are entered interactively and not written to reports. Repeat with manager/employee accounts for access review. The checker reads pages only (sign-in may write normal login audit events); it does not test edits or permission policy exhaustively. It records restricted pages as not certified, so a restricted-account run may return nonzero. Do not run destructive test fixtures against production.
+5. Review `verification_phase47/` JSON and logs. For every writable resource, add acceptance cases for add, select/read, edit, allowed delete/archive, settings persistence after reload, role checks, invalid inputs, rollback, and linked-record protection. For read-only resources, test appropriate read/search/export instead. No global completion until real database, browser and appropriate per-resource tests pass.

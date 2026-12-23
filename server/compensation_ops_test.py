@@ -74,6 +74,9 @@ with tempfile.TemporaryDirectory() as directory:
         ltype=post('hr','/leave/entitlements',{'leave_type':'Annual Leave','days':1})
         assert ltype.status_code==201,ltype.text
         day=date.today()+timedelta(days=7)
+        # Both requests must draw from the same annual allowance, including at year-end.
+        if day.year != (day+timedelta(days=2)).year:
+            day=date(day.year+1,1,1)
         request=post('one','/leave',{'start_date':day.isoformat(),'end_date':day.isoformat(),'leave_type':'Annual Leave','reason':'Personal day'})
         assert request.status_code==201,request.text
         assert post('manager',f"/leave/{request.json()['id']}/decision",{'decision':'Approved'}).status_code==200

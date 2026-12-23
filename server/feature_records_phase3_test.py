@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory() as temp:
   onboarding=req('POST','/onboarding',{'employee_id':eid,'title':'QA orientation','due_date':today},status=201)['id']
   off=req('POST','/offboarding',{'last_working_day':today,'reason':'Test exit request'},headers=staff,status=201)['id']
   base='/feature-records/'
-  cases=[('prerequisites',b,{'prerequisite_id':a,'mandatory':True},{'mandatory':False},{'prerequisite_id':b}),('shift-coverage',shift,{'department_id':did,'effective_date':today,'minimum_staff':1,'maximum_staff':2},{'maximum_staff':3},{'minimum_staff':3,'maximum_staff':2}),('orientation',onboarding,{'session_title':'Welcome','starts_at':'2020-01-01T09:00','attendance_status':'scheduled'},{'session_title':'Intro'},{'starts_at':'bad'}),('job-channels',job,{'channel_code':'career','external_reference':'','publication_status':'draft'},{'external_reference':'reference-1'},{'publication_status':'published'}),('knowledge-transfer',off,{'recipient_id':other,'topic':'Handover','due_date':today,'status':'pending'},{'topic':'Updated handover'},{'recipient_id':eid}),('access-revocation',off,{'owner_id':other,'system_key':'Test system','revocation_status':'pending'},{'system_key':'Updated system'},{'owner_id':eid})]
+  cases=[('shift-coverage',shift,{'department_id':did,'effective_date':today,'minimum_staff':1,'maximum_staff':2},{'maximum_staff':3},{'minimum_staff':3,'maximum_staff':2}),('job-channels',job,{'channel_code':'career','external_reference':'','publication_status':'draft'},{'external_reference':'reference-1'},{'publication_status':'published'})]
   for kind,pid,body,changes,bad in cases:
    path=f'{base}{kind}/{pid}'
    req('GET',base+kind+'/parents',headers=staff,status=403)
@@ -49,15 +49,6 @@ with tempfile.TemporaryDirectory() as temp:
    req('DELETE',item+'?confirm=DELETE',headers=staff,status=403)
    req('DELETE',item+'?confirm=DELETE')
    assert req('GET',path)==[]
-  pre=req('POST',base+f'prerequisites/{b}',{'prerequisite_id':a,'mandatory':True},status=201)
-  req('POST',base+f'prerequisites/{d}',{'prerequisite_id':b,'mandatory':True},status=201)
-  req('POST',base+f'prerequisites/{a}',{'prerequisite_id':d,'mandatory':True},status=409)
-  req('POST',base+f'prerequisites/{b}',{'prerequisite_id':a,'mandatory':True},status=409)
-  req('POST','/training/enrollments',{'course_id':b},headers=staff,status=409)
-  enrollment=req('POST','/training/enrollments',{'course_id':a},headers=staff,status=201)['id']
-  req('PATCH',f'/training/enrollments/{enrollment}',{'status':'Completed'},headers=staff)
-  req('POST','/training/enrollments',{'course_id':b},headers=staff,status=201)
-  req('POST','/training/enrollments',{'course_id':b},headers=second,status=409)
   coverage=base+f'shift-coverage/{shift}'
   req('POST',coverage,{'department_id':did,'effective_date':today,'minimum_staff':1,'maximum_staff':1},status=201)
   assert req('GET',coverage)[0]['coverage_state']=='understaffed'
@@ -66,38 +57,14 @@ with tempfile.TemporaryDirectory() as temp:
   assert req('GET',coverage)[0]['coverage_state']=='within target'
   req('POST','/schedule',{'employee_id':other,'shift_id':shift,'work_day':today},status=201)
   assert req('GET',coverage)[0]['coverage_state']=='overstaffed'
-  path=base+f'orientation/{onboarding}'; session={'session_title':'Welcome','starts_at':'2020-01-01T09:00','attendance_status':'scheduled'}
-  rid=req('POST',path,session,status=201)['id']; item=path+'/'+str(rid)
-  req('PATCH',f'/onboarding/{onboarding}',{'status':'Completed'},headers=staff,status=409)
-  req('PUT',item,{**session,'attendance_status':'attended'})
-  assert req('GET',path)[0]['completed_at']
-  req('DELETE',item+'?confirm=DELETE',status=409)
-  req('PATCH',f'/onboarding/{onboarding}',{'status':'Completed'},headers=staff)
-  req('POST',path,session,status=409)
   path=base+f'job-channels/{job}'; published={'channel_code':'career','external_reference':'posting-1','publication_status':'published'}
   rid=req('POST',path,published,status=201)['id']; item=path+'/'+str(rid)
   assert req('GET',path)[0]['published_at']
   req('DELETE',item+'?confirm=DELETE',status=409)
   req('PUT',item,{**published,'publication_status':'withdrawn'})
   assert req('GET',path)[0]['published_at']
-  transfer=base+f'knowledge-transfer/{off}'; revocation=base+f'access-revocation/{off}'
-  t={'recipient_id':other,'topic':'Handover','due_date':today,'status':'pending'}; v={'owner_id':other,'system_key':'Test system','revocation_status':'pending'}
-  tid=req('POST',transfer,t,status=201)['id']; vid=req('POST',revocation,v,status=201)['id']
-  req('PATCH',f'/offboarding/{off}',{'status':'Under Review'})
-  cid=req('POST',f'/talent/offboarding/{off}/clearance',{'title':'Return badge'},status=201)['id']
-  req('PATCH',f'/talent/offboarding/clearance/{cid}',{'status':'Completed'})
-  req('PATCH',f'/offboarding/{off}',{'status':'Approved'})
-  req('PATCH',f'/offboarding/{off}',{'status':'Closed'},status=409)
-  req('PUT',transfer+'/'+str(tid),{**t,'status':'accepted'})
-  assert req('GET',transfer)[0]['accepted_at']
-  req('PATCH',f'/offboarding/{off}',{'status':'Closed'},status=409)
-  req('PUT',revocation+'/'+str(vid),{**v,'revocation_status':'completed'})
-  assert req('GET',revocation)[0]['completed_at']
-  req('PATCH',f'/offboarding/{off}',{'status':'Closed'})
-  req('POST',transfer,t,status=409)
-  req('PUT',revocation+'/'+str(vid),v,status=409)
   with main.db() as c:
    assert c.execute('SELECT account_active FROM employees WHERE id=?',(eid,)).fetchone()['account_active']==1
-   assert c.execute("SELECT COUNT(*) AS n FROM audit_events WHERE action LIKE 'feature_records.%'").fetchone()['n']>=18
-  report=req('GET','/admin/database/full-integration-audit'); assert report['implemented_extension_count']==54 and report['foundation_count']==167
- print('PASS: six extension records, authorization, validation, persistence, confirmed deletion, prerequisite and cycle gates, coverage calculations, orientation/exit closure gates, manual publication and audit (SQLite only).')
+   assert c.execute("SELECT COUNT(*) AS n FROM audit_events WHERE action LIKE 'feature_records.%'").fetchone()['n']>=6
+  report=req('GET','/admin/database/full-integration-audit'); assert report['implemented_extension_count']==77 and report['foundation_count']==76
+ print('PASS: Shift coverage and recruitment channel CRUD, validation, audit, staffing counts and publication guards')

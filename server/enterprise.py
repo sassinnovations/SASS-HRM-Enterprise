@@ -68,12 +68,6 @@ def init_enterprise():
         CREATE TABLE IF NOT EXISTS offboarding (id INTEGER PRIMARY KEY,employee_id INTEGER NOT NULL,last_working_day TEXT NOT NULL,reason TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Requested',created_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS expenses (id INTEGER PRIMARY KEY,employee_id INTEGER NOT NULL,title TEXT NOT NULL,amount REAL NOT NULL,currency TEXT NOT NULL DEFAULT 'INR',category TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Pending',created_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY,employee_id INTEGER NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,is_read INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS policy_revision_versions (
-          id INTEGER PRIMARY KEY, policy_id INTEGER NOT NULL REFERENCES policies(id),
-          revision_number INTEGER NOT NULL, content_sha256 TEXT NOT NULL,
-          effective_from TEXT, published_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          UNIQUE(policy_id,revision_number));
-        CREATE INDEX IF NOT EXISTS idx_policy_revision_versions_parent ON policy_revision_versions(policy_id);
         CREATE INDEX IF NOT EXISTS idx_tickets_employee ON tickets(employee_id);
         CREATE INDEX IF NOT EXISTS idx_goals_employee ON goals(employee_id);
         CREATE INDEX IF NOT EXISTS idx_onboarding_employee ON onboarding(employee_id);
@@ -92,6 +86,9 @@ class HolidayIn(BaseModel):
 class AnnouncementIn(BaseModel):
     title: str=Field(min_length=3,max_length=150)
     body: str=Field(min_length=5,max_length=3000)
+class AnnouncementCreate(AnnouncementIn):
+    notify_in_app:bool=Field(default=False,strict=True)
+
 class JobIn(BaseModel):
     title: str=Field(min_length=3,max_length=120)
     department: str
@@ -256,10 +253,14 @@ def update_shift_template(shift_id: int, body: ShiftIn, user=Depends(require_hr)
     if body.start_time == body.end_time or not body.name.strip() or not body.location.strip():
         raise HTTPException(422, 'Shift requires a name, location and different start/end times')
     with db() as c:
-        existing = record(c, 'shifts', shift_id)
+        write_lock(c,DB_ENGINE)
+        existing = c.execute('SELECT * FROM shifts WHERE id=?'+lock_clause(DB_ENGINE),(shift_id,)).fetchone()
+        if not existing: raise HTTPException(404,'Shift not found')
         desired = (body.name.strip(), body.start_time, body.end_time, body.location.strip())
         original = tuple(existing[k] for k in ('name', 'start_time', 'end_time', 'location'))
         if desired != original:
+            if c.execute('SELECT id FROM attendance_shift_change_requests WHERE current_shift_id=? OR requested_shift_id=? LIMIT 1',(shift_id,shift_id)).fetchone() or c.execute('SELECT id FROM attendance_roster_publications WHERE shift_id=? LIMIT 1',(shift_id,)).fetchone():
+                raise HTTPException(409,'Shift is referenced by roster workflow history; create a new template')
             used = c.execute('SELECT 1 FROM shift_assignments WHERE shift_id=? LIMIT 1', (shift_id,)).fetchone()
             if used:
                 raise HTTPException(409, 'This shift has scheduled assignments. Create a new shift template instead of changing historical schedules')
@@ -275,6 +276,8 @@ def delete_shift_template(shift_id: int, body: ShiftDeleteIn, user=Depends(requi
         write_lock(c,DB_ENGINE)
         if not c.execute('SELECT id FROM shifts WHERE id=?'+lock_clause(DB_ENGINE),(shift_id,)).fetchone(): raise HTTPException(404,'Shift not found')
         if c.execute('SELECT id FROM shift_coverage_requirements WHERE shift_id=? LIMIT 1',(shift_id,)).fetchone(): raise HTTPException(409,'Remove staffing requirements before deleting the shift')
+        if c.execute("SELECT id FROM attendance_shift_change_requests WHERE current_shift_id=? OR requested_shift_id=? LIMIT 1", (shift_id,shift_id)).fetchone() or c.execute("SELECT id FROM attendance_roster_publications WHERE shift_id=? LIMIT 1", (shift_id,)).fetchone():
+            raise HTTPException(409, "Shift is referenced by roster workflow history")
         if c.execute('SELECT 1 FROM shift_assignments WHERE shift_id=? LIMIT 1', (shift_id,)).fetchone():
             raise HTTPException(409, 'Shift is assigned to employee schedules; remove future assignments first. Historical assignments cannot be deleted here')
         c.execute('DELETE FROM shifts WHERE id=?', (shift_id,))
@@ -348,7 +351,7 @@ def clean_text(value: str, field: str) -> str:
 def valid_department_head(conn, head_id: int|None, department: str):
     if head_id is None:
         return
-    manager=conn.execute('SELECT id,department,role FROM employees WHERE id=?',(head_id,)).fetchone()
+    manager=conn.execute('SELECT id,department,role FROM employees WHERE id=? AND account_deleted_at IS NULL',(head_id,)).fetchone()
     if not manager or manager['role'] not in ('manager','admin') or manager['department'].casefold()!=department.casefold():
         raise HTTPException(422,'Department head must be a manager or administrator assigned to that department')
 
@@ -412,6 +415,8 @@ def remove_dept(department_id:int,body:OrganizationDelete,user=Depends(require_h
         usage=department_usage(c,old['name'])
         if any(usage.values()):
             raise HTTPException(409,'Department is still in use by employees, jobs or JDs. Reassign these records first.')
+        if c.execute('SELECT id FROM workforce_headcount_plans WHERE department_id=? LIMIT 1',(department_id,)).fetchone():
+            raise HTTPException(409,'This department is linked to workforce plans and cannot be deleted')
         try:
             c.execute('DELETE FROM departments WHERE id=?',(department_id,))
         except sqlite3.IntegrityError:
@@ -464,13 +469,21 @@ def announcements(user=Depends(current_user)):
 
 
 @app.post('/api/organization/announcements',status_code=201)
-def create_announcement(body:AnnouncementIn,user=Depends(require_hr)):
+def create_announcement(body:AnnouncementCreate,user=Depends(require_hr)):
     title=clean_text(body.title,'Announcement title')
     text=clean_text(body.body,'Announcement text')
     with db() as c:
-        r=c.execute('INSERT INTO announcements(title,body,created_at,author_id) VALUES(?,?,?,?)',(title,text,now(),user['id']))
-        audit(c,user['id'],'announcement.published',f'announcement:{r.lastrowid}',title)
-        return {'id':r.lastrowid}
+        created=now()
+        r=c.execute('INSERT INTO announcements(title,body,created_at,author_id) VALUES(?,?,?,?)',(title,text,created,user['id']))
+        rid=r.lastrowid; notified=0
+        if body.notify_in_app:
+            result=c.execute('''INSERT INTO notifications(employee_id,title,body,created_at)
+                  SELECT id,?,?,? FROM employees WHERE account_active=1 AND account_deleted_at IS NULL''',
+                  (title,text,created))
+            notified=result.rowcount
+            audit(c,user['id'],'announcement.in_app_notified',f'announcement:{rid}',f'active_recipients={notified}')
+        audit(c,user['id'],'announcement.published',f'announcement:{rid}',title)
+        return {'id':rid,'notified_count':notified}
 
 
 @app.put('/api/organization/announcements/{announcement_id}')
@@ -518,6 +531,7 @@ def update_employee(employee_id:int,body:EmployeePatch,user=Depends(require_hr))
                 raise HTTPException(422,f'{key.replace("_"," ").title()} must be at least 2 characters')
     with db() as c:
         old=record(c,'employees',employee_id)
+        if old.get('account_deleted_at'): raise HTTPException(409,'Deleted employee record is retained for history only')
         next_values={key:value for key,value in fields.items() if value!=old.get(key)}
         if not next_values: return {'status':'unchanged','sessions_revoked':False,'changed_fields':[]}
         if ('code' in next_values or 'join_date' in next_values) and len(reason)<6:
@@ -535,7 +549,7 @@ def update_employee(employee_id:int,body:EmployeePatch,user=Depends(require_hr))
         if 'manager_id' in next_values and next_values['manager_id'] is not None:
             manager_id=next_values['manager_id']
             needs(manager_id!=employee_id,'Employee cannot manage themselves',422)
-            needs(c.execute("SELECT 1 FROM employees WHERE id=? AND role IN ('admin','manager')",
+            needs(c.execute("SELECT 1 FROM employees WHERE id=? AND account_deleted_at IS NULL AND role IN ('admin','manager')",
                             (manager_id,)).fetchone() is not None,'Manager not found',422)
             ancestor=manager_id
             visited=set()
@@ -606,7 +620,7 @@ def get_onboarding(user=Depends(current_user)):
 @app.post('/api/onboarding',status_code=201)
 def create_onboarding(body:OnboardIn,user=Depends(require_hr)):
     with db() as c:
-        needs(c.execute('SELECT 1 FROM employees WHERE id=?',(body.employee_id,)).fetchone() is not None,'Employee not found',422)
+        needs(c.execute('SELECT 1 FROM employees WHERE id=? AND account_deleted_at IS NULL',(body.employee_id,)).fetchone() is not None,'Employee not found',422)
         r=c.execute('INSERT INTO onboarding(employee_id,title,due_date) VALUES(?,?,?)',(body.employee_id,body.title,str(body.due_date)))
         inform(c,body.employee_id,'New onboarding task',body.title)
         audit(c,user['id'],'onboarding.task_created',f'onboarding:{r.lastrowid}')
@@ -619,9 +633,6 @@ def complete_onboarding(item_id:int,body:StatusOnly,user=Depends(current_user)):
         item=c.execute('SELECT * FROM onboarding WHERE id=?'+lock_clause(DB_ENGINE),(item_id,)).fetchone()
         needs(item is not None,'Record not found',404)
         needs(user['role']=='admin' or item['employee_id']==user['id'])
-        if body.status=='Completed' and item['status']!='Completed':
-            needs(not c.execute("SELECT id FROM onboarding_orientation_sessions WHERE onboarding_id=? AND attendance_status NOT IN ('attended','cancelled') LIMIT 1"+lock_clause(DB_ENGINE),(item_id,)).fetchone(),'Resolve scheduled or missed orientation sessions first',409)
-            needs(not c.execute("SELECT id FROM onboarding_equipment_requests WHERE onboarding_id=? AND request_status NOT IN ('delivered','cancelled') LIMIT 1"+lock_clause(DB_ENGINE),(item_id,)).fetchone(),'Resolve requested or allocated equipment before completing onboarding',409)
         c.execute('UPDATE onboarding SET status=? WHERE id=?',(body.status,item_id))
         audit(c,user['id'],'onboarding.updated',f'onboarding:{item_id}',body.status)
         return {'status':body.status}
@@ -635,7 +646,7 @@ def get_goals(user=Depends(current_user)):
 def create_goal(body:GoalIn,user=Depends(current_user)):
     access_employee(user,body.employee_id)
     with db() as c:
-        needs(c.execute('SELECT 1 FROM employees WHERE id=?',(body.employee_id,)).fetchone() is not None,'Employee not found',422)
+        needs(c.execute('SELECT 1 FROM employees WHERE id=? AND account_deleted_at IS NULL',(body.employee_id,)).fetchone() is not None,'Employee not found',422)
         r=c.execute('INSERT INTO goals(employee_id,title,description,due_date) VALUES(?,?,?,?)',(body.employee_id,body.title,body.description,str(body.due_date)))
         audit(c,user['id'],'goal.created',f'goal:{r.lastrowid}')
         return {'id':r.lastrowid}
@@ -647,8 +658,6 @@ def goal_progress(goal_id:int,body:GoalProgress,user=Depends(current_user)):
         c.execute('SELECT id FROM goals ORDER BY id'+lock_clause(DB_ENGINE)).fetchall()
         goal=record(c,'goals',goal_id)
         access_employee(user,goal['employee_id'])
-        if body.progress==100 and c.execute("SELECT d.id FROM goal_dependency_links d JOIN goals g ON g.id=d.depends_on_id WHERE d.goal_id=? AND d.relationship='blocks' AND g.progress<100 LIMIT 1"+lock_clause(DB_ENGINE),(goal_id,)).fetchone(): raise HTTPException(409,'Complete blocking goals first')
-        if body.progress<100 and c.execute("SELECT d.id FROM goal_dependency_links d JOIN goals g ON g.id=d.goal_id WHERE d.depends_on_id=? AND d.relationship='blocks' AND g.progress=100 LIMIT 1"+lock_clause(DB_ENGINE),(goal_id,)).fetchone(): raise HTTPException(409,'A completed dependent goal requires this goal')
         state='Completed' if body.progress==100 else 'In Progress'
         if body.progress == goal['progress'] and not body.note.strip():
             raise HTTPException(409,'No progress change to record')
@@ -668,7 +677,7 @@ def create_review(body:ReviewIn,user=Depends(require_manager)):
     needs(body.employee_id!=user['id'],'Cannot review yourself')
     access_employee(user,body.employee_id)
     with db() as c:
-        needs(c.execute('SELECT 1 FROM employees WHERE id=?',(body.employee_id,)).fetchone() is not None,'Employee not found',422)
+        needs(c.execute('SELECT 1 FROM employees WHERE id=? AND account_deleted_at IS NULL',(body.employee_id,)).fetchone() is not None,'Employee not found',422)
         r=c.execute('INSERT INTO reviews(employee_id,reviewer_id,cycle,rating,feedback,created_at) VALUES(?,?,?,?,?,?)',(body.employee_id,user['id'],body.cycle,body.rating,body.feedback,now()))
         inform(c,body.employee_id,'Performance review available',f'A review was added for {body.cycle}.')
         audit(c,user['id'],'review.created',f'review:{r.lastrowid}')
@@ -695,9 +704,6 @@ def enroll_course(body:EnrollmentIn,user=Depends(current_user)):
     with db() as c:
         write_lock(c,DB_ENGINE)
         needs(c.execute('SELECT id FROM courses WHERE id=?'+lock_clause(DB_ENGINE),(body.course_id,)).fetchone() is not None,'Course not found',404)
-        required=c.execute('SELECT prerequisite_id FROM training_course_prerequisites WHERE course_id=? AND mandatory=1'+lock_clause(DB_ENGINE),(body.course_id,)).fetchall()
-        for item in required:
-            needs(c.execute("SELECT id FROM enrollments WHERE employee_id=? AND course_id=? AND status='Completed'"+lock_clause(DB_ENGINE),(user['id'],item['prerequisite_id'])).fetchone() is not None,'Complete all mandatory prerequisite courses before enrolling',409)
         try: r=c.execute('INSERT INTO enrollments(employee_id,course_id,enrolled_at) VALUES(?,?,?)',(user['id'],body.course_id,now()))
         except sqlite3.IntegrityError: raise HTTPException(409,'Already enrolled in this course')
         audit(c,user['id'],'training.enrolled',f'enrollment:{r.lastrowid}')
@@ -705,18 +711,13 @@ def enroll_course(body:EnrollmentIn,user=Depends(current_user)):
 
 @app.patch('/api/training/enrollments/{enrollment_id}')
 def update_enrollment(enrollment_id:int,body:EnrollmentState,user=Depends(current_user)):
-    from training_unit_progress import enrollment, unit_rows
     from leave_rules import write_lock
     from main import DB_ENGINE
     with db() as c:
         write_lock(c,DB_ENGINE)
-        # Preserve the existing owner/admin policy; course lock also serializes unit edits.
+        # Preserve the existing owner/admin policy.
         item=record(c,'enrollments',enrollment_id)
         needs(item['employee_id']==user['id'] or user['role']=='admin')
-        item=enrollment(c,enrollment_id,user,True)
-        if body.status=='Completed' and item['status']!='Completed':
-            if any(u['required_flag'] and u['progress_percent']!=100 for u in unit_rows(c,item,True)):
-                raise HTTPException(409,'Complete all required learning units before completing the course')
         c.execute('UPDATE enrollments SET status=? WHERE id=?',(body.status,enrollment_id))
         audit(c,user['id'],'training.updated',f'enrollment:{enrollment_id}',body.status)
         return {'status':body.status}
@@ -750,7 +751,7 @@ def get_assets(user=Depends(current_user)):
 @app.post('/api/assets',status_code=201)
 def create_asset(body:AssetIn,user=Depends(require_hr)):
     with db() as c:
-        needs(c.execute('SELECT 1 FROM employees WHERE id=?',(body.employee_id,)).fetchone() is not None,'Employee not found',422)
+        needs(c.execute('SELECT 1 FROM employees WHERE id=? AND account_deleted_at IS NULL',(body.employee_id,)).fetchone() is not None,'Employee not found',422)
         try: r=c.execute('INSERT INTO assets(employee_id,asset_name,serial_number,assigned_at) VALUES(?,?,?,?)',(body.employee_id,body.asset_name,body.serial_number,date.today().isoformat()))
         except sqlite3.IntegrityError: raise HTTPException(409,'Asset serial already exists')
         audit(c,user['id'],'asset.assigned',f'asset:{r.lastrowid}')
@@ -771,7 +772,7 @@ def register_document(body:DocumentIn,user=Depends(require_hr)):
     from document_attachments import protect_attachment
 
     def require_employee(c):
-        needs(c.execute('SELECT 1 FROM employees WHERE id=?',(body.employee_id,)).fetchone() is not None,'Employee not found',422)
+        needs(c.execute('SELECT 1 FROM employees WHERE id=? AND account_deleted_at IS NULL',(body.employee_id,)).fetchone() is not None,'Employee not found',422)
 
     if body.attachment is not None:
         with db() as c:
@@ -812,8 +813,6 @@ def offboarding_state(item_id:int,body:OffboardState,user=Depends(require_hr)):
         transitions={'Requested':('Under Review',), 'Under Review':('Approved',), 'Approved':('Closed',), 'Closed':()}
         needs(body.status in transitions.get(current['status'],()),'Invalid offboarding status transition',409)
         if body.status=='Closed':
-            needs(not c.execute("SELECT id FROM offboarding_knowledge_transfer_items WHERE offboarding_id=? AND status<>'accepted' LIMIT 1"+lock_clause(DB_ENGINE),(item_id,)).fetchone(),'Accept all recorded knowledge transfers before closing',409)
-            needs(not c.execute("SELECT id FROM offboarding_access_revocation_tasks WHERE offboarding_id=? AND revocation_status='pending' LIMIT 1"+lock_clause(DB_ENGINE),(item_id,)).fetchone(),'Resolve all recorded access-revocation tasks before closing',409)
             steps=c.execute('SELECT status FROM offboarding_clearance WHERE offboarding_id=?'+lock_clause(DB_ENGINE),(item_id,)).fetchall()
             needs(bool(steps) and all(s['status']=='Completed' for s in steps),
                   'Complete all clearance steps before closing the exit',409)
@@ -851,28 +850,25 @@ def get_notifications(user=Depends(current_user)):
 
 @app.patch('/api/notifications/{notification_id}/read')
 def read_notification(notification_id:int,user=Depends(current_user)):
-    with db() as c:
-        item=record(c,'notifications',notification_id)
-        needs(item['employee_id']==user['id'])
-        c.execute('UPDATE notifications SET is_read=1 WHERE id=?',(notification_id,))
-        return {'status':'read'}
+    from workspace_v30 import set_notification_read
+    return set_notification_read(notification_id,user,read=True)
 
 @app.get('/api/reports/overview')
 def overview(user=Depends(require_manager)):
     with db() as c:
         if user['role']=='admin':
-            depts=fetch(c,'SELECT department AS name,COUNT(*) AS value FROM employees GROUP BY department ORDER BY value DESC')
-            stats={'employees':c.execute('SELECT COUNT(*) FROM employees').fetchone()[0], 'pending_leave':c.execute("SELECT COUNT(*) FROM leave_requests WHERE status='Pending'").fetchone()[0], 'open_tickets':c.execute("SELECT COUNT(*) FROM tickets WHERE status IN ('Open','In Progress')").fetchone()[0], 'active_jobs':c.execute("SELECT COUNT(*) FROM jobs WHERE status='Open'").fetchone()[0], 'learning_enrollments':c.execute('SELECT COUNT(*) FROM enrollments').fetchone()[0]}
+            depts=fetch(c,'SELECT department AS name,COUNT(*) AS value FROM employees WHERE account_deleted_at IS NULL GROUP BY department ORDER BY value DESC')
+            stats={'employees':c.execute('SELECT COUNT(*) FROM employees WHERE account_deleted_at IS NULL').fetchone()[0], 'pending_leave':c.execute("SELECT COUNT(*) FROM leave_requests l JOIN employees e ON e.id=l.employee_id WHERE l.status='Pending' AND e.account_deleted_at IS NULL").fetchone()[0], 'open_tickets':c.execute("SELECT COUNT(*) FROM tickets WHERE status IN ('Open','In Progress')").fetchone()[0], 'active_jobs':c.execute("SELECT COUNT(*) FROM jobs WHERE status='Open'").fetchone()[0], 'learning_enrollments':c.execute('SELECT COUNT(*) FROM enrollments').fetchone()[0]}
         else:
-            depts=fetch(c,'SELECT department AS name,COUNT(*) AS value FROM employees WHERE manager_id=? OR id=? GROUP BY department ORDER BY value DESC',(user['id'],user['id']))
-            stats={'employees':sum(r['value'] for r in depts),'pending_leave':c.execute("SELECT COUNT(*) FROM leave_requests l JOIN employees e ON e.id=l.employee_id WHERE e.manager_id=? AND l.status='Pending'",(user['id'],)).fetchone()[0], 'open_tickets':0, 'active_jobs':c.execute("SELECT COUNT(*) FROM jobs WHERE status='Open'").fetchone()[0], 'learning_enrollments':c.execute('SELECT COUNT(*) FROM enrollments WHERE employee_id=?',(user['id'],)).fetchone()[0]}
+            depts=fetch(c,'SELECT department AS name,COUNT(*) AS value FROM employees WHERE account_deleted_at IS NULL AND (manager_id=? OR id=?) GROUP BY department ORDER BY value DESC',(user['id'],user['id']))
+            stats={'employees':sum(r['value'] for r in depts),'pending_leave':c.execute("SELECT COUNT(*) FROM leave_requests l JOIN employees e ON e.id=l.employee_id WHERE e.manager_id=? AND e.account_deleted_at IS NULL AND l.status='Pending'",(user['id'],)).fetchone()[0], 'open_tickets':0, 'active_jobs':c.execute("SELECT COUNT(*) FROM jobs WHERE status='Open'").fetchone()[0], 'learning_enrollments':c.execute('SELECT COUNT(*) FROM enrollments WHERE employee_id=?',(user['id'],)).fetchone()[0]}
         return {'stats':stats,'departments':depts,'scope':user['role']}
 
 @app.get('/api/reports/departments.csv')
 def department_report(user=Depends(require_manager)):
     with db() as c:
-        if user['role']=='admin': data=fetch(c,'SELECT department,COUNT(*) AS employees FROM employees GROUP BY department ORDER BY department')
-        else: data=fetch(c,'SELECT department,COUNT(*) AS employees FROM employees WHERE id=? OR manager_id=? GROUP BY department ORDER BY department',(user['id'],user['id']))
+        if user['role']=='admin': data=fetch(c,'SELECT department,COUNT(*) AS employees FROM employees WHERE account_deleted_at IS NULL GROUP BY department ORDER BY department')
+        else: data=fetch(c,'SELECT department,COUNT(*) AS employees FROM employees WHERE account_deleted_at IS NULL AND (id=? OR manager_id=?) GROUP BY department ORDER BY department',(user['id'],user['id']))
     out=io.StringIO(); writer=csv.writer(out);writer.writerow(['Department','Employee Count'])
     for item in data: writer.writerow([item['department'],item['employees']])
     return StreamingResponse(iter([out.getvalue()]),media_type='text/csv',headers={'Content-Disposition':'attachment; filename="sass-department-summary.csv"'})
@@ -883,24 +879,12 @@ class PolicyIn(BaseModel):
     content: str=Field(min_length=10,max_length=7000)
     expected_revision: int | None = Field(default=None,ge=1)
 
-def record_policy_revision(c, policy_id, revision, content, published=False):
-    # Legacy revisions are fingerprinted only when observed; do not invent publication dates.
-    stamp=datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S') if published else None
-    digest=hashlib.sha256(content.encode('utf-8')).hexdigest()
-    c.execute('INSERT INTO policy_revision_versions(policy_id,revision_number,content_sha256,effective_from,published_at) VALUES(?,?,?,?,?)',
-              (policy_id,revision,digest,None,stamp))
 
-@app.get('/api/policies/{policy_id}/revisions')
-def policy_revisions(policy_id:int,user=Depends(require_hr)):
-    with db() as c:
-        record(c,'policies',policy_id)
-        return rows(c.execute('SELECT revision_number,content_sha256,effective_from,published_at,created_at FROM policy_revision_versions WHERE policy_id=? ORDER BY revision_number DESC',(policy_id,)))
 
 @app.post('/api/policies',status_code=201)
 def add_policy(body:PolicyIn,user=Depends(require_hr)):
     with db() as c:
         cur=c.execute('INSERT INTO policies(title,category,content,last_updated) VALUES(?,?,?,?)',(body.title,body.category,body.content,date.today().isoformat()))
-        record_policy_revision(c,cur.lastrowid,1,body.content,published=True)
         audit(c,user['id'],'policy.created',f'policy:{cur.lastrowid}')
         return {'id':cur.lastrowid}
 
@@ -912,10 +896,7 @@ def edit_policy(policy_id:int,body:PolicyIn,user=Depends(require_hr)):
         if not old: raise HTTPException(404,'Policy not found')
         if body.expected_revision is not None and body.expected_revision!=old['revision']:
             raise HTTPException(409,'Policy changed. Refresh and review the current revision before editing.')
-        if not c.execute('SELECT id FROM policy_revision_versions WHERE policy_id=? AND revision_number=?',(policy_id,old['revision'])).fetchone():
-            record_policy_revision(c,policy_id,old['revision'],old['content'])
         c.execute('UPDATE policies SET title=?,category=?,content=?,last_updated=?,revision=revision+1 WHERE id=?',(body.title,body.category,body.content,date.today().isoformat(),policy_id))
-        record_policy_revision(c,policy_id,old['revision']+1,body.content,published=True)
         audit(c,user['id'],'policy.updated',f'policy:{policy_id}')
         return {'status':'updated'}
 

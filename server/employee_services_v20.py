@@ -61,8 +61,6 @@ def asset_lifecycle(asset_id: int, body: AssetAction, user=Depends(require_hr)):
         a = c.execute('SELECT * FROM assets WHERE id=?'+(' FOR UPDATE' if DB_ENGINE=='mysql' else ''), (asset_id,)).fetchone()
         if not a:
             raise HTTPException(404, 'Asset not found')
-        if body.action in ('Return','Transfer','Send for repair','Reassign') and c.execute("SELECT id FROM onboarding_equipment_requests WHERE asset_id=? AND request_status='allocated' LIMIT 1"+(' FOR UPDATE' if DB_ENGINE=='mysql' else ''),(asset_id,)).fetchone():
-            raise HTTPException(409,'Resolve the allocated onboarding equipment request first')
         state = a['status']
         to_id = a['employee_id']
         action = body.action

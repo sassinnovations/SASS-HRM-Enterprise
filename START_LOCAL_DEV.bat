@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 echo ============================================
-echo SASS HRM Enterprise v2.2 (separate local dev servers)
+echo SASS HRM Enterprise (separate local dev servers)
 echo ============================================
 echo Use the existing configured MySQL database. For first-time administrator setup, see docs\ADMIN_DEVELOPER_SETUP.md.
 echo Opening backend and frontend in separate PowerShell windows.

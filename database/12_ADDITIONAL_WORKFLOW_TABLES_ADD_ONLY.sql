@@ -4,37 +4,7 @@
 -- No raw fingerprint/iris data, bank account details, secrets, or uploaded file bytes.
 
 -- Employee qualifications and HR review metadata; documents remain in the secure document service.
-CREATE TABLE IF NOT EXISTS employee_education_records (
- id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
- employee_id BIGINT NOT NULL,
- education_level VARCHAR(100) NOT NULL,
- qualification VARCHAR(191) NOT NULL,
- institution VARCHAR(191) NOT NULL,
- completion_year SMALLINT NULL,
- verification_status VARCHAR(24) NOT NULL DEFAULT 'Unverified',
- verified_by BIGINT NULL,
- verified_at DATETIME(6) NULL,
- recorded_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- FOREIGN KEY (employee_id) REFERENCES employees(id),
- FOREIGN KEY (verified_by) REFERENCES employees(id),
- INDEX idx_education_employee_level (employee_id,education_level)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_probation_reviews (
- id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
- employee_id BIGINT NOT NULL,
- review_due DATE NOT NULL,
- status VARCHAR(24) NOT NULL DEFAULT 'Scheduled',
- outcome VARCHAR(32) NOT NULL DEFAULT 'Undecided',
- review_note VARCHAR(1000) NOT NULL DEFAULT '',
- reviewer_id BIGINT NULL,
- reviewed_at DATETIME(6) NULL,
- created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- FOREIGN KEY (employee_id) REFERENCES employees(id),
- FOREIGN KEY (reviewer_id) REFERENCES employees(id),
- INDEX idx_probation_due_status (review_due,status),
- INDEX idx_probation_employee (employee_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS employee_position_assignments (
  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -52,21 +22,6 @@ CREATE TABLE IF NOT EXISTS employee_position_assignments (
  INDEX idx_position_employee_dates (employee_id,effective_from,effective_to)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_exit_interviews (
- id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
- offboarding_id BIGINT NOT NULL,
- employee_id BIGINT NOT NULL,
- interviewer_id BIGINT NULL,
- interview_date DATE NULL,
- feedback_summary VARCHAR(2000) NOT NULL DEFAULT '',
- follow_up_required TINYINT(1) NOT NULL DEFAULT 0,
- status VARCHAR(24) NOT NULL DEFAULT 'Scheduled',
- created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- FOREIGN KEY (offboarding_id) REFERENCES offboarding(id),
- FOREIGN KEY (employee_id) REFERENCES employees(id),
- FOREIGN KEY (interviewer_id) REFERENCES employees(id),
- INDEX idx_exit_interviews_employee (employee_id,interview_date)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Attendance adjustments remain reviewable; these tables do not post punches or recalculate pay.
 CREATE TABLE IF NOT EXISTS attendance_overtime_requests (
@@ -165,26 +120,6 @@ CREATE TABLE IF NOT EXISTS payroll_employee_components (
  INDEX idx_payroll_component_effective (effective_from,effective_to)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS payroll_reconciliation_issues (
- id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
- run_id BIGINT NOT NULL,
- employee_id BIGINT NULL,
- issue_code VARCHAR(64) NOT NULL,
- severity VARCHAR(24) NOT NULL DEFAULT 'Medium',
- status VARCHAR(24) NOT NULL DEFAULT 'Open',
- difference_amount DECIMAL(14,2) NOT NULL DEFAULT 0,
- currency CHAR(3) NOT NULL DEFAULT 'INR',
- explanation VARCHAR(1000) NOT NULL DEFAULT '',
- opened_by BIGINT NOT NULL,
- resolved_by BIGINT NULL,
- resolved_at DATETIME(6) NULL,
- created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- FOREIGN KEY (run_id) REFERENCES pay_runs_v2(id),
- FOREIGN KEY (employee_id) REFERENCES employees(id),
- FOREIGN KEY (opened_by) REFERENCES employees(id),
- FOREIGN KEY (resolved_by) REFERENCES employees(id),
- INDEX idx_reconciliation_run_status (run_id,status)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS payroll_approval_signoffs (
  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,

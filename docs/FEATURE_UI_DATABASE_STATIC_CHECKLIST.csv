@@ -1,11 +1,11 @@
-feature_key,feature_name,domain,representative_GET_api_registered,key_tables_in_bundled_source_schema,key_tables,runtime_MySQL_table_presence,runtime_MySQL_table_access,end_to_end_save_edit_delete,complete_feature_coverage
+﻿feature_key,feature_name,domain,representative_GET_api_registered,key_tables_in_bundled_source_schema,key_tables,runtime_MySQL_table_presence,runtime_MySQL_table_access,end_to_end_save_edit_delete,complete_feature_coverage
 dashboard,Overview,Workspace & personal tools,Yes,Yes,employees,Not tested,Not tested,Not tested,Not established
 workcenter,Action center,Workspace & personal tools,Yes,Yes,notifications,Not tested,Not tested,Not tested,Not established
 globalsearch,Global HR search,Workspace & personal tools,Yes,Yes,employees,Not tested,Not tested,Not tested,Not established
-dataquality,HR data quality center,People & organization,Yes,Yes,employees,Not tested,Not tested,Not tested,Not established
+dataquality,HR data quality center,People & organization,Yes,Yes,"employees, data_access_review_cases, data_retention_rules, retention_hold_requests, employee_data_export_requests, employee_service_view_settings, audit_events, hr_data_quality_rule_executions, employee_hr_case_consents, privacy_data_correction_requests",Not tested,Not tested,Not tested,Not established
 excelcenter,Excel & module data center,People & organization,Yes,Yes,employees,Not tested,Not tested,Not tested,Not established
 reminders,Workflow reminders,Attendance & workforce scheduling,Yes,Yes,notifications,Not tested,Not tested,Not tested,Not established
-coverage,Team leave planner,Attendance & workforce scheduling,Yes,Yes,"organization_profile, leave_requests, holidays, leave_coverage_settings, leave_coverage_warning_options, leave_coverage_manual_plans, leave_coverage_personal_preferences",Not tested,Not tested,Not tested,Not established
+coverage,Team leave planner,Attendance & workforce scheduling,Yes,Yes,"organization_profile, leave_requests, holidays, leave_coverage_settings, leave_coverage_warning_options, leave_coverage_manual_plans, leave_coverage_personal_preferences, leave_coverage_handover_tasks, employee_service_view_settings, audit_events",Not tested,Not tested,Not tested,Not established
 selfservice,My requests & shortcuts,Workspace & personal tools,Yes,Yes,"leave_requests, tickets, expenses, offboarding, work_mode_requests, service_requests, attendance_corrections, hr_tasks, employee_workspace_shortcuts, self_service_preferences, self_service_drafts, self_service_draft_organization, self_service_draft_views",Not tested,Not tested,Not tested,Not established
 inbox,Notification inbox,Workspace & personal tools,Yes,Yes,"notifications, archived_notifications, employee_inbox_preferences, employee_inbox_reminders, employee_inbox_display_defaults",Not tested,Not tested,Not tested,Not established
 calendar,My calendar,Workspace & personal tools,Yes,Yes,"organization_profile, leave_requests, shift_assignments, shifts, holidays, interviews, work_mode_requests, personal_calendar_events, employee_calendar_preferences, employee_calendar_agenda_preferences, employee_calendar_categories, personal_calendar_event_categories",Not tested,Not tested,Not tested,Not established
@@ -21,7 +21,7 @@ orgsettings,Organization settings,People & organization,Yes,Yes,"organization_pr
 settingscenter,Administration settings center,Workspace & personal tools,Yes,Yes,talent_service_settings,Not tested,Not tested,Not tested,Not established
 talentsettings,Talent & service settings,Workspace & personal tools,Yes,Yes,talent_service_settings,Not tested,Not tested,Not tested,Not established
 workflowsettings,Workflow settings,Workspace & personal tools,Yes,Yes,workspace_workflow_settings,Not tested,Not tested,Not tested,Not established
-organization,Organization,People & organization,Yes,Yes,departments,Not tested,Not tested,Not tested,Not established
+organization,Organization,People & organization,Yes,Yes,"departments, announcements, notifications",Not tested,Not tested,Not tested,Not established
 policies,Policies & handbook,"Compliance, security & reporting",Yes,Yes,policies,Not tested,Not tested,Not tested,Not established
 compliance,Policy acknowledgements,"Compliance, security & reporting",Yes,Yes,policy_acknowledgements,Not tested,Not tested,Not tested,Not established
 reports,Reports & analytics,"Compliance, security & reporting",Yes,Yes,employees,Not tested,Not tested,Not tested,Not established
@@ -51,7 +51,6 @@ expenses,Expenses & claims,"Payroll, compensation & benefits",Yes,Yes,expenses,N
 performance,Performance & goals,Performance & culture,Yes,Yes,goals,Not tested,Not tested,Not tested,Not established
 performancecycles,Performance review cycles,Performance & culture,Yes,Yes,performance_review_cycles,Not tested,Not tested,Not tested,Not established
 appraisals,Employee appraisals,Performance & culture,Yes,Yes,performance_appraisals,Not tested,Not tested,Not tested,Not established
-checkins,1:1 check-ins,Performance & culture,Yes,Yes,performance_checkins,Not tested,Not tested,Not tested,Not established
 growthplans,Individual development plans,Performance & culture,Yes,Yes,performance_development_plans,Not tested,Not tested,Not tested,Not established
 feedbackrequests,Manager feedback requests,Performance & culture,Yes,Yes,performance_feedback_requests,Not tested,Not tested,Not tested,Not established
 followups,Performance action tracker,Performance & culture,Yes,Yes,performance_followup_actions,Not tested,Not tested,Not tested,Not established

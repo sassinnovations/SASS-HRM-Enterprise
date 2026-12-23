@@ -93,7 +93,7 @@ def onboarding_template_assign(template_id:int,body:TemplateAssign,user=Depends(
     with db() as c:
         template=record(c,'onboarding_templates',template_id)
         needs(template['active']==1,'Inactive template',409)
-        needs(c.execute('SELECT 1 FROM employees WHERE id=?',(body.employee_id,)).fetchone() is not None,
+        needs(c.execute('SELECT 1 FROM employees WHERE id=? AND account_deleted_at IS NULL',(body.employee_id,)).fetchone() is not None,
               'Employee not found',422)
         needs(c.execute('SELECT 1 FROM onboarding WHERE employee_id=? AND title=? AND status=?',
             (body.employee_id,template['title'],'Pending')).fetchone() is None,'Unfinished task already assigned',409)
