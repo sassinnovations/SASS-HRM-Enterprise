@@ -9,7 +9,9 @@ import json
 import re
 from datetime import datetime,timezone
 from typing import Literal
-from fastapi import Depends, HTTPException
+from pathlib import Path
+import payroll_engine as tax_engine
+from fastapi import Depends, HTTPException, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, model_validator
 from main import app, db, current_user, require_hr, audit, rows, DB_ENGINE
@@ -88,9 +90,111 @@ def rules(user=Depends(current_user)):
        'sources':SOURCES}
 
 @app.post('/api/payroll-v2/tax-estimate')
-def tax_preview(body:TaxEstimateIn,user=Depends(current_user)):
+def tax_preview(body:TaxEstimateIn,response:Response,user=Depends(current_user)):
+    response.headers['Cache-Control']='private, no-store'
     try:return estimate_tax(body.country,body.annual_gross,body.regime,body.deductions,body.resident)
     except ValueError as e: raise HTTPException(422,str(e)) from e
+
+# Reference rules only: no personal salary or deduction data is persisted.
+TAX_EFFECTIVE_FROM = {'IN':'2026-04-01','GB':'2026-04-06','US':'2026-01-01','AU':'2026-07-01','AE':'2026-01-01'}
+TAX_MODES = {'IN':('new','old'), 'GB':('standard','scotland'),
+             'US':tuple(tax_engine.US_FILING), 'AU':('resident',), 'AE':('salary',)}
+TaxCountry = Literal['IN','GB','US','AU','AE']
+
+@app.on_event('startup')
+def init_tax_reference_history():
+    if DB_ENGINE != 'sqlite': return
+    with db() as c:
+        c.executescript("""CREATE TABLE IF NOT EXISTS tax_rule_set_revisions (
+            id INTEGER PRIMARY KEY, created_by INTEGER NOT NULL REFERENCES employees(id),
+            jurisdiction TEXT NOT NULL, tax_year TEXT NOT NULL, revision_number INTEGER NOT NULL,
+            rules_json TEXT NOT NULL, source_url TEXT NOT NULL, effective_from TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(jurisdiction,tax_year,revision_number));""")
+
+class TaxCompareIn(BaseModel):
+    country:Literal['IN','GB','US']
+    annual_gross:float=Field(ge=0,le=100000000,allow_inf_nan=False)
+    deductions:float=Field(default=0,ge=0,le=100000000,allow_inf_nan=False)
+    resident:bool=True
+
+@app.post('/api/payroll-v2/tax-compare')
+def tax_compare(body:TaxCompareIn,response:Response,user=Depends(current_user)):
+    response.headers['Cache-Control']='private, no-store'
+    # Compare like currency, same gross and explicit assumptions. Filing eligibility is not determined.
+    try:
+        if body.deductions>body.annual_gross: raise ValueError('Deductions cannot exceed annual salary.')
+        results=[estimate_tax(body.country,body.annual_gross,mode,
+                 0 if body.country=='IN' and mode=='new' else body.deductions,body.resident)
+                 for mode in TAX_MODES[body.country]]
+    except ValueError as exc: raise HTTPException(422,str(exc)) from exc
+    return {'country':body.country,'currency':results[0]['currency'],'tax_year':results[0]['tax_year'],
+            'annual_gross':results[0]['annual_gross'],'results':results,
+            'note':'Illustrative scenarios only. Tax status, residency, filing eligibility and deductions must be independently verified. No payroll or salary records are modified.'}
+
+
+def tax_reference_snapshot(country):
+    # Snapshot the shipped engine; not a legal approval or a user-editable rate override.
+    bands={'IN':{'new':tax_engine.INDIA_NEW,'old':tax_engine.INDIA_OLD},
+           'GB':{'standard':tax_engine.UK_ENG,'scotland':tax_engine.UK_SCOTLAND},
+           'US':{mode:data[0] for mode,data in tax_engine.US_FILING.items()},
+           'AU':{'resident':tax_engine.AU_RESIDENT},'AE':{'salary':[]}}[country]
+    modes={}
+    for mode in TAX_MODES[country]:
+        example=estimate_tax(country,0,mode)
+        modes[mode]={'bands':[{'upper':cap,'rate':str(rate)} for cap,rate in bands[mode]],
+                     'reference_standard_allowance':example['standard_deduction'],
+                     'limitations':example['limitations']}
+    return {'country':country,'tax_year':example['tax_year'],'currency':example['currency'],
+            'ruleset_version':example['ruleset_version'],'source_url':SOURCES[country],
+            'effective_from':TAX_EFFECTIVE_FROM[country], 'modes':modes,
+            'engine_sha256':hashlib.sha256(Path(tax_engine.__file__).read_bytes()).hexdigest(),
+            'scope':'Fixed-year reference only; not legal validation, statutory withholding or payroll rules activation.'}
+
+@app.get('/api/payroll-v2/tax-rule-history')
+def tax_rule_history(country:TaxCountry,response:Response,user=Depends(require_hr)):
+    response.headers['Cache-Control']='private, no-store'
+    with db() as c:
+        records=rows(c.execute("""SELECT r.id,r.jurisdiction,r.tax_year,r.revision_number,r.source_url,
+          r.effective_from,r.created_at,r.rules_json,e.name AS recorded_by
+          FROM tax_rule_set_revisions r JOIN employees e ON e.id=r.created_by
+          WHERE r.jurisdiction=? ORDER BY r.id DESC LIMIT 100""",(country,)))
+    for record in records:
+        data=record.pop('rules_json')
+        if isinstance(data,(str,bytes)): data=json.loads(data)
+        if not isinstance(data,dict): data={}
+        record['ruleset_version']=data.get('ruleset_version','Unspecified')
+        record['engine_sha256']=data.get('engine_sha256','')
+    current=tax_reference_snapshot(country)
+    return {'current':current,'items':records,'limit':100}
+
+class TaxRuleRecordIn(BaseModel):
+    country:TaxCountry
+
+@app.post('/api/payroll-v2/tax-rule-history')
+def record_tax_reference(body:TaxRuleRecordIn,response:Response,user=Depends(require_hr)):
+    response.headers['Cache-Control']='private, no-store'
+    snapshot=tax_reference_snapshot(body.country)
+    serialized=json.dumps(snapshot,sort_keys=True,separators=(',',':'))
+    with db() as c:
+        write_lock(c,DB_ENGINE)
+        # Stable existing employee row serializes reference-history writes by all administrators.
+        c.execute('SELECT id FROM employees ORDER BY id LIMIT 1'+lock_clause(DB_ENGINE)).fetchone()
+        latest=c.execute("""SELECT id,revision_number,rules_json FROM tax_rule_set_revisions
+          WHERE jurisdiction=? AND tax_year=? ORDER BY revision_number DESC LIMIT 1"""+lock_clause(DB_ENGINE),
+          (body.country,snapshot['tax_year'])).fetchone()
+        if latest:
+            prior=latest['rules_json']
+            if isinstance(prior,(str,bytes)): prior=json.loads(prior)
+            if prior==snapshot:
+                return {'id':latest['id'],'revision_number':latest['revision_number'],'created':False}
+        revision=(int(latest['revision_number'])+1) if latest else 1
+        cursor=c.execute("""INSERT INTO tax_rule_set_revisions
+          (created_by,jurisdiction,tax_year,revision_number,rules_json,source_url,effective_from,created_at)
+          VALUES(?,?,?,?,?,?,?,?)""",(user['id'],body.country,snapshot['tax_year'],revision,serialized,
+          snapshot['source_url'],snapshot['effective_from'],datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')))
+        audit(c,user['id'],'tax_reference_recorded',body.country,f"{snapshot['tax_year']} revision {revision}; reference only")
+        return {'id':cursor.lastrowid,'revision_number':revision,'created':True}
 
 class SalaryIn(BaseModel):
     employee_id:int=Field(gt=0)
@@ -108,10 +212,10 @@ class SalaryIn(BaseModel):
     expected_updated_at:str|None=Field(default=None,max_length=191)
 
 @app.get('/api/payroll-v2/salary-packages')
-def salary_packages(user=Depends(require_hr)):
+def salary_packages(include_deleted:bool=False,user=Depends(require_hr)):
     with db() as c:
         return rows(c.execute('''SELECT p.*,e.name employee_name,e.code,CASE WHEN e.account_active=1 AND e.account_deleted_at IS NULL THEN 1 ELSE 0 END AS active FROM salary_packages p
-          JOIN employees e ON e.id=p.employee_id ORDER BY e.name'''))
+          JOIN employees e ON e.id=p.employee_id WHERE (?=1 OR e.account_deleted_at IS NULL) ORDER BY e.name''',(int(include_deleted),)))
 
 @app.put('/api/payroll-v2/salary-packages/{employee_id}')
 def save_salary(employee_id:int,body:SalaryIn,user=Depends(require_hr)):
@@ -202,9 +306,9 @@ class PayrollAdjustmentIn(BaseModel):
         return self
 
 @app.get('/api/payroll-v2/adjustments')
-def adjustments(user=Depends(require_hr)):
+def adjustments(include_deleted:bool=False,user=Depends(require_hr)):
     with db() as c:
-        return rows(c.execute('SELECT a.*,e.name employee_name FROM pay_adjustments_v2 a JOIN employees e ON e.id=a.employee_id ORDER BY month DESC,e.name'))
+        return rows(c.execute('SELECT a.*,e.name employee_name FROM pay_adjustments_v2 a JOIN employees e ON e.id=a.employee_id WHERE (?=1 OR e.account_deleted_at IS NULL) ORDER BY month DESC,e.name',(int(include_deleted),)))
 
 @app.put('/api/payroll-v2/adjustments/{employee_id}/{month}')
 def save_adjustment(employee_id:int,month:str,body:PayrollAdjustmentIn,user=Depends(require_hr)):

@@ -76,7 +76,7 @@ def _source_rows(conn, user: dict, category: str, pattern: str) -> list[dict]:
             constraints.append(f'{owner}=?')
             arguments.append(user['id'])
     if category == 'people':
-        constraints.append('account_active=1')
+        constraints.append('account_active=1 AND account_deleted_at IS NULL')
     matches = ' OR '.join(f'LOWER({col}) LIKE ? ESCAPE \'!\'' for col in columns)
     constraints.append(f'({matches})')
     arguments.extend([pattern] * len(columns))

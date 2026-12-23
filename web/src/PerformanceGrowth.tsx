@@ -47,7 +47,7 @@ export function PerformanceGrowth({page,userId,role,employees,navigate}:Props){
  return <section className="ps-layout">
   <header className="ps-hero"><div className="ps-hero-icon">{page==='growthplans'?<BookOpenCheck size={24}/>:<MessageSquareMore size={24}/>}</div><div><span>EMPLOYEE PERFORMANCE / CONTINUOUS DEVELOPMENT</span><h1>{page==='growthplans'?'Individual development plans':'Manager feedback requests'}</h1><p>{page==='growthplans'?'Set development outcomes, break them into milestones, and track progress with your manager.':'Ask your reporting manager for written feedback on specific work and acknowledge their response.'}</p></div></header>
   <nav className="ps-links" aria-label="Performance modules">
-   {([['performance','Goals'],['performancecycles','Review cycles'],['appraisals','Appraisals'],['checkins','1:1 check-ins'],['growthplans','Development plans'],['feedbackrequests','Feedback requests']] as const).map(([key,label])=><button type="button" key={key} aria-current={page===key?'page':undefined} onClick={()=>navigate(key)}>{label}</button>)}
+   {([['performance','Goals'],['performancecycles','Review cycles'],['appraisals','Appraisals'],['1:1 check-ins'],['growthplans','Development plans'],['feedbackrequests','Feedback requests']] as const).map(([key,label])=><button type="button" key={key} aria-current={page===key?'page':undefined} onClick={()=>navigate(key)}>{label}</button>)}
   </nav>
   {error&&<div role="alert" className="ps-alert ps-error">{error}</div>}
   {notice&&<div role="status" className="ps-alert ps-success">{notice}</div>}

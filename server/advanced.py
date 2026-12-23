@@ -14,7 +14,7 @@ from leave_rules import write_lock, lock_clause
 
 
 def exists_employee(c, emp: int):
-    needs(c.execute('SELECT 1 FROM employees WHERE id=?', (emp,)).fetchone() is not None,
+    needs(c.execute('SELECT 1 FROM employees WHERE id=? AND account_deleted_at IS NULL', (emp,)).fetchone() is not None,
           'Employee not found', 422)
 
 
@@ -61,10 +61,6 @@ def init_advanced():
             created_by INTEGER NOT NULL, due_date TEXT NOT NULL,
             priority TEXT NOT NULL DEFAULT 'Normal',status TEXT NOT NULL DEFAULT 'Open',
             created_at TEXT NOT NULL, FOREIGN KEY(assignee_id) REFERENCES employees(id));
-        CREATE TABLE IF NOT EXISTS benefit_enrollment_change_events (
-            id INTEGER PRIMARY KEY, enrollment_id INTEGER REFERENCES benefit_enrollments(id) ON DELETE SET NULL,
-            changed_by INTEGER REFERENCES employees(id) ON DELETE SET NULL, effective_date TEXT NOT NULL,
-            change_type TEXT NOT NULL, review_status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
         CREATE INDEX IF NOT EXISTS idx_benefit_emp ON benefit_enrollments(employee_id);
         CREATE INDEX IF NOT EXISTS idx_recipient_recognition ON recognitions(recipient_id);
         CREATE TABLE IF NOT EXISTS timesheet_entries (
@@ -169,7 +165,6 @@ def enroll_benefit(body:BenefitEnrollIn,user=Depends(current_user)):
         else:
             r=c.execute('INSERT INTO benefit_enrollments(employee_id,plan_id,enrolled_at) VALUES(?,?,?)',(user['id'],body.plan_id,now()))
             entry_id=r.lastrowid
-        record_benefit_change(c,entry_id,user['id'],'enroll','pending')
         audit(c,user['id'],'benefit.enrolled',f'enrollment:{entry_id}')
         return {'id':entry_id,'status':'Active','notice':'Enrollment recorded; benefit eligibility must be confirmed by HR.'}
 
@@ -183,22 +178,12 @@ def cancel_benefit(enrollment_id:int,user=Depends(current_user)):
         needs(r['employee_id']==user['id'],'Only your enrollment can be cancelled')
         needs(r['status']=='Active','Enrollment is not active',409)
         c.execute("UPDATE benefit_enrollments SET status='Cancelled' WHERE id=?",(enrollment_id,))
-        record_benefit_change(c,enrollment_id,user['id'],'cancel','approved')
         audit(c,user['id'],'benefit.cancelled',f'enrollment:{enrollment_id}')
     return {'status':'Cancelled'}
 
 
-def record_benefit_change(c,enrollment_id,actor,kind,review):
-    c.execute("INSERT INTO benefit_enrollment_change_events(enrollment_id,changed_by,effective_date,change_type,review_status,created_at) VALUES(?,?,?,?,?,?)",
-              (enrollment_id,actor,datetime.now(timezone.utc).date().isoformat(),kind,review,now()))
 
 
-@app.get('/api/benefits/enrollments/{enrollment_id}/history')
-def benefit_change_history(enrollment_id:int,user=Depends(current_user)):
-    with db() as c:
-        r=record(c,'benefit_enrollments',enrollment_id)
-        needs(user['role']=='admin' or r['employee_id']==user['id'],'Enrollment history is outside your permitted scope')
-        return rows(c.execute('SELECT id,effective_date,change_type,review_status,created_at FROM benefit_enrollment_change_events WHERE enrollment_id=? ORDER BY id DESC LIMIT 500',(enrollment_id,)))
 
 
 class RecognitionIn(BaseModel):
@@ -420,8 +405,6 @@ def task_state(task_id:int,body:TaskState,user=Depends(current_user)):
         c.execute('SELECT id FROM hr_tasks ORDER BY id'+lock_clause(DB_ENGINE)).fetchall()
         r=record(c,'hr_tasks',task_id)
         needs(user['role']=='admin' or user['id'] in (r['assignee_id'],r['created_by']),'Task outside your scope')
-        if body.status!='Open' and c.execute("SELECT d.id FROM hr_task_dependency_links d JOIN hr_tasks t ON t.id=d.depends_on_id WHERE d.task_id=? AND ((d.relationship='finish_to_start' AND t.status<>'Completed') OR (d.relationship='start_to_start' AND t.status='Open')) LIMIT 1"+lock_clause(DB_ENGINE),(task_id,)).fetchone(): raise HTTPException(409,'A predecessor task is not ready')
-        if body.status!='Completed' and c.execute("SELECT d.id FROM hr_task_dependency_links d JOIN hr_tasks t ON t.id=d.task_id WHERE d.depends_on_id=? AND t.status<>'Open' AND (d.relationship='finish_to_start' OR ?='Open') LIMIT 1"+lock_clause(DB_ENGINE),(task_id,body.status)).fetchone(): raise HTTPException(409,'An active dependent task requires the current status')
         c.execute('UPDATE hr_tasks SET status=? WHERE id=?',(body.status,task_id))
         audit(c,user['id'],'task.updated',f'task:{task_id}',body.status)
         return {'status':body.status}

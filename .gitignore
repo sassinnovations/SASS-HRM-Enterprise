@@ -14,3 +14,15 @@ __pycache__/
 *.sql.gz
 *.dump
 backups/
+
+# Local verification output
+*.log
+verification_phase*/
+docs/PHASE*_TEST_LOGS/
+
+# Generated local Phase 48 verification results
+verification_phase48/
+
+verification_phase49/
+
+verification_phase51/

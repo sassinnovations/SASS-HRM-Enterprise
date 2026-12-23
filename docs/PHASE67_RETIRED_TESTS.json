@@ -1,0 +1,14 @@
+{
+  "feature_records_extended_test.py": "Only retired product/version, project, learning, cost center, work location and business calendar extension workflows.",
+  "feature_records_phase6_test.py": "Only retired task/goal dependency and request SLA pause workflows.",
+  "learning_policy_reviews_test.py": "Only retired learning, policy exception and related review workflows; implementation removed.",
+  "operational_lifecycle_test.py": "Only retired department transfer, contract version and renewal workflows.",
+  "personnel_review_workflows_test.py": "Only retired emergency contact, probation and employment verification workflows.",
+  "mysql_advanced_extension_test.py": "Historical pre-removal migration counts/DDL hashes were invalidated by the explicit retirement allowlists. Replaced by current_release_migrations_test.py covering every retained migration and FK.",
+  "mysql_control_extension_test.py": "Historical pre-removal migration counts/DDL hashes were invalidated by the explicit retirement allowlists. Replaced by current_release_migrations_test.py covering every retained migration and FK.",
+  "mysql_evidence_extension_test.py": "Historical pre-removal migration counts/DDL hashes were invalidated by the explicit retirement allowlists. Replaced by current_release_migrations_test.py covering every retained migration and FK.",
+  "mysql_operational_extension_test.py": "Historical pre-removal migration counts/DDL hashes were invalidated by the explicit retirement allowlists. Replaced by current_release_migrations_test.py covering every retained migration and FK.",
+  "mysql_planning_extension_test.py": "Historical pre-removal migration counts/DDL hashes were invalidated by the explicit retirement allowlists. Replaced by current_release_migrations_test.py covering every retained migration and FK.",
+  "mysql_operations21_extension_test.py": "Historical pre-removal migration counts/DDL hashes were invalidated by the explicit retirement allowlists. Replaced by current_release_migrations_test.py covering every retained migration and FK.",
+  "mysql_workflow_extension_test.py": "Historical pre-removal migration counts/DDL hashes were invalidated by the explicit retirement allowlists. Replaced by current_release_migrations_test.py covering every retained migration and FK."
+}

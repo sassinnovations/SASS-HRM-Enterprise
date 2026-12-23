@@ -172,7 +172,7 @@ def admin_delete_sign_in_account(employee_id: int, body: DeleteSignInAccount, ac
         ):
             conn.execute(statement, (employee_id,))
         audit(conn, actor['id'], 'identity.account_deleted', f'employee:{employee_id}')
-    return {'message': 'Sign-in account permanently deleted. Employee HR records were kept.',
+    return {'message': 'Sign-in account permanently deleted. Removed from current employee lists; historical HR records were kept.',
             'employee_id': employee_id, 'account_deleted': True, 'sessions_revoked': True}
 
 

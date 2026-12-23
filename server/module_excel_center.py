@@ -24,7 +24,6 @@ from xml.sax.saxutils import escape, quoteattr
 from fastapi import Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field, ValidationError
 from main import JWT_SECRET, app, audit, db, require_hr
-from feature_registry import canonical_feature_contracts, canonical_feature_key
 
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024
 MAX_ROWS = 500
@@ -176,23 +175,13 @@ def xlsx_response(binary: bytes, name: str):
 
 def _export_rows(conn, dataset: Dataset, limit: int):
     # Every identifier originates from a fixed server-side whitelist.
-    sql = 'SELECT ' + ','.join(dataset.columns) + ' FROM ' + dataset.table + ' ORDER BY id DESC LIMIT ?'
+    sql = 'SELECT ' + ','.join(dataset.columns) + ' FROM ' + dataset.table + (' WHERE account_deleted_at IS NULL' if dataset.table=='employees' else '') + ' ORDER BY id DESC LIMIT ?'
     return [list(dict(r).get(col) for col in dataset.columns) for r in conn.execute(sql, (limit,)).fetchall()]
-
-
-def _catalog():
-    rows = []
-    for row in canonical_feature_contracts():
-        related = [x.key for x in DATASETS if canonical_feature_key(x.feature) == row['feature_key']]
-        rows.append({'key': row['feature_key'], 'name': row['feature_name'], 'domain': row['domain'],
-                     'url': row['feature_url'], 'settings': row['settings_page'],
-                     'datasets': related, 'management': 'Open the existing feature for authorized create/edit/delete; not a generic table editor.'})
-    return rows
 
 
 @app.get('/api/admin/excel/catalog')
 def excel_catalog(user=Depends(require_hr)):
-    return {'features': _catalog(), 'datasets': [
+    return {'datasets': [
         {'key': d.key, 'name': d.label, 'feature': d.feature, 'columns': list(d.columns),
          'importable': d.importable, 'note': d.note, 'import_fields': list(IMPORT_COLUMNS.get(d.key, ())) }
         for d in DATASETS], 'import_limit': MAX_ROWS, 'export_limit': MAX_EXPORT_ROWS,
@@ -203,13 +192,6 @@ def excel_catalog(user=Depends(require_hr)):
         'caveat': 'Curated, admin-only datasets. Other modules require their owning workflows; this is not an unrestricted database editor or backup.'}
 
 
-@app.get('/api/admin/excel/export/{key}.xlsx')
-def excel_export(key: str, limit: int = Query(1000, ge=1, le=MAX_EXPORT_ROWS), user=Depends(require_hr)):
-    dataset = dataset_or_404(key)
-    with db() as conn:
-        data = _export_rows(conn, dataset, limit)
-        audit(conn, user['id'], 'excel.export', f'dataset:{key}', f'rows={len(data)},cap={limit}')
-    return xlsx_response(build_xlsx([(key[:31], list(dataset.columns), data)]), f'sass-hrm-{key}.xlsx')
 
 
 @app.get('/api/admin/excel/database.xlsx')

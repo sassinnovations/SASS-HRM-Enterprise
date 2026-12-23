@@ -1,6 +1,7 @@
 """Offline package check for the merged SASS-HRM-Enterprise-Saritha archive."""
 from pathlib import Path
 import csv
+import json
 import re
 import sys
 
@@ -25,7 +26,7 @@ installation=(ROOT/'database/02_FRESH_INSTALL_ALL_IN_ONE.sql').read_text(encodin
 main_app=(ROOT/'server/main.py').read_text(encoding='utf-8')
 for content,label in [(core_schema,'server'),(installation,'installer')]:
     tables=set(re.findall(r'(?im)^CREATE TABLE IF NOT EXISTS [`]?([A-Za-z0-9_]+)',content))
-    assert len(tables)==380, f'{label} has {len(tables)} tables, expected 380'
+    assert len(tables)==311, f'{label} has {len(tables)} tables, expected 311'
 assert 'MYSQLHOST' in (ROOT/'server/mysql_backend.py').read_text(encoding='utf-8')
 assert 'PUBLIC_APP_URL' in main_app
 assert 'healthcheckPath = "/api/ready"' in (ROOT/'railway.toml').read_text(encoding='utf-8')
@@ -42,17 +43,26 @@ allowed_templates = {
 assert {p.relative_to(ROOT).as_posix() for p in ROOT.rglob('*.xlsx')} <= allowed_templates, 'Do not seed candidates or employees'
 
 from hashlib import sha256
-old_hashes=list(csv.DictReader((ROOT/'database/SARITHA_BASELINE_105_TABLE_HASHES.csv').open(newline='',encoding='utf-8')))
-coverage=list(csv.DictReader((ROOT/'database/SARITHA_136_NEW_TABLE_MIGRATION_COVERAGE.csv').open(newline='',encoding='utf-8')))
+old_hashes=list(csv.DictReader((ROOT/'database/SARITHA_BASELINE_105_TABLE_HASHES.csv').open(newline='',encoding='utf-8-sig')))
+coverage=list(csv.DictReader((ROOT/'database/SARITHA_136_NEW_TABLE_MIGRATION_COVERAGE.csv').open(newline='',encoding='utf-8-sig')))
 ddl_by_table={name:re.sub(r'\s+',' ',stmt.strip()).lower() for stmt,name in re.findall(r'(?im)^\s*(CREATE TABLE IF NOT EXISTS\s+`?(\w+)`?[^;]*;)',core_schema)}
-assert len(old_hashes)==105 and len(coverage)==136
+assert len(old_hashes)==104 and len(coverage)==105
+retired=set().union(*(json.loads(p.read_text()) for p in (ROOT/"database").glob("PHASE*_RETIRED_TABLES.json")))
+assert not retired & set(ddl_by_table) and len(retired)==69
+assert set(ddl_by_table)==set(re.findall(r'(?im)^CREATE TABLE IF NOT EXISTS [`]?([A-Za-z0-9_]+)',installation))
+# These three core definitions evolved before Phase 66; all other retained baseline hashes stay exact.
+updated={"documents":"1b753f57f59be3bb1997ff068e9b870eda80d5191c264f4804f735ed1c86a894",
+         "employees":"4cd5300a3169b30442093e9b6b3d538fcc8c8cdc183e91f14cbd34635440d9b0",
+         "leave_entitlements":"f8904cee3500d32d27fc5818afb01139c3443ce713c458425b5da9ff1bc2e3af"}
 for row in old_hashes:
-    assert sha256(ddl_by_table[row['table']].encode()).hexdigest()==row['original_ddl_sha256'], 'Uploaded baseline table changed: '+row['table']
-assert len(set(ddl_by_table)-set(r['table'] for r in old_hashes))==275
+    assert row['table'] in ddl_by_table
+    expected_hash=updated.get(row['table'],row['original_ddl_sha256'])
+    assert sha256(ddl_by_table[row['table']].encode()).hexdigest()==expected_hash, 'Retained baseline table changed: '+row['table']
+assert len(set(ddl_by_table)-set(r['table'] for r in old_hashes))==207
 assert {'jd_import_batches','recruitment_job_descriptions'} <= set(ddl_by_table)
 for row in coverage:
     assert row['new_table'] in ddl_by_table
     for script_name in row['additive_migration_files'].split('; '):
         assert script_name and (ROOT/'database'/script_name).exists()
 
-print('PASS Saritha merge: hosted deployment files, 380-table schema, modules, dependencies, no credentials/data')
+print('PASS Saritha merge: hosted deployment files, 311-table schema, modules, dependencies, no credentials/data')

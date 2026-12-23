@@ -36,7 +36,6 @@ Compensation,Tax calculator · Global,/compensation/tax-calculator,Authenticated
 Culture,Performance & goals,/culture/performance-goals,Authenticated user,web/src/App.tsx,Passed,Not tested — requires running Docker/browser and real role accounts
 Culture,Performance review cycles,/culture/review-cycles,Authenticated user,web/src/PerformanceSuite.tsx,Passed,Not tested — requires running Docker/browser and real role accounts
 Culture,Employee appraisals,/culture/employee-appraisals,Authenticated user,web/src/PerformanceSuite.tsx,Passed,Not tested — requires running Docker/browser and real role accounts
-Culture,1:1 check-ins,/culture/one-on-one-checkins,Authenticated user,web/src/PerformanceSuite.tsx,Passed,Not tested — requires running Docker/browser and real role accounts
 Culture,Individual development plans,/culture/development-plans,Authenticated user,web/src/PerformanceGrowth.tsx,Passed,Not tested — requires running Docker/browser and real role accounts
 Culture,Manager feedback requests,/culture/manager-feedback,Authenticated user,web/src/PerformanceGrowth.tsx,Passed,Not tested — requires running Docker/browser and real role accounts
 Culture,Performance action tracker,/culture/performance-followups,Authenticated user,web/src/PerformanceFollowups.tsx,Passed,Not tested — requires running Docker/browser and real role accounts

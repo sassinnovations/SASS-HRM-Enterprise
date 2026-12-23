@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 echo === SASS HRM: MySQL controls extension (193 to 213 tables) ===
-python server\mysql_control_extension_test.py
+python server\current_release_migrations_test.py
 if errorlevel 1 exit /b 1
 python server\mysql_feature_schema_integrity.py --file-only
 if errorlevel 1 exit /b 1

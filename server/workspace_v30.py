@@ -366,16 +366,17 @@ def inbox_list(
         direction='ASC' if order=='oldest' else 'DESC'
         entries=rows(conn.execute(f'''SELECT n.id,n.title,n.body,n.is_read,n.created_at,
             CASE WHEN a.notification_id IS NULL THEN 0 ELSE 1 END AS is_archived
-            FROM notifications n LEFT JOIN archived_notifications a ON a.notification_id=n.id
+            FROM notifications n LEFT JOIN archived_notifications a ON a.notification_id=n.id AND a.employee_id=n.employee_id
             WHERE n.employee_id=? AND {predicate} ORDER BY n.created_at {direction},n.id {direction} LIMIT ? OFFSET ?''',(*params,limit+1,offset)))
         unread=conn.execute('''SELECT COUNT(*) AS total FROM notifications n
-            LEFT JOIN archived_notifications a ON a.notification_id=n.id
+            LEFT JOIN archived_notifications a ON a.notification_id=n.id AND a.employee_id=n.employee_id
             WHERE n.employee_id=? AND n.is_read=0 AND a.notification_id IS NULL''',(user['id'],)).fetchone()['total']
         return {'items':entries[:limit],'unread_count':unread,'has_more':len(entries)>limit}
 
 
-def own_notification(conn,notification_id,user):
-    entry=conn.execute('SELECT id,employee_id FROM notifications WHERE id=?',(notification_id,)).fetchone()
+def own_notification(conn,notification_id,user,lock=False):
+    sql='SELECT id,employee_id FROM notifications WHERE id=?'
+    entry=conn.execute(sql+(lock_clause(DB_ENGINE) if lock else ''),(notification_id,)).fetchone()
     if not entry:
         raise HTTPException(404,'Notification not found')
     if entry['employee_id']!=user['id']:
@@ -410,7 +411,7 @@ def apply_inbox_bulk(body:InboxBulkAction,user=Depends(current_user)):
             conn.execute('BEGIN IMMEDIATE')
         lock = ' FOR UPDATE OF n' if DB_ENGINE == 'mysql' else ''
         selection=rows(conn.execute(f'''SELECT n.id,a.notification_id AS archive_id
-          FROM notifications n LEFT JOIN archived_notifications a ON a.notification_id=n.id
+          FROM notifications n LEFT JOIN archived_notifications a ON a.notification_id=n.id AND a.employee_id=n.employee_id
           WHERE n.employee_id=? AND n.id IN ({slots}) ORDER BY n.id{lock}''',(employee_id,*ids)))
         if len(selection)!=len(ids):
             raise HTTPException(404,'Some selected notifications are no longer available in your inbox')
@@ -443,26 +444,29 @@ def apply_inbox_bulk(body:InboxBulkAction,user=Depends(current_user)):
         return {'selected':len(ids),'updated':result.rowcount}
 
 
+def set_notification_read(notification_id:int,user,*,read:bool):
+    with db() as conn:
+        write_lock(conn,DB_ENGINE)
+        own_notification(conn,notification_id,user,lock=True)
+        if conn.execute('SELECT notification_id FROM archived_notifications WHERE notification_id=? AND employee_id=?',
+                        (notification_id,user['id'])).fetchone():
+            raise HTTPException(409,'Restore this notification before changing its read status')
+        conn.execute('UPDATE notifications SET is_read=? WHERE id=? AND employee_id=?',
+                     (int(read),notification_id,user['id']))
+        return {'status':'read' if read else 'unread'}
+
+
 @app.post('/api/workspace/inbox/{notification_id}/unread')
 def mark_unread(notification_id:int,user=Depends(current_user)):
-    with db() as conn:
-        own_notification(conn,notification_id,user)
-        changed=conn.execute('''UPDATE notifications SET is_read=0 WHERE id=? AND employee_id=?
-          AND id NOT IN (SELECT notification_id FROM archived_notifications WHERE employee_id=?)''',
-          (notification_id,user['id'],user['id']))
-        if not changed.rowcount and conn.execute(
-            'SELECT notification_id FROM archived_notifications WHERE notification_id=? AND employee_id=?',
-            (notification_id,user['id'])
-        ).fetchone():
-            raise HTTPException(409,'Restore this notification before marking it unread')
-        return {'status':'unread'}
+    return set_notification_read(notification_id,user,read=False)
 
 
 @app.post('/api/workspace/inbox/{notification_id}/archive')
 def archive_notice(notification_id:int,user=Depends(current_user)):
     with db() as conn:
-        own_notification(conn,notification_id,user)
-        if not conn.execute('SELECT notification_id FROM archived_notifications WHERE notification_id=?',(notification_id,)).fetchone():
+        write_lock(conn,DB_ENGINE)
+        own_notification(conn,notification_id,user,lock=True)
+        if not conn.execute('SELECT notification_id FROM archived_notifications WHERE notification_id=? AND employee_id=?',(notification_id,user['id'])).fetchone():
             conn.execute('INSERT INTO archived_notifications(notification_id,employee_id,archived_at) VALUES(?,?,?)',
                          (notification_id,user['id'],timestamp()))
         return {'status':'archived'}
@@ -471,7 +475,8 @@ def archive_notice(notification_id:int,user=Depends(current_user)):
 @app.post('/api/workspace/inbox/{notification_id}/restore')
 def restore_notice(notification_id:int,user=Depends(current_user)):
     with db() as conn:
-        own_notification(conn,notification_id,user)
+        write_lock(conn,DB_ENGINE)
+        own_notification(conn,notification_id,user,lock=True)
         conn.execute('DELETE FROM archived_notifications WHERE notification_id=? AND employee_id=?',
                      (notification_id,user['id']))
         return {'status':'restored'}

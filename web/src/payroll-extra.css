@@ -135,3 +135,9 @@
 .pay-workbench .pay-inline .pay-check input{min-height:17px;max-height:17px}
 /* Allow keyboard users to reach the horizontal scroll areas. */
 .pay-workbench .pay-table:focus-visible,.pay-archive .pay-table:focus-visible{outline:2px solid #648bd0;outline-offset:2px}
+
+/* Country tax comparison and reference history: prevent wide tables expanding the shell. */
+.pay-tax-shell,.pay-tax-shell .pay-card{min-width:0;max-width:100%;box-sizing:border-box}
+.pay-tax-shell .pay-table{max-width:100%;overflow-x:auto}
+.pay-tax-shell .pay-table td,.pay-tax-shell .pay-table th{font-variant-numeric:tabular-nums}
+.pay-tax-history .pay-details .pay-table{max-width:760px}

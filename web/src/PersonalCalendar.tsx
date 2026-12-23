@@ -294,9 +294,9 @@ export function PersonalCalendar({official,zone='UTC'}:{official:Event[];zone?:s
    <button type="button" className="btn subtle" onClick={()=>{setNow(new Date());setChosenDay(null)}}>Today</button>
   </div>
   {view==='month'?<div className="v27-calendar-layout">
-   <section className="v27-month section-card">
+   <section className="v27-month" aria-labelledby="v27-month-title">
     <div className="v27-month-head">
-     <div><h2>{month.toLocaleDateString('en-IN',{timeZone:'UTC',month:'long',year:'numeric'})}</h2><p>{monthEvents.length} event{monthEvents.length!==1?'s':''} this month</p></div>
+     <div><h2 id="v27-month-title">{month.toLocaleDateString('en-IN',{timeZone:'UTC',month:'long',year:'numeric'})}</h2><p>{monthEvents.length} event{monthEvents.length!==1?'s':''} this month</p></div>
      <div className="v27-month-arrows"><button type="button" aria-label="Previous month" onClick={()=>shift(-1)}><ChevronLeft size={19}/></button><button type="button" aria-label="Next month" onClick={()=>shift(1)}><ChevronRight size={19}/></button></div>
     </div>
     <div className="v27-day-grid">
@@ -309,13 +309,13 @@ export function PersonalCalendar({official,zone='UTC'}:{official:Event[];zone?:s
     </div>
     <div className="v27-cal-legend"><span><i className="v27-official"/> Organization / HR (read-only)</span><span><i className="v27-personal"/> Private entry</span></div>
    </section>
-   <section className="section-card v27-agenda">
-    <div className="v27-agenda-head"><div><h3>{readable(selected)}</h3><p>{selectedEvents.length} event{selectedEvents.length!==1?'s':''}</p></div><button type="button" aria-label="Add event on selected day" onClick={()=>startEntry()}><Plus size={18}/></button></div>
+   <section className="v27-agenda" aria-labelledby="v27-selected-day-title">
+    <div className="v27-agenda-head"><div><h3 id="v27-selected-day-title">{readable(selected)}</h3><p>{selectedEvents.length} event{selectedEvents.length!==1?'s':''}</p></div><button type="button" aria-label="Add event on selected day" onClick={()=>startEntry()}><Plus size={18}/></button></div>
     <div className="v27-agenda-list">
      {selectedEvents.length?selectedEvents.map(eventCard):emptyState('on this date')}
     </div>
    </section>
-  </div>:<section className="section-card v27-agenda-range" aria-labelledby="v27-agenda-title">
+  </div>:<section className="v27-agenda-range" aria-labelledby="v27-agenda-title">
    <div className="v27-agenda-range-header">
     <div><span className="eyebrow">UPCOMING SCHEDULE</span><h2 id="v27-agenda-title">Agenda</h2><p><time dateTime={selected}>{readable(selected)}</time> to <time dateTime={agendaEnd}>{readable(agendaEnd)}</time> · {agendaEvents.length} {agendaEvents.length===1?'event':'events'}</p></div>
     <div className="v27-agenda-range-tools">

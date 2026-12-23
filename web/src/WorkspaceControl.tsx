@@ -1,3 +1,4 @@
+import {INBOX_CHANGED_EVENT,isInboxPreferenceSnapshot,isInboxSnapshot} from './inboxRefresh';
 import {ActionShortcuts} from './ActionShortcuts';
 import {hrmFetch} from './apiTransport';
 import {useRefreshData} from './useRefreshData';
@@ -60,7 +61,10 @@ export function WorkspaceControl({mode,isHR,navigate,onInboxChanged}:{mode:Mode;
  const [inboxSettingsError,setInboxSettingsError]=useState('');
  const [loadAttempt,setLoadAttempt]=useState(0);
  const [settingsConflict,setSettingsConflict]=useState(false);
- const prefsReady=inboxLoad!=='loading';
+ const viewTouched=useRef(false);
+ const savingLock=useRef(false);
+ const requestInFlight=useRef(0);
+ const touchView=()=>{viewTouched.current=true};
  const [searchInput,setSearchInput]=useState('');
  const [search,setSearch]=useState('');
  const [order,setOrder]=useState<'newest'|'oldest'>('newest');
@@ -78,23 +82,30 @@ export function WorkspaceControl({mode,isHR,navigate,onInboxChanged}:{mode:Mode;
  const viewReady=loadedView===viewKey;
  const alerts=viewReady?matches:[];
  const canAct=viewReady&&!loading&&!error;
- const fetchAll=useCallback(async()=>{
-  if(mode==='workflowsettings'||(mode==='inbox'&&!prefsReady))return;
-  const request=++requestNumber.current;
+ const fetchAll=useCallback(async(background=false)=>{
+  if(mode==='workflowsettings'||(background&&(savingLock.current||requestInFlight.current)))return;
+  const request=++requestNumber.current;requestInFlight.current=request;
   setLoading(true);setError('');
   try{
    if(mode==='inbox'){
     const inbox=await api<{items:Alert[];unread_count:number;has_more:boolean}>(`/workspace/inbox?${viewKey}`);
     if(request!==requestNumber.current)return;
+    if(!isInboxSnapshot(inbox,true))throw new Error('The notification service returned an invalid result. Try again after checking the API connection.');
     if(inbox.items.length===0&&page>0){setSelected([]);setPendingBulk(null);setPage(page-1);return}
     setMatches(inbox.items);setLoadedView(viewKey);setUnreadCount(inbox.unread_count);setHasMore(inbox.has_more);
    }else{
     const data=await api<Summary>('/workspace/overview');if(request===requestNumber.current){setSummary(data)}
    }
-  }catch(e){if(request===requestNumber.current)setError((e as Error).message)}finally{if(request===requestNumber.current)setLoading(false)}
- },[mode,page,prefsReady,viewKey]);
+  }catch(e){if(request===requestNumber.current)setError((e as Error).message)}finally{if(requestInFlight.current===request)requestInFlight.current=0;if(request===requestNumber.current)setLoading(false)}
+ },[mode,page,viewKey]);
  useEffect(()=>{void fetchAll();return()=>{requestNumber.current++}},[fetchAll]);
  useRefreshData(fetchAll);
+ useEffect(()=>{
+  if(mode!=='inbox')return;
+  const refreshInbox=()=>{if(!bulkMode)void fetchAll(true)};
+  window.addEventListener(INBOX_CHANGED_EVENT,refreshInbox);
+  return()=>window.removeEventListener(INBOX_CHANGED_EVENT,refreshInbox);
+ },[mode,bulkMode,fetchAll]);
  const visibleSelection=selected.filter(id=>alerts.some(item=>item.id===id));
  useEffect(()=>{
   if(mode!=='inbox')return;
@@ -102,9 +113,13 @@ export function WorkspaceControl({mode,isHR,navigate,onInboxChanged}:{mode:Mode;
   setInboxLoad('loading');setInboxSettingsError('');
   void api<InboxSettings>(inboxSettingsPath).then(saved=>{
    if(!active)return;
+   if(!isInboxPreferenceSnapshot(saved))throw new Error('Unexpected inbox settings response');
+   const useSavedView=loadAttempt===0&&!viewTouched.current;
+   const sizeChanged=inboxSettings.notification_page_size!==saved.notification_page_size;
    setInboxSettings(saved);setInboxDraft(saved);setSettingsConflict(false);
-   if(loadAttempt===0){setFilter(saved.unread_only?'unread':'all');setOrder(saved.notification_order)}
-   setPage(0);setSelected([]);setPendingBulk(null);setInboxLoad('ready');
+   if(useSavedView){setFilter(saved.unread_only?'unread':'all');setOrder(saved.notification_order)}
+   if(useSavedView||sizeChanged){setPage(0);setSelected([]);setPendingBulk(null)}
+   setInboxLoad('ready');
   }).catch(()=>{
    if(!active)return;
    setInboxSettingsError('Saved inbox settings could not be loaded. You can still use the inbox.');
@@ -113,9 +128,11 @@ export function WorkspaceControl({mode,isHR,navigate,onInboxChanged}:{mode:Mode;
   return()=>{active=false};
  },[mode,loadAttempt]);
  const run=async(callback:()=>Promise<unknown>,message:string|(()=>string),systemNotificationChanged=false)=>{
+  if(savingLock.current)return;
+  savingLock.current=true;const token=sessionStorage.getItem('sass_token');
   setSaving(true);setError('');setNotice('');
-  try{await callback();if(systemNotificationChanged){clearSelection();onInboxChanged?.()}setNotice(typeof message==='string'?message:message());await fetchAll()}
-  catch(e){setError((e as Error).message)}finally{setSaving(false)}
+  try{await callback();if(token!==sessionStorage.getItem('sass_token'))return;if(systemNotificationChanged){clearSelection();onInboxChanged?.()}setNotice(typeof message==='string'?message:message());await fetchAll()}
+  catch(e){setError((e as Error).message)}finally{savingLock.current=false;setSaving(false)}
  };
  const confirmBulk=()=>{
   if(!pendingBulk||saving||!canAct||!visibleSelection.length||visibleSelection.length!==selected.length)return;
@@ -127,16 +144,18 @@ export function WorkspaceControl({mode,isHR,navigate,onInboxChanged}:{mode:Mode;
   },()=>`${updated} of ${visibleSelection.length} selected notifications ${bulkPast[action]}.`,true);
  };
  const saveInboxSettings=async(reset=false)=>{
-  if(saving||settingsConflict||inboxLoad!=='ready')return;
+  if(savingLock.current||settingsConflict||inboxLoad!=='ready')return;
+  savingLock.current=true;
   setSaving(true);setInboxSettingsError('');setNotice('');
   try{
    const saved=await api<InboxSettings>(inboxSettingsPath,reset?'DELETE':'PUT',reset?{expected:inboxSettings}:{...inboxDraft,expected:inboxSettings});
+   if(!isInboxPreferenceSnapshot(saved))throw new Error('The inbox settings response was invalid. Reload settings before applying another change.');
    setInboxSettings(saved);setInboxDraft(saved);
    if(reset||(filter!=='archived'&&saved.unread_only!==inboxSettings.unread_only))setFilter(saved.unread_only?'unread':'all');
    if(reset||saved.notification_order!==inboxSettings.notification_order)setOrder(saved.notification_order);
    if(reset||saved.unread_only!==inboxSettings.unread_only||saved.notification_order!==inboxSettings.notification_order||saved.notification_page_size!==inboxSettings.notification_page_size){setPage(0);clearSelection()}
    setNotice(reset?'Inbox settings reset.':'Inbox settings saved.');
-  }catch(e){if(e instanceof WorkspaceApiError&&e.status===409)setSettingsConflict(true);setInboxSettingsError((e as Error).message)}finally{setSaving(false)}
+  }catch(e){if(e instanceof WorkspaceApiError&&e.status===409)setSettingsConflict(true);setInboxSettingsError((e as Error).message)}finally{savingLock.current=false;setSaving(false)}
  };
  const inboxDraftChanged=(Object.keys(inboxDefaults) as (keyof InboxSettings)[]).some(key=>inboxSettings[key]!==inboxDraft[key]);
  const heading=mode==='inbox'?'Notification inbox':mode==='workflowsettings'?'Workflow settings':'My action center';
@@ -152,8 +171,9 @@ export function WorkspaceControl({mode,isHR,navigate,onInboxChanged}:{mode:Mode;
   </>}
   {mode==='inbox'&&<>
     <div className="wc-panel">
-     <h3>HR notifications</h3><p>Review updates from HRM. Read, archive, or restore them without altering the original messages.</p>
-     <div className="wc-toolbar"><div className="wc-tabs" aria-label="Notification views">{(['all','unread','archived'] as const).map(kind=><button key={kind} className={filter===kind?'active':''} aria-pressed={filter===kind} disabled={saving||!prefsReady} onClick={()=>{setFilter(kind);setPage(0);clearSelection()}}>{kind==='all'?'All':kind==='unread'?'Unread':'Archived'}</button>)}</div>
+     <h3>HR notifications</h3><p>Review in-app updates from HRM. Read, archive, or restore them without altering the original messages.</p>
+     <button type="button" className="wc-outline" disabled={saving||loading} onClick={()=>void fetchAll()}>Refresh notifications</button>
+     <div className="wc-toolbar"><div className="wc-tabs" aria-label="Notification views">{(['all','unread','archived'] as const).map(kind=><button key={kind} className={filter===kind?'active':''} aria-pressed={filter===kind} disabled={saving} onClick={()=>{touchView();setFilter(kind);setPage(0);clearSelection()}}>{kind==='all'?'All':kind==='unread'?'Unread':'Archived'}</button>)}</div>
      <span className="wc-unread">{unreadCount} unread</span><button className="wc-outline" disabled={!canAct||saving||bulkMode||unreadCount===0} onClick={()=>run(()=>api('/workspace/inbox/read-all','POST'),'All active notifications marked read.',true)}><CheckCheck size={16}/> Mark all read</button></div>
      <details className="wc-inbox-settings"><summary>Inbox settings</summary><p>Choose how your inbox opens. Preferences are saved to your account.</p>
       {inboxSettingsError&&<div className="wc-error" role="alert">{inboxSettingsError}</div>}
@@ -169,11 +189,11 @@ export function WorkspaceControl({mode,isHR,navigate,onInboxChanged}:{mode:Mode;
        <div className="wc-alert-actions"><button type="submit" className="wc-primary" disabled={saving||settingsConflict||inboxLoad!=='ready'||!inboxDraftChanged}><Save size={15}/> Save inbox settings</button><button type="button" className="wc-outline" disabled={saving||settingsConflict||inboxLoad!=='ready'} onClick={()=>void saveInboxSettings(true)}>Reset inbox settings</button></div>
       </form>
      </details>
-     <form className="wc-inbox-search" onSubmit={e=>{e.preventDefault();setSearch(searchInput.trim());setPage(0);clearSelection()}}>
+     <form className="wc-inbox-search" onSubmit={e=>{e.preventDefault();touchView();setSearch(searchInput.trim());setPage(0);clearSelection()}}>
       <label className="wc-field">Find a notification<input type="search" maxLength={100} placeholder="Search title or message" value={searchInput} disabled={saving} onChange={e=>setSearchInput(e.target.value)}/></label>
-      <button className="wc-outline" type="submit" disabled={saving||!prefsReady}><Search size={15}/> Search</button>
-      {(search||searchInput)&&<button className="wc-outline" type="button" disabled={saving} onClick={()=>{setSearch('');setSearchInput('');setPage(0);clearSelection()}}>Clear search</button>}
-      <label className="wc-field">Sort by<select aria-label="Sort by" value={order} disabled={saving} onChange={e=>{setOrder(e.target.value==='oldest'?'oldest':'newest');setPage(0);clearSelection()}}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
+      <button className="wc-outline" type="submit" disabled={saving}><Search size={15}/> Search</button>
+      {(search||searchInput)&&<button className="wc-outline" type="button" disabled={saving} onClick={()=>{touchView();setSearch('');setSearchInput('');setPage(0);clearSelection()}}>Clear search</button>}
+      <label className="wc-field">Sort by<select aria-label="Sort by" value={order} disabled={saving} onChange={e=>{touchView();setOrder(e.target.value==='oldest'?'oldest':'newest');setPage(0);clearSelection()}}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
      </form>
      <div className="wc-toolbar wc-bulk-bar">
       <button type="button" className="wc-outline" aria-pressed={bulkMode} disabled={saving||(!alerts.length&&!bulkMode)} onClick={()=>{setBulkMode(!bulkMode);clearSelection()}}>{bulkMode?'Exit selection':'Select notifications'}</button>
@@ -194,8 +214,8 @@ export function WorkspaceControl({mode,isHR,navigate,onInboxChanged}:{mode:Mode;
      </div>
      <div className={`wc-alerts ${inboxSettings.compact_view?'compact':''}`}>{alerts.length?alerts.map(item=><article key={item.id} className={`wc-alert ${item.is_read?'read':''} ${selected.includes(item.id)?'wc-alert-selected':''}`}><span className="wc-alert-icon">{bulkMode?<input className="wc-alert-checkbox" type="checkbox" aria-label={`Select notification: ${item.title}`} checked={selected.includes(item.id)} disabled={saving||!canAct||!!pendingBulk} onChange={e=>setSelected(e.target.checked?[...visibleSelection,item.id]:visibleSelection.filter(id=>id!==item.id))}/>:<Bell size={17} aria-hidden/>}</span><div><strong>{item.title}</strong><p>{item.body}</p><small>{item.is_read?'Read':'Unread'} · {dateFmt(item.created_at)}</small></div>
       {!bulkMode&&<div className="wc-alert-actions">{!item.is_archived&&<button className="wc-outline" disabled={saving||!canAct} onClick={()=>run(()=>item.is_read?api(`/workspace/inbox/${item.id}/unread`,'POST'):api(`/notifications/${item.id}/read`,'PATCH'),item.is_read?'Notification marked as unread.':'Notification marked as read.',true)}>{item.is_read?'Mark unread':'Mark read'}</button>}
-      <button className="wc-outline" disabled={saving||!canAct} onClick={()=>run(()=>api(`/workspace/inbox/${item.id}/${item.is_archived?'restore':'archive'}`,'POST'),item.is_archived?'Notification restored.':'Notification archived.',true)}>{item.is_archived?<RotateCcw size={15}/>:<Archive size={15}/>} {item.is_archived?'Restore':'Archive'}</button></div>}</article>):<div className="wc-empty">{error?'Notifications could not be loaded.':loading||!prefsReady||!viewReady?'Loading notifications…':search?'No notifications match your search.':'No notifications in this view.'}</div>}</div>
-     {(page>0||(viewReady&&hasMore))&&<div className="wc-alert-actions wc-pagination"><button className="wc-outline" disabled={saving||!canAct||page===0} onClick={()=>{setPage(page-1);clearSelection()}}>Previous notifications</button><small>Page {page+1}</small><button className="wc-outline" disabled={saving||!canAct||!hasMore} onClick={()=>{setPage(page+1);clearSelection()}}>Next notifications</button></div>}
+      <button className="wc-outline" disabled={saving||!canAct} onClick={()=>run(()=>api(`/workspace/inbox/${item.id}/${item.is_archived?'restore':'archive'}`,'POST'),item.is_archived?'Notification restored.':'Notification archived.',true)}>{item.is_archived?<RotateCcw size={15}/>:<Archive size={15}/>} {item.is_archived?'Restore':'Archive'}</button></div>}</article>):<div className="wc-empty">{error?'Notifications could not be loaded.':loading||!viewReady?'Loading notifications…':search?'No notifications match your search.':'No notifications in this view.'}</div>}</div>
+     {(page>0||(viewReady&&hasMore))&&<div className="wc-alert-actions wc-pagination"><button className="wc-outline" disabled={saving||!canAct||page===0} onClick={()=>{touchView();setPage(page-1);clearSelection()}}>Previous notifications</button><small>Page {page+1}</small><button className="wc-outline" disabled={saving||!canAct||!hasMore} onClick={()=>{touchView();setPage(page+1);clearSelection()}}>Next notifications</button></div>}
     </div>
     <InboxReminders api={api} initialView={inboxSettings.reminder_view}/>
   </>}

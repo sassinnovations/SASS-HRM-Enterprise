@@ -37,14 +37,7 @@ def initialize_performance_v39():
           acknowledged_at TEXT,
           UNIQUE(cycle_id,employee_id)
         );
-        CREATE TABLE IF NOT EXISTS performance_checkins (
-          id INTEGER PRIMARY KEY, employee_id INTEGER NOT NULL REFERENCES employees(id),
-          facilitator_id INTEGER NOT NULL REFERENCES employees(id),
-          meeting_on TEXT NOT NULL, discussion TEXT NOT NULL, action_items TEXT NOT NULL,
-          created_at TEXT NOT NULL
-        );
         CREATE INDEX IF NOT EXISTS idx_performance_appraisal_employee ON performance_appraisals(employee_id);
-        CREATE INDEX IF NOT EXISTS idx_performance_checkins_employee ON performance_checkins(employee_id);
         ''')
 
 
@@ -79,11 +72,6 @@ class ManagerAssessment(BaseModel):
     rating: int=Field(ge=1,le=5)
 
 
-class CheckinCreate(BaseModel):
-    employee_id: int=Field(gt=0)
-    meeting_on: date
-    discussion: str=Field(min_length=5,max_length=2000)
-    action_items: str=Field(default='',max_length=2000)
 
 
 def can_see(user, employee_id: int, conn):
@@ -201,31 +189,5 @@ def acknowledge(appraisal_id:int,user=Depends(current_user)):
         return {'status':'Acknowledged'}
 
 
-@app.get('/api/performance-v2/checkins')
-def checkins(user=Depends(current_user)):
-    with db() as c:
-        if user['role']=='admin':
-            sql='SELECT ch.*,e.name AS employee_name,f.name AS facilitator_name FROM performance_checkins ch JOIN employees e ON e.id=ch.employee_id JOIN employees f ON f.id=ch.facilitator_id ORDER BY ch.id DESC LIMIT 300'
-            return rows(c.execute(sql))
-        if user['role']=='manager':
-            return rows(c.execute('''SELECT ch.*,e.name AS employee_name,f.name AS facilitator_name FROM performance_checkins ch
-              JOIN employees e ON e.id=ch.employee_id JOIN employees f ON f.id=ch.facilitator_id
-              WHERE ch.employee_id=? OR ch.facilitator_id=? OR e.manager_id=? ORDER BY ch.id DESC LIMIT 300''',
-              (user['id'],user['id'],user['id'])))
-        return rows(c.execute('''SELECT ch.*,e.name AS employee_name,f.name AS facilitator_name FROM performance_checkins ch
-          JOIN employees e ON e.id=ch.employee_id JOIN employees f ON f.id=ch.facilitator_id
-          WHERE ch.employee_id=? ORDER BY ch.id DESC LIMIT 300''',(user['id'],)))
 
 
-@app.post('/api/performance-v2/checkins',status_code=201)
-def add_checkin(body:CheckinCreate,user=Depends(require_manager)):
-    with db() as c:
-        if not can_review(user,body.employee_id,c):raise HTTPException(403,'Check-ins can be recorded only for your team')
-        if not c.execute('SELECT 1 FROM employees WHERE id=? AND account_active=1',(body.employee_id,)).fetchone():
-            raise HTTPException(422,'Employee must have an active account')
-        result=c.execute('''INSERT INTO performance_checkins(employee_id,facilitator_id,meeting_on,discussion,action_items,created_at)
-          VALUES(?,?,?,?,?,?)''',(body.employee_id,user['id'],str(body.meeting_on),body.discussion.strip(),body.action_items.strip(),stamp()))
-        c.execute('INSERT INTO notifications(employee_id,title,body,created_at) VALUES(?,?,?,?)',(
-            body.employee_id,'1:1 discussion recorded','An authorized manager recorded a check-in. Open 1:1 Check-ins to review its notes.',stamp()))
-        audit(c,user['id'],'performance.checkin.created',f'performance_checkin:{result.lastrowid}')
-        return {'id':result.lastrowid}

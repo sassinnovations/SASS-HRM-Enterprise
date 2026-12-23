@@ -5,40 +5,7 @@
 -- Do NOT use the fresh-install schema as an upgrade and do NOT reset MySQL volumes.
 
 -- Employee lifecycle and verification (4)
-CREATE TABLE IF NOT EXISTS employee_contact_change_reviews (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  field_code VARCHAR(64) NOT NULL,
-  change_request_reference VARCHAR(191) NOT NULL,
-  review_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
-  requested_by BIGINT NOT NULL,
-  reviewed_by BIGINT NULL,
-  reviewed_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (requested_by) REFERENCES employees(id),
-  FOREIGN KEY (reviewed_by) REFERENCES employees(id),
-  INDEX idx_contact_change_employee (employee_id,created_at),
-  INDEX idx_contact_change_status (review_status,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_employment_letter_register (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  letter_type VARCHAR(80) NOT NULL,
-  secure_document_reference VARCHAR(191) NOT NULL,
-  issue_status VARCHAR(24) NOT NULL DEFAULT 'Draft',
-  requested_by BIGINT NOT NULL,
-  issued_by BIGINT NULL,
-  issued_on DATE NULL,
-  expires_on DATE NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (requested_by) REFERENCES employees(id),
-  FOREIGN KEY (issued_by) REFERENCES employees(id),
-  INDEX idx_employment_letter_employee (employee_id,created_at),
-  INDEX idx_employment_letter_status (issue_status,expires_on)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS employee_exit_clearance_signoffs (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -73,26 +40,6 @@ CREATE TABLE IF NOT EXISTS employee_hr_case_consents (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Attendance, devices and leave review (4)
-CREATE TABLE IF NOT EXISTS attendance_manual_punch_approvals (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  attendance_id BIGINT NULL,
-  work_day DATE NOT NULL,
-  punch_type VARCHAR(16) NOT NULL,
-  requested_time DATETIME(6) NOT NULL,
-  reason_reference VARCHAR(191) NOT NULL,
-  approval_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
-  requested_by BIGINT NOT NULL,
-  reviewed_by BIGINT NULL,
-  reviewed_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (attendance_id) REFERENCES attendance(id),
-  FOREIGN KEY (requested_by) REFERENCES employees(id),
-  FOREIGN KEY (reviewed_by) REFERENCES employees(id),
-  INDEX idx_manual_approval_employee (employee_id,work_day),
-  INDEX idx_manual_approval_status (approval_status,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS attendance_device_clock_drift_logs (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -146,39 +93,7 @@ CREATE TABLE IF NOT EXISTS timesheet_approval_batches (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Payroll and statutory eligibility review (4)
-CREATE TABLE IF NOT EXISTS payroll_esi_eligibility_reviews (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  contribution_period VARCHAR(24) NOT NULL,
-  gross_wages DECIMAL(14,2) NOT NULL,
-  review_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
-  assessment_reference VARCHAR(191) NULL,
-  decision VARCHAR(32) NULL,
-  reviewed_by BIGINT NULL,
-  reviewed_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (reviewed_by) REFERENCES employees(id),
-  CHECK (gross_wages >= 0),
-  INDEX idx_esi_review_employee (employee_id,contribution_period),
-  INDEX idx_esi_review_status (review_status,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS payroll_pf_eligibility_reviews (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  effective_on DATE NOT NULL,
-  review_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
-  eligibility_basis_reference VARCHAR(191) NULL,
-  decision VARCHAR(32) NULL,
-  reviewed_by BIGINT NULL,
-  reviewed_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (reviewed_by) REFERENCES employees(id),
-  INDEX idx_pf_review_employee (employee_id,effective_on),
-  INDEX idx_pf_review_status (review_status,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS payroll_offcycle_run_requests (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -198,24 +113,6 @@ CREATE TABLE IF NOT EXISTS payroll_offcycle_run_requests (
   INDEX idx_offcycle_status (request_status,created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS payroll_payment_exception_cases (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  run_id BIGINT NOT NULL,
-  employee_id BIGINT NOT NULL,
-  exception_code VARCHAR(64) NOT NULL,
-  case_status VARCHAR(24) NOT NULL DEFAULT 'Open',
-  incident_reference VARCHAR(191) NOT NULL,
-  assigned_to BIGINT NULL,
-  resolved_by BIGINT NULL,
-  resolved_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (run_id) REFERENCES pay_runs_v2(id),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (assigned_to) REFERENCES employees(id),
-  FOREIGN KEY (resolved_by) REFERENCES employees(id),
-  INDEX idx_payment_exception_run (run_id,case_status),
-  INDEX idx_payment_exception_assignee (assigned_to,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Structured recruiting assessments (4)
 CREATE TABLE IF NOT EXISTS recruitment_job_skill_requirements (

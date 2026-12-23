@@ -1,0 +1,10 @@
+[
+  "attendance_missing_punch_cases",
+  "attendance_manual_punch_approvals",
+  "attendance_roster_change_reviews",
+  "shift_employee_availability_windows",
+  "payslip_employee_dispute_requests",
+  "benefit_plan_eligibility_rules",
+  "benefit_enrollment_change_events",
+  "employee_internal_mobility_applications"
+]

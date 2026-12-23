@@ -1349,7 +1349,7 @@ WORKFLOW_RECIPES = (
               ('expenses','Prepare expenses'),('requestdesk','Open a service request'),
               ('inbox','Review notifications'))},
     {'key':'performance-growth','title':'Performance and growth','description':'Navigate goals, one-to-ones and development.',
-     'steps':(('performance','Review performance goals'),('checkins','Prepare a one-to-one'),
+     'steps':(('performance','Review performance goals'),
               ('growthplans','Review a development plan'),('training','Find learning resources'),
               ('reviewprogress','Check review progress'))},
     {'key':'departing-employee','title':'Offboarding coordination','description':'Coordinate the formal exit workflow without deleting history.',

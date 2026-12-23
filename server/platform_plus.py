@@ -89,12 +89,12 @@ class AccountState(BaseModel):
     active:bool
 
 @app.get('/api/admin/accounts')
-def accounts(user=Depends(require_hr)):
+def accounts(include_deleted:bool=False,user=Depends(require_hr)):
     with db() as c:
         return rows(c.execute('''SELECT e.id,e.code,e.name,e.email,COALESCE(e.work_email,e.email) AS work_email,e.designation,e.department,e.location,e.work_mode,e.join_date,e.role,CASE WHEN e.account_deleted_at IS NULL THEN COALESCE(t.tier,e.role) ELSE NULL END AS access_tier,e.account_active,e.session_version,e.account_deleted_at,
               (SELECT COALESCE(MAX(g.enabled),0) FROM developer_grants g WHERE g.employee_id=e.id) AS developer_access,
               (SELECT COUNT(*) FROM account_invites ai WHERE ai.employee_id=e.id AND ai.used_at IS NULL
-               AND ai.expires_at>?) AS pending_invites FROM employees e LEFT JOIN account_access_tiers t ON t.employee_id=e.id ORDER BY e.id''',(now(),)))
+               AND ai.expires_at>?) AS pending_invites FROM employees e LEFT JOIN account_access_tiers t ON t.employee_id=e.id WHERE (?=1 OR e.account_deleted_at IS NULL) ORDER BY e.id''',(now(),int(include_deleted))))
 
 @app.post('/api/admin/invitations',status_code=201)
 def issue_invite(body:InviteIn,user=Depends(require_hr)):
@@ -161,7 +161,7 @@ def account_state(employee_id:int,body:AccountState,user=Depends(require_hr)):
 def org_chart(user=Depends(current_user)):
     with db() as c:
         people=rows(c.execute('''SELECT id,code,name,designation,department,manager_id,work_mode,
-                      avatar_color FROM employees WHERE account_active=1 ORDER BY department,name'''))
+                      avatar_color FROM employees WHERE account_active=1 AND account_deleted_at IS NULL ORDER BY department,name'''))
     ids={p['id'] for p in people}
     return [{**p,'manager_id':p['manager_id'] if p['manager_id'] in ids else None} for p in people]
 

@@ -2,7 +2,7 @@
 -- Per-account display preferences for the Team leave & coverage planner.
 CREATE TABLE IF NOT EXISTS leave_coverage_personal_preferences (
  employee_id BIGINT NOT NULL PRIMARY KEY,
- default_department VARCHAR(191),
+
  show_holidays TINYINT NOT NULL DEFAULT 1,
  plan_status VARCHAR(16) NOT NULL DEFAULT 'All',
  my_assignments_only TINYINT NOT NULL DEFAULT 0,

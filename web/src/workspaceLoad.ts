@@ -1,3 +1,4 @@
+import {isInboxSnapshot} from './inboxRefresh';
 export class WorkspaceRequestError extends Error{
  constructor(message:string,readonly status:number){super(message);this.name='WorkspaceRequestError'}
 }
@@ -17,8 +18,7 @@ export function isExpectedWorkspacePayload(key:string,value:unknown){
  if(!objectSources.has(key))return isRows(value);
  if(!value||typeof value!=='object'||Array.isArray(value))return false;
  if(key!=='notifications')return true;
- const list=value as {items?:unknown;unread_count?:number};
- return isRows(list.items)&&typeof list.unread_count==='number'&&Number.isSafeInteger(list.unread_count)&&list.unread_count>=0;
+ return isInboxSnapshot(value);
 }
 export function collectWorkspaceFailures(previous:string[],checked:string[],failed:string[],selective:boolean){
  return selective?[...new Set([...previous.filter(key=>!checked.includes(key)),...failed])]:failed;

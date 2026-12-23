@@ -1,7 +1,27 @@
+import {INBOX_CHANGED_EVENT,INBOX_REFRESH_INTERVAL_MS} from './inboxRefresh';
+import {IntegrationOperations} from "./IntegrationOperations";
+import {OfferManagement} from './OfferManagement';
+import {WorkforceHiringManagement} from './WorkforceHiringManagement';
+import {PayrollComponentManagement} from './PayrollComponentManagement';
+import {InterviewManagement} from './InterviewManagement';
+import {ScreeningTemplateManagement} from './ScreeningTemplateManagement';
+import {DeviceMappingEvidence} from "./DeviceMappingEvidence";
+import {ShiftRequestOperations} from "./ShiftRequestOperations";
+import {AttendanceDeviceOperations} from "./AttendanceDeviceOperations";
+import {AdvisoryHoldRequests,EmployeeExportReviews} from "./AdvisoryHoldRequests";
+import {IndependentAccessReviews} from "./IndependentAccessReviews";
+import {AdvisoryRetentionRules} from "./AdvisoryRetentionRules";
+import {GovernanceControls} from "./GovernanceControls";
+import {DatabaseRemediation} from "./ReportScheduleRemediation";
+import {DatabaseQualityChecks} from "./DatabaseQualityChecks";
+import {EmployeeCorrectionReviews} from "./EmployeeCorrectionReviews";
+import {RecruitmentQualityControls} from "./RecruitmentQualityControls";
+import {AssetInventoryControls} from "./AssetInventoryControls";
+import {CoverageHandover} from "./CoverageHandover";
+import {CoverageServiceControls} from "./CoverageServiceControls";
+import {PersonnelReviews} from './PersonnelReviews';
 import {PayslipArchive} from './PayslipDocuments';
 import {FeatureRecords} from './FeatureRecords';
-import {ServiceSatisfaction} from './ServiceSatisfaction';
-import {LearningProgress} from './LearningProgress';
 import {DOCUMENT_FILE_ACCEPT,documentFileError,encodeDocumentFile,documentFileSize} from './documentAttachment';
 import {ServiceViewScope,ServiceViewSettings} from './ServiceViewSettings';
 import {fieldsFor,sortServiceRows} from './serviceViewOptions';
@@ -10,11 +30,12 @@ import GlassyDashboard from './GlassyDashboard';
 import ServiceCenter from './ServiceCenter'
 import {LeaveCategorySuggestions} from './LeaveCategorySuggestions';
 import {LeaveBalances,leaveDateInZone,leaveOverlaps} from './LeaveBalances';
+import {LeaveReporting} from './LeaveReporting';
 import {FloatingAIBot} from './FloatingAIBot';
 import {SignupApprovalQueue, SignupSettingsPanel} from './SignupRequests';
 import './signup-v46.css';
 import {AccountSecurityCenter} from './AccountSecurityCenter';
-import {hrmFetch,HRM_CONNECTION_LOST,HRM_CONNECTION_RESTORED,HRM_SESSION_EXPIRED} from './apiTransport';
+import {hrmFetch,reportHrmConnectionLost,HRM_CONNECTION_LOST,HRM_CONNECTION_RESTORED,HRM_SESSION_EXPIRED} from './apiTransport';
 import {PerformanceJournal} from './PerformanceJournal';
 import {PerformanceFollowups} from './PerformanceFollowups';
 import {PerformanceGrowth} from './PerformanceGrowth';
@@ -41,7 +62,7 @@ import {
   LayoutDashboard, LockKeyhole, LogOut, Menu,
   MessageCircle, Plus, Search, Settings2, ShieldCheck, Sparkles, Building2, UploadCloud,
   Target, UserRoundCheck, UsersRound, WalletCards, X, Timer, Award, HeartHandshake, ClipboardList, ListTodo, CalendarRange, BadgeCheck, Video, KeyRound, Lock,
-  Network, UserCog, MessagesSquare, Fingerprint, UserRoundPlus, BookMarked, ContactRound, NotebookPen, House, FileDown, CalendarClock, FolderLock, Flag, GitBranch, Eye, EyeOff
+  Network, UserCog,  Fingerprint, UserRoundPlus, BookMarked, ContactRound, NotebookPen, House, FileDown, CalendarClock, FolderLock, Flag, GitBranch, Eye, EyeOff
 } from 'lucide-react';
 import './style.css';
 import './sass-ai-floating-dock.css';
@@ -61,7 +82,6 @@ import {MyProfile,ProfileManagement} from './ProfileCenter';
 import {CompensationTools} from './CompensationTools';
 import {WorkflowHistory} from './WorkflowHistory';
 import {PolicyCampaigns} from './PolicyCampaigns';
-import {PolicyRevisionHistory} from './PolicyRevisionHistory';
 import {CompensationSettings} from './CompensationSettings';
 import {ExpensesClaims} from './ExpensesClaims';
 import {ModuleSettingsLinks,ModuleSettingsDirectory} from './ModuleSettingsNavigation';
@@ -126,7 +146,6 @@ const menus:MenuItem[]=[
  {key:'performance',label:'Performance & goals',icon:Target},
  {key:'performancecycles',label:'Performance review cycles',icon:CalendarRange},
  {key:'appraisals',label:'Employee appraisals',icon:ClipboardList},
- {key:'checkins',label:'1:1 check-ins',icon:MessagesSquare},
  {key:'growthplans',label:'Individual development plans',icon:BookMarked},
  {key:'feedbackrequests',label:'Manager feedback requests',icon:MessageCircle},
  {key:'followups',label:'Performance action tracker',icon:ClipboardCheck},
@@ -166,7 +185,7 @@ const menus:MenuItem[]=[
 ];
 
 const entities:Record<string,string>={
- privateProfile:'/private-profile/me', workModeRequests:'/work-mode/requests', policyCompliance:'/policy-compliance/me', policyComplianceSummary:'/policy-compliance/summary', employees:'/employees', orgChart:'/organization/chart', accounts:'/admin/accounts', skillsCatalog:'/skills/catalog', skillsAssignments:'/skills/assignments', entitlements:'/leave/entitlements', trends:'/reports/trends', attendance:'/attendance',shifts:'/shifts',schedule:'/schedule',timesheets:'/timesheets',leave:'/leave',payroll:'/payroll',candidates:'/candidates',jobs:'/recruitment/jobs',
+ privateProfile:'/private-profile/me', workModeRequests:'/work-mode/requests', policyCompliance:'/policy-compliance/me', policyComplianceSummary:'/policy-compliance/summary', employees:'/employees', orgChart:'/organization/chart', accounts:'/admin/accounts?include_deleted=true', skillsCatalog:'/skills/catalog', skillsAssignments:'/skills/assignments', entitlements:'/leave/entitlements', trends:'/reports/trends', attendance:'/attendance',shifts:'/shifts',schedule:'/schedule',timesheets:'/timesheets',leave:'/leave',payroll:'/payroll',candidates:'/candidates',jobs:'/recruitment/jobs',
  onboarding:'/onboarding',goals:'/performance/goals',reviews:'/performance/reviews',courses:'/training/courses',
  enrollments:'/training/enrollments',tickets:'/helpdesk/tickets',expenses:'/expenses',assets:'/assets',documents:'/documents',
  offboarding:'/offboarding',departments:'/organization/departments',holidays:'/organization/holidays',
@@ -183,13 +202,14 @@ async function req<T=Rec>(path:string,method='GET',body?:unknown):Promise<T>{
  } catch (error) {
   throw error instanceof Error ? error : new Error('Cannot contact the HRM API. Check Docker and the backend health.');
  }
- let output:Rec|null=null;try{output=await res.json()}catch{}
+ let output:Rec|null=null,validJson=false;try{output=await res.json();validJson=true}catch{}
  if(!res.ok){
   if(!output && [500,502,503,504].includes(res.status)){
    throw new WorkspaceRequestError(`The HRM API is unavailable (HTTP ${res.status}). Check the backend terminal or run CHECK_CONNECTION.bat.`,res.status);
   }
   throw new WorkspaceRequestError(typeof output?.detail==='string'?output.detail:`Request failed (${res.status})`,res.status);
  }
+ if(!validJson&&res.status!==204&&res.status!==205)throw new WorkspaceRequestError('The server did not return HRM data. Check the API URL and reverse proxy, then retry.',502);
  return output as T;
 }
 function Badge({value}:{value:string|number|undefined}){
@@ -260,10 +280,10 @@ function Table({rows,cols,actions,emptyLabel,allCount,onClearSearch,initialSortK
  </div>;
  return <div className="sass-table-container">
   {rows.length>0&&<div className="sass-table-controls">{showRecordCount?<span>{sorted.length} record{sorted.length===1?'':'s'}{typeof allCount==='number'&&allCount>rows.length?` · filtered from ${allCount}`:''}</span>:<span aria-hidden="true"/>}<label>Rows per page <select aria-label="Rows per page" value={limit} onChange={e=>setLimit(Number(e.target.value))}><option value={10}>10</option><option value={25}>25</option><option value={50}>50</option></select></label></div>}
-  <div className="table-scroll"><table><thead><tr>{cols.map(c=><th key={c.key} aria-sort={order?.key===c.key?(order.descending?'descending':'ascending'):'none'}><button className="sass-column-sort" type="button" title={`Sort by ${c.label}`} onClick={()=>setOrder(old=>old?.key===c.key?{key:c.key,descending:!old.descending}:{key:c.key,descending:false})}>{c.label}<span aria-hidden="true">{order?.key===c.key?(order.descending?' ↓':' ↑'):' ↕'}</span></button></th>)}{actions&&<th>Actions</th>}</tr></thead><tbody>
+  <div className="table-scroll" role="region" aria-label="Data table, scroll horizontally if needed" tabIndex={0}><table><thead><tr>{cols.map(c=><th key={c.key} aria-sort={order?.key===c.key?(order.descending?'descending':'ascending'):'none'}><button className="sass-column-sort" type="button" title={`Sort by ${c.label}`} onClick={()=>setOrder(old=>old?.key===c.key?{key:c.key,descending:!old.descending}:{key:c.key,descending:false})}>{c.label}<span aria-hidden="true">{order?.key===c.key?(order.descending?' ↓':' ↑'):' ↕'}</span></button></th>)}{actions&&<th>Actions</th>}</tr></thead><tbody>
   {slice.map((r,i)=><tr key={`${r.id??i}-${current*limit+i}`}>{cols.map(c=><td key={c.key}>{c.render?c.render(r):<span>{r[c.key]??'—'}</span>}</td>)}{actions&&<td className="table-actions">{actions(r)}</td>}</tr>)}
   </tbody></table></div>
-  {pageCount>1&&<div className="sass-table-pagination"><span>Showing {current*limit+1}–{Math.min((current+1)*limit,sorted.length)} of {sorted.length}</span><div><button type="button" disabled={current===0} onClick={()=>setPageIndex(current-1)}>Previous</button><span>Page {current+1} of {pageCount}</span><button type="button" disabled={current>=pageCount-1} onClick={()=>setPageIndex(current+1)}>Next</button></div></div>}
+  {<div className="sass-table-pagination"><span>Showing {current*limit+1}–{Math.min((current+1)*limit,sorted.length)} of {sorted.length}</span><div><button type="button" disabled={current===0} onClick={()=>setPageIndex(current-1)}>Previous</button><span>Page {current+1} of {pageCount}</span><button type="button" disabled={current>=pageCount-1} onClick={()=>setPageIndex(current+1)}>Next</button></div></div>}
  </div>;
 }
 export function EmployeeDirectoryTable({rows,allCount,onClearSearch,onEdit,onManageAccess}:{rows:Rec[];allCount:number;onClearSearch:()=>void;onEdit?:(employee:Rec)=>void;onManageAccess?:(employee:Rec)=>void}){
@@ -362,7 +382,7 @@ function Login({onLogin,notice}:{onLogin:(p:Rec)=>void;notice?:string}){
 
  async function submit(e:React.FormEvent){e.preventDefault();setLoading(true);setErr('');try{const data=await req<{token:string;user:Rec}>('/auth/login','POST',{email,password});sessionStorage.setItem('sass_token',data.token);if(rememberAccount){const next=[email.trim().toLowerCase(),...savedAccounts.filter(x=>x!==email.trim().toLowerCase())].slice(0,10);setSavedAccounts(next);localStorage.setItem('sass_known_accounts_v33',JSON.stringify(next))}setPassword('');onLogin(data.user)}catch(e){setErr((e as Error).message)}finally{setLoading(false)}}
  return (
-  <div className="login-shell">
+  <div className="login-shell enterprise-login-layout">
    <aside className="login-intro" aria-label="About SASS HRM — SASS INNOVATIONS ENTERPRISE">
     <div className="login-brand"><span className="brand-icon"><Sparkles size={25}/></span><span>SASS <b>HRM</b><small>SASS INNOVATIONS ENTERPRISE</small></span></div>
     <div className="login-statement">
@@ -482,7 +502,7 @@ export function DialogBox({dialog,close,submit,busy}:{dialog:Dialog;close:()=>vo
   const result=await submit(body);
   if(typeof result==='string')setError(result);
  };
- return <div className="modal-overlay" onMouseDown={e=>{if(e.currentTarget===e.target&&!busy)close()}}><div className="modal-box" role="dialog" aria-modal="true" aria-labelledby="sass-dialog-title"><div className="modal-header"><div><span className="eyebrow">SASS HRM / WORKFLOW</span><h2 id="sass-dialog-title">{dialog.title}</h2>{dialog.description&&<p>{dialog.description}</p>}</div><button ref={closeButton} onClick={close} disabled={busy} className="icon-button" aria-label="Close form"><X size={19}/></button></div><form onSubmit={save}>{error&&<p role="alert" className="sass-form-error">{error}</p>}<div className="form-content">{dialog.fields.map((f,i)=><label className={`field ${f.type==='textarea'?'wide':''}`} key={f.key}>{f.label}{f.type==='textarea'?<textarea ref={i===0?firstField as React.Ref<HTMLTextAreaElement>:undefined} rows={3} maxLength={f.maxLength} value={form[f.key]??''} onChange={e=>setForm(x=>({...x,[f.key]:e.target.value}))} required={f.required!==false} disabled={dialog.documentAttachment&&busy}/>:f.type==='select'?<select ref={i===0?firstField as React.Ref<HTMLSelectElement>:undefined} value={form[f.key]??''} disabled={dialog.documentAttachment&&busy} required={f.required!==false} onChange={e=>setForm(x=>({...x,[f.key]:e.target.value}))}><option value="">Select option</option>{(f.options||[]).map(a=><option key={typeof a==='string'?a:a.value} value={typeof a==='string'?a:a.value}>{typeof a==='string'?a:a.label}</option>)}</select>:<input ref={i===0?firstField as React.Ref<HTMLInputElement>:undefined} value={form[f.key]??''} type={f.type||'text'} autoComplete={f.type==='password'?'new-password':undefined} min={f.min} max={f.max} minLength={f.minLength} maxLength={f.maxLength} pattern={f.pattern} step={f.type==='number'?f.step??'any':undefined} disabled={dialog.documentAttachment&&busy} required={f.required!==false} onChange={e=>setForm(x=>({...x,[f.key]:e.target.value}))}/>}</label>)}
+ return <div className="modal-overlay" onMouseDown={e=>{if(e.currentTarget===e.target&&!busy)close()}}><div className="modal-box enterprise-workflow-dialog" role="dialog" aria-modal="true" aria-labelledby="sass-dialog-title"><div className="modal-header"><div><span className="eyebrow">SASS HRM / WORKFLOW</span><h2 id="sass-dialog-title">{dialog.title}</h2>{dialog.description&&<p>{dialog.description}</p>}</div><button ref={closeButton} onClick={close} disabled={busy} className="icon-button" aria-label="Close form"><X size={19}/></button></div><form onSubmit={save}>{error&&<p role="alert" className="sass-form-error">{error}</p>}<div className="form-content" data-field-count={dialog.fields.length}>{dialog.fields.map((f,i)=><label className={`field ${f.type==='textarea'?'wide':''}`} key={f.key}>{f.label}{f.type==='textarea'?<textarea ref={i===0?firstField as React.Ref<HTMLTextAreaElement>:undefined} rows={3} maxLength={f.maxLength} value={form[f.key]??''} onChange={e=>setForm(x=>({...x,[f.key]:e.target.value}))} required={f.required!==false} disabled={dialog.documentAttachment&&busy}/>:f.type==='select'?<select ref={i===0?firstField as React.Ref<HTMLSelectElement>:undefined} value={form[f.key]??''} disabled={dialog.documentAttachment&&busy} required={f.required!==false} onChange={e=>setForm(x=>({...x,[f.key]:e.target.value}))}><option value="">Select option</option>{(f.options||[]).map(a=><option key={typeof a==='string'?a:a.value} value={typeof a==='string'?a:a.value}>{typeof a==='string'?a:a.label}</option>)}</select>:<input ref={i===0?firstField as React.Ref<HTMLInputElement>:undefined} value={form[f.key]??''} type={f.type||'text'} autoComplete={f.type==='password'?'new-password':undefined} min={f.min} max={f.max} minLength={f.minLength} maxLength={f.maxLength} pattern={f.pattern} step={f.type==='number'?f.step??'any':undefined} disabled={dialog.documentAttachment&&busy} required={f.required!==false} onChange={e=>setForm(x=>({...x,[f.key]:e.target.value}))}/>}</label>)}
  {dialog.documentAttachment&&<div className="field wide document-attachment-field">
   <label htmlFor="document-attachment">Document file <span>(optional)</span></label>
   <input ref={attachmentInput} id="document-attachment" type="file" accept={DOCUMENT_FILE_ACCEPT} disabled={busy}
@@ -564,12 +584,16 @@ function DeveloperConsole(){
 
 function App(){
  const [user,setUser]=useState<Rec|null>(null);const [checking,setChecking]=useState(true);
+ const [sessionCheckError,setSessionCheckError]=useState('');
+ const [sessionCheckAttempt,setSessionCheckAttempt]=useState(0);
  const [page,setPage]=useState(()=>pageFromPath(window.location.pathname)==='assistant'?'dashboard':pageFromPath(window.location.pathname)||'dashboard');const[mobileMenu,setMobileMenu]=useState(false);
  const [aiDockOpen,setAiDockOpen]=useState(()=>pageFromPath(window.location.pathname)==='assistant');
  const [candidateFocus,setCandidateFocus]=useState<number|null>(null);
  const contentRef=useRef<HTMLElement|null>(null);
  const [unreadNotifications,setUnreadNotifications]=useState(0);
  const inboxRefreshSequence=useRef(0);
+ const bellInFlight=useRef<{token:string;sequence:number}|null>(null);
+ const [bellState,setBellState]=useState<'loading'|'ready'|'failed'>('loading');
  const [routeError,setRouteError]=useState<{kind:'not-found'|'forbidden';path:string;label:string}|null>(null);
  const [data,setData]=useState<Record<string,Rec[]>>({});const [privateProfile,setPrivateProfile]=useState<Rec>({});const[report,setReport]=useState<Rec|null>(null);
  const [employeeFilters,setEmployeeFilters]=useState(noEmployeeFilters);
@@ -616,29 +640,49 @@ function App(){
  },[user]);
  useRefreshData(reloadOrganization);
  useEffect(()=>{void reloadOrganization()},[reloadOrganization]);
- const logout=useCallback(()=>{writeInFlight.current=null;setBusy(false);setDialog(null);setToast(null);clearWorkspaceDisplay();dataRefreshSequence.current++;inboxRefreshSequence.current++;setUnreadNotifications(0);setLoadingData(false);setLastSync('');setWorkspaceOpen(false);setOrganizationName('SASS Innovations');setLeaveZone(null);sessionStorage.removeItem('sass_token');setUser(null);setLeaveStatus('All statuses');setLeaveFilterCategory('');setLeaveAfter('');setLeaveBefore('');setData({});setPrivateProfile({});setLoadFailures([]);setReport(null);setPage('dashboard');setRouteError(null);window.history.replaceState(null,'','/sign-in')},[clearWorkspaceDisplay]);
+ const logout=useCallback(()=>{writeInFlight.current=null;setBusy(false);setDialog(null);setToast(null);clearWorkspaceDisplay();dataRefreshSequence.current++;inboxRefreshSequence.current++;bellInFlight.current=null;setBellState('loading');setNotificationsOpen(false);setUnreadNotifications(0);setLoadingData(false);setLastSync('');setWorkspaceOpen(false);setOrganizationName('SASS Innovations');setLeaveZone(null);sessionStorage.removeItem('sass_token');setUser(null);setLeaveStatus('All statuses');setLeaveFilterCategory('');setLeaveAfter('');setLeaveBefore('');setData({});setPrivateProfile({});setLoadFailures([]);setReport(null);setPage('dashboard');setRouteError(null);window.history.replaceState(null,'','/sign-in')},[clearWorkspaceDisplay]);
  const signOut=useCallback(async()=>{try{await req('/auth/logout-current','POST');logout()}catch{logout();setSessionNotice('Signed out locally. Server session revocation could not be confirmed. Sign in again and use My Account Security to revoke all sessions if needed.')}},[logout]);
  useEffect(()=>{
    const expired=()=>{logout();setSessionNotice('Your session expired or was revoked. Sign in again to continue securely.');};
    const lost=()=>setConnectionIssue(true);
    const restored=()=>setConnectionIssue(false);
-   const offline=()=>setConnectionIssue(true);
-   const online=()=>{setConnectionIssue(false);};
+   // The browser going online does not prove the HRM backend has recovered.
+   const offline=()=>{setConnectionIssue(true);reportHrmConnectionLost();};
    window.addEventListener(HRM_SESSION_EXPIRED,expired);
    window.addEventListener(HRM_CONNECTION_LOST,lost);
    window.addEventListener(HRM_CONNECTION_RESTORED,restored);
    window.addEventListener('offline',offline);
-   window.addEventListener('online',online);
-   return ()=>{window.removeEventListener(HRM_SESSION_EXPIRED,expired);window.removeEventListener(HRM_CONNECTION_LOST,lost);window.removeEventListener(HRM_CONNECTION_RESTORED,restored);window.removeEventListener('offline',offline);window.removeEventListener('online',online)};
+   if(navigator.onLine===false)offline();
+   return ()=>{window.removeEventListener(HRM_SESSION_EXPIRED,expired);window.removeEventListener(HRM_CONNECTION_LOST,lost);window.removeEventListener(HRM_CONNECTION_RESTORED,restored);window.removeEventListener('offline',offline)};
  },[logout]);
- useEffect(()=>{if(!sessionStorage.getItem('sass_token')){setChecking(false);return;}req<Rec>('/auth/me').then(setUser).catch(logout).finally(()=>setChecking(false))},[logout]);
+ // An unavailable API is not an expired session. Keep the token and deep link
+ // until the server can confirm identity, without exposing signed-in screens.
+ useEffect(()=>{
+  const token=sessionStorage.getItem('sass_token');
+  if(!token){setChecking(false);return}
+  let active=true;
+  setChecking(true);setSessionCheckError('');
+  void req<Rec>('/auth/me').then(profile=>{
+   if(!active||token!==sessionStorage.getItem('sass_token'))return;
+   if(!profile||!Number.isSafeInteger(profile.id)||profile.id<=0||
+      !['admin','manager','employee'].includes(profile.role)||typeof profile.name!=='string'){
+    throw new Error('The server returned an invalid account response.');
+   }
+   setUser(profile);
+  }).catch(error=>{
+   if(!active||token!==sessionStorage.getItem('sass_token'))return;
+   if(error instanceof WorkspaceRequestError&&error.status===401){logout();return}
+   setSessionCheckError('The HRM API could not verify your session. Check the connection and try again.');
+  }).finally(()=>{if(active)setChecking(false)});
+  return()=>{active=false};
+ },[logout,sessionCheckAttempt]);
  const refresh=useCallback(async(retry?:readonly string[])=>{
   const token=sessionStorage.getItem('sass_token');
   if(!user||!token)return;
   const sequence=++dataRefreshSequence.current;
-  const inboxSequence=++inboxRefreshSequence.current;
   setLoadingData(true);
   const entry=selectWorkspaceSources(entities,user.role,retry);
+  const inboxSequence=entry.some(([key])=>key==='notifications')?++inboxRefreshSequence.current:null;
   const values=await Promise.allSettled(entry.map(([_,url])=>req(url)));
   if(sequence!==dataRefreshSequence.current||token!==sessionStorage.getItem('sass_token'))return;
   const next:Record<string,Rec[]>={};
@@ -647,7 +691,9 @@ function App(){
   entry.forEach(([key],i)=>{
    const item=values[i];
    if(item.status==='rejected'||!isExpectedWorkspacePayload(key,item.value)){
+    if(key==='notifications'&&inboxSequence!==inboxRefreshSequence.current)return;
     failed.push(key);
+    if(key==='notifications')setBellState('failed');
     if(item.status==='rejected'&&shouldDiscardWorkspaceSource(item.reason)){
      if(key==='reports')setReport(null);
      else if(key==='privateProfile')setPrivateProfile({});
@@ -659,7 +705,7 @@ function App(){
    if(key==='notifications'){
     if(inboxSequence===inboxRefreshSequence.current){
      const inbox=item.value as {items:Rec[];unread_count:number};
-     next.notifications=inbox.items;setUnreadNotifications(inbox.unread_count);
+     next.notifications=inbox.items;setUnreadNotifications(inbox.unread_count);setBellState('ready');
     }
    }else if(key==='reports')setReport(item.value as Rec);
    else if(key==='privateProfile')setPrivateProfile(item.value as Rec);
@@ -667,7 +713,7 @@ function App(){
   });
   const authorized=new Set(selectWorkspaceSources(entities,user.role).map(([key])=>key));
   if(!authorized.has('reports'))setReport(null);
-  setLoadFailures(previous=>collectWorkspaceFailures(previous,entry.map(([key])=>key),failed,!!retry).filter(key=>authorized.has(key)));
+  setLoadFailures(previous=>collectWorkspaceFailures(previous,entry.filter(([key])=>key!=='notifications'||inboxSequence===inboxRefreshSequence.current).map(([key])=>key),failed,!!retry).filter(key=>authorized.has(key)));
   setData(previous=>{
    const merged={...previous,...next};
    for(const key in merged)if(!authorized.has(key)||clear.includes(key))delete merged[key];
@@ -677,18 +723,43 @@ function App(){
   setLoadingData(false);
  },[user]);
  useEffect(()=>{refresh()},[refresh]);
- const refreshInboxBell=useCallback(async()=>{
+ const refreshInboxBell=useCallback(async(force=true)=>{
   const token=sessionStorage.getItem('sass_token');
-  if(!token)return;
+  if(!token||(!force&&(writeInFlight.current?.token===token||bellInFlight.current?.token===token)))return;
+  const request={token,sequence:++inboxRefreshSequence.current};
+  bellInFlight.current=request;
+  const current=()=>request.sequence===inboxRefreshSequence.current&&request.token===sessionStorage.getItem('sass_token');
   try{
-   const sequence=++inboxRefreshSequence.current;
-   const {items,unread_count}=await req<{items:Rec[];unread_count:number}>(entities.notifications);
-   if(sequence===inboxRefreshSequence.current&&token===sessionStorage.getItem('sass_token')&&isExpectedWorkspacePayload('notifications',{items,unread_count})){
-    setData(previous=>({...previous,notifications:items}));setUnreadNotifications(unread_count);
-    setLoadFailures(previous=>previous.filter(key=>key!=='notifications'));
+   const payload=await req<{items:Rec[];unread_count:number}>(entities.notifications);
+   if(!current())return;
+   if(!isExpectedWorkspacePayload('notifications',payload))throw new Error('Unexpected notification response.');
+   setData(previous=>({...previous,notifications:payload.items}));
+   setUnreadNotifications(payload.unread_count);setBellState('ready');
+   setLoadFailures(previous=>previous.filter(key=>key!=='notifications'));
+  }catch(e){
+   if(!current())return;
+   if(shouldDiscardWorkspaceSource(e)){
+    setData(previous=>({...previous,notifications:[]}));setUnreadNotifications(0);
    }
-  }catch{/* The inbox remains usable; the shared refresh can retry the bell. */}
+   setBellState('failed');
+  }finally{if(bellInFlight.current===request)bellInFlight.current=null}
  },[]);
+ const signedInAccount=user?.id;
+ useEffect(()=>{
+  if(!signedInAccount)return;
+  let last=0;
+  const refreshVisible=()=>{
+   if(document.visibilityState==='hidden'||!sessionStorage.getItem('sass_token')||writeInFlight.current||Date.now()-last<1000)return;
+   last=Date.now();
+   void refreshInboxBell(false);
+   window.dispatchEvent(new Event(INBOX_CHANGED_EVENT));
+  };
+  refreshVisible();
+  const timer=window.setInterval(refreshVisible,INBOX_REFRESH_INTERVAL_MS);
+  window.addEventListener('focus',refreshVisible);
+  document.addEventListener('visibilitychange',refreshVisible);
+  return()=>{window.clearInterval(timer);window.removeEventListener('focus',refreshVisible);document.removeEventListener('visibilitychange',refreshVisible)};
+ },[signedInAccount,refreshInboxBell]);
  const rowsFor=(key:string)=>{const value=data[key];return Array.isArray(value)?value.filter((row):row is Rec=>!!row&&typeof row==='object'):[]};
  const scoped=(arr:Rec[])=>{const rows=Array.isArray(arr)?arr.filter(row=>!!row&&typeof row==='object'):[];return !search?rows:rows.filter(r=>Object.values(r).some(v=>String(v??'').toLowerCase().includes(search.toLowerCase())))};
  const notify=(text:string,type:'success'|'error'='success')=>setToast({type,text});
@@ -708,6 +779,12 @@ function App(){
    const result=await req<Rec>(path,method,body);
    if(!current())return;
    notify(success);setDialog(null);
+   if(method==='PATCH'&&/^\/notifications\/\d+\/read$/.test(path)){
+    await refreshInboxBell();
+    if(current())window.dispatchEvent(new Event(INBOX_CHANGED_EVENT));
+    return;
+   }
+   if(method==='DELETE'&&/^\/admin\/accounts\/\d+$/.test(path)){const deletedId=Number(path.split('/').pop());setData(previous=>({...previous,employees:(previous.employees||[]).filter(e=>Number(e.id)!==deletedId),accounts:(previous.accounts||[]).map(e=>Number(e.id)===deletedId?{...e,account_deleted_at:new Date().toISOString(),account_active:0,pending_invites:0}:e)}));setAccountFilters(noAccountFilters);}
    if(path===`/admin/accounts/${user?.id}/profile`||(path===`/employees/${user?.id}`&&result?.sessions_revoked)){logout();return;}
    if(path===`/employees/${user?.id}`){
     try{const profile=await req<Rec>('/auth/me');if(current())setUser(profile)}catch{/* The write already succeeded. Refresh can recover the profile. */}
@@ -891,10 +968,10 @@ function App(){
  ],'This securely changes the account password, activates the account and revokes all previous sessions. Only use for authorized password recovery.');
  const deleteManagedAccount=(employee:Rec)=>setDialog({
   title:`Permanently delete sign-in: ${employee.name}`,
-  description:`This removes sign-in access for ${employee.email}, signs out all devices and invalidates invitations and reset links. It cannot be undone. The employee record and HR history remain, but the employee can no longer use self-service.`,
+  description:`This removes sign-in access for ${employee.email}, signs out all devices and invalidates invitations and reset links. It cannot be undone. The employee disappears from current employee lists. Historical HR and payroll records remain, and the account can no longer use self-service.`,
   path:`/admin/accounts/${employee.id}`,method:'DELETE',accountDeleteCode:String(employee.code),
   fields:[{key:'confirm_code',label:`Type ${employee.code} to confirm`,maxLength:191}],
-  success:'Sign-in account permanently deleted. Employee HR records were kept.'
+  success:'Account deleted and removed from current employee lists. Historical records were kept.'
  });
  const revokeAccountSessions=(employee:Rec)=>{if(window.confirm(`Sign out all sessions for ${employee.name}?`))action(`/admin/accounts/${employee.id}/revoke-sessions`,'POST',{},'All previous sessions revoked')};
  const setDeveloperGrant=(employee:Rec)=>{const enabled=!Boolean(employee.developer_access);if(window.confirm(`${enabled?'Enable':'Disable'} read-only developer diagnostics for ${employee.name}?`))action(`/admin/accounts/${employee.id}/developer`,'PATCH',{enabled},'Developer access updated; sessions revoked')};
@@ -981,13 +1058,20 @@ function App(){
   {key:'description',label:'Success criteria',type:'textarea'}
  ],'Goal owners and reporting managers can track progress.');
  if(checking)return <div className="loading-screen"><span className="spinner"/> Loading your workspace…</div>;
+ if(!user&&sessionCheckError)return <main className="loading-screen">
+  <section className="sass-route-panel" role="alert">
+   <CircleHelp size={26} aria-hidden="true"/><div><h1>Could not reconnect to your workspace</h1><p>{sessionCheckError}</p>
+   <div className="button-pair"><Button onClick={()=>setSessionCheckAttempt(n=>n+1)}>Retry connection</Button>
+   <Button variant="outline" onClick={()=>{void signOut().finally(()=>setSessionCheckError(''))}}>Sign out</Button></div></div>
+  </section>
+ </main>;
  if(!user)return <Login notice={sessionNotice} onLogin={u=>{setSessionNotice('');setConnectionIssue(false);setUser(u)}}/>;
- return <div className="shell">
+ return <div className="shell enterprise-layout">
  <aside className={`sidebar ${mobileMenu?'visible':''}`}>
   <div className="brand"><div className="brand-icon"><Sparkles size={22}/></div><div className="brand-words">SASS <b>HRM</b><small>SASS INNOVATIONS ENTERPRISE</small></div></div>
   <div className="workspace-selector"><button type="button" className="workspace workspace-button" aria-expanded={workspaceOpen} aria-controls="sass-workspace-menu" onClick={()=>setWorkspaceOpen(open=>!open)}><div className="workspace-mark">S</div><div><strong>{organizationName}</strong><small>Organization workspace</small></div><ChevronDown size={14} className={`workspace-chevron ${workspaceOpen?'open':''}`}/></button>
   {workspaceOpen&&<nav id="sass-workspace-menu" className="workspace-menu" aria-label="Organization workspace menu"><div className="workspace-menu-label">Workspace</div><button type="button" onClick={()=>setActive('organization')}><Building2 size={16}/> View organization</button>{isHR&&<><button type="button" onClick={()=>setActive('orgsettings')}><Settings2 size={16}/> Set up the SASS organization</button><button type="button" onClick={()=>setActive('accounts')}><UserCog size={16}/> Account administration</button><button type="button" onClick={()=>setActive('companysetup')}><UploadCloud size={16}/> HRIS import & readiness</button></>}</nav>}</div>
-  <div className="sidebar-scroll"><div className="sidebar-nav-search"><Search size={16}/><input aria-label="Find HR modules" placeholder="Find a module..." value={navFilter} onChange={e=>setNavFilter(e.target.value)}/>{navFilter&&<button aria-label="Clear module search" onClick={()=>setNavFilter('')}><X size={13}/></button>}</div>{menuGroups.map(group=>{
+  <div className="sidebar-scroll"><div className="sidebar-directory-label">HR WORKSPACE</div><div className="sidebar-nav-search"><Search size={16}/><input aria-label="Find HR modules" placeholder="Find a module..." value={navFilter} onChange={e=>setNavFilter(e.target.value)}/>{navFilter&&<button aria-label="Clear module search" onClick={()=>setNavFilter('')}><X size={13}/></button>}</div>{menuGroups.map(group=>{
    const words=navFilter.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
    const matches=group.keys.map(key=>readable.find(m=>m.key===key)).filter((m):m is MenuItem=>!!m&&words.every(word=>sidebarSearchText(m.key,m.label).toLocaleLowerCase().includes(word)));
    return matches.length?<div className="nav-group" key={group.title}><button type="button" className="menu-label nav-group-toggle" aria-expanded={!!navFilter||!collapsedGroups[group.title]} onClick={()=>setCollapsedGroups(old=>({...old,[group.title]:!old[group.title]}))}><span>{group.title}</span><ChevronDown size={13} className={collapsedGroups[group.title]&&!navFilter?'rotated':''}/></button>{(!collapsedGroups[group.title]||!!navFilter)&&<nav className="nav-list" aria-label={group.title}>{matches.map(m=><a href={pageUrl(m.key)} title={m.label} aria-current={page===m.key||(page==='helpdesk'&&m.key==='requestdesk')||(m.key==='recruitment'&&['candidatesearch','interviews'].includes(page))?'page':undefined} className={page===m.key||(page==='helpdesk'&&m.key==='requestdesk')||(m.key==='recruitment'&&['candidatesearch','interviews'].includes(page))?'active':''} key={m.key} onClick={e=>{if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();setActive(m.key)}}><m.icon size={18}/><span>{m.label}</span>{m.key==='leave'&&pendingLeaves.length>0&&management&&<small className="nav-count">{pendingLeaves.length}</small>}</a>)}</nav>}</div>:null;
@@ -996,8 +1080,8 @@ function App(){
   <div className="side-bottom"><div className="side-profile"><AccountAvatar name={person.name} color={person.avatar_color}/><div><strong>{person.name}</strong><small>{person.role==='admin'?'HR Administrator':titleCase(person.role)}</small></div><button aria-label="Sign out" title="Sign out" onClick={signOut}><LogOut size={17}/></button></div></div>
  </aside>
  {mobileMenu&&<button aria-label="Close navigation" className="mobile-backdrop" onClick={()=>setMobileMenu(false)}/>}
- <div className="main-area"><header className="topbar"><div className="breadcrumb"><button className="mobile-toggle" aria-label="Open menu" onClick={()=>setMobileMenu(true)}><Menu size={21}/></button><a href={pageUrl('dashboard')} className="sass-breadcrumb-link" onClick={e=>{if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();setActive('dashboard')}}>Workspace</a><ChevronRight size={15}/><strong>{title}</strong></div><div className="top-actions"><button type="button" className="sass-search-top-link" title="Find HR records" onClick={()=>setActive('globalsearch')}><Search size={16}/><span>Find records</span></button><button type="button" className="sass-refresh-workspace" aria-label="Refresh data" aria-busy={loadingData} title="Refresh data for this page and the workspace" onClick={()=>void refreshCurrentPage()} disabled={loadingData}><Activity size={16}/><span>Refresh data</span></button><span className="top-date"><CalendarDays size={16}/>{new Date().toLocaleDateString('en-IN',{month:'short',day:'numeric',year:'numeric'})}</span><div className="notifications-wrap"><button className="icon-button notification-button" aria-label="Notifications" onClick={()=>setNotificationsOpen(v=>!v)}><Bell size={19}/>{unread>0&&<span className="notification-indicator"/>}</button>{notificationsOpen&&<div className="notification-popover"><h3>Notifications</h3><button type="button" onClick={()=>setActive('inbox')}><span><strong>Open notification inbox →</strong><small>Manage all, unread and archived alerts</small></span></button>{rowsFor('notifications').length?rowsFor('notifications').map(n=><button key={n.id} onClick={()=>action(`/notifications/${n.id}/read`,'PATCH',undefined,'Notification marked read')}><span className={`notification-dot ${n.is_read?'read':''}`}/><span><strong>{n.title}</strong><small>{n.body}</small></span></button>):<p>You're all caught up.</p>}</div>}</div><div className="top-divider"/><button type="button" className="profile-top-button" title="Open my profile" aria-label="Open my profile" onClick={()=>setActive('profile')}><AccountAvatar name={person.name} color={person.avatar_color}/></button></div></header>
- <main className="content" ref={contentRef}><div className="page-content" key={page}>
+ <div className="main-area"><header className="topbar"><div className="breadcrumb"><button className="mobile-toggle" aria-label="Open menu" onClick={()=>setMobileMenu(true)}><Menu size={21}/></button><a href={pageUrl('dashboard')} className="sass-breadcrumb-link" onClick={e=>{if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();setActive('dashboard')}}>Workspace</a><ChevronRight size={15}/><strong>{title}</strong></div><div className="top-actions"><button type="button" className="sass-search-top-link" title="Find HR records" onClick={()=>setActive('globalsearch')}><Search size={16}/><span>Find records</span></button><button type="button" className="sass-refresh-workspace" aria-label="Refresh data" aria-busy={loadingData} title="Refresh data for this page and the workspace" onClick={()=>void refreshCurrentPage()} disabled={loadingData}><Activity size={16}/><span>Refresh data</span></button><span className="top-date"><CalendarDays size={16}/>{new Date().toLocaleDateString('en-IN',{month:'short',day:'numeric',year:'numeric'})}</span><div className="notifications-wrap"><button className="icon-button notification-button" aria-label="Notifications" aria-expanded={notificationsOpen} aria-controls="sass-notification-popover" onClick={()=>{if(!notificationsOpen)void refreshInboxBell();setNotificationsOpen(!notificationsOpen)}}><Bell size={19}/>{unread>0&&<span className="notification-indicator"/>}</button>{notificationsOpen&&<div id="sass-notification-popover" className="notification-popover" aria-label="Recent notifications"><h3>Notifications</h3><button type="button" onClick={()=>setActive('inbox')}><span><strong>Open notification inbox →</strong><small>Manage all, unread and archived alerts</small></span></button>{bellState==='failed'&&<><p role="alert">Could not refresh notifications.</p><button type="button" onClick={()=>void refreshInboxBell()}>Retry notifications</button></>}{rowsFor('notifications').length?rowsFor('notifications').map(n=><button key={n.id} disabled={busy||bellState==='failed'} onClick={()=>action(`/notifications/${n.id}/read`,'PATCH',undefined,'Notification marked read')}><span className={`notification-dot ${n.is_read?'read':''}`}/><span><strong>{n.title}</strong><small>{n.body}</small></span></button>):bellState==='ready'?<p>You're all caught up.</p>:bellState==='loading'?<p role="status">Loading notifications…</p>:null}</div>}</div><div className="top-divider"/><button type="button" className="profile-top-button" title="Open my profile" aria-label="Open my profile" onClick={()=>setActive('profile')}><AccountAvatar name={person.name} color={person.avatar_color}/></button></div></header>
+ <main className="content" ref={contentRef} id="hrm-main-content"><div className="page-content" key={page} data-hrm-page={page}>
  {connectionIssue&&<div className="data-error-banner sass-connectivity-warning" role="alert"><CircleHelp size={18}/><span>Cannot reach the API reliably. Saved records may be out of date. Verify Docker and MySQL are running; use the single Refresh data button when the connection returns. Do not re-submit a form until its previous result is confirmed.</span></div>}
  {lastSync&&<div className="sass-sync-note" role="status">Workspace last checked at {lastSync}{loadFailures.length>0?' · Some sources need attention':''}</div>}
  {loadFailures.length>0&&<div className="data-error-banner" role="alert"><CircleHelp size={18}/><span>{loadFailures.length} workspace data source(s) could not load. Affected views may be incomplete or out of date.</span><Button variant="outline" disabled={loadingData||busy} onClick={()=>void refresh(loadFailures)}>{loadingData?'Retrying…':'Retry failed sources'}</Button></div>}
@@ -1022,14 +1106,14 @@ function App(){
  {(['growthplans','feedbackrequests'] as const).includes(page as any)&&<PerformanceGrowth page={page as 'growthplans'|'feedbackrequests'} userId={Number(person.id)} role={String(person.role)} employees={rowsFor('employees').map(e=>({id:Number(e.id),name:String(e.name),manager_id:e.manager_id?Number(e.manager_id):undefined,account_active:e.account_active}))} navigate={setActive}/>}
  {(['evidence','goaljournal'] as const).includes(page as any)&&<PerformanceJournal page={page as 'evidence'|'goaljournal'} userId={Number(person.id)} role={String(person.role)} navigate={setActive}/>}
  {(['followups','reviewprogress'] as const).includes(page as any)&&<PerformanceFollowups page={page as 'followups'|'reviewprogress'} userId={Number(person.id)} role={String(person.role)} employees={rowsFor('employees').map(e=>({id:Number(e.id),name:String(e.name),manager_id:e.manager_id?Number(e.manager_id):undefined,account_active:e.account_active}))} navigate={setActive}/>}
- {(['performancecycles','appraisals','checkins'] as const).includes(page as any)&&<PerformanceSuite page={page as 'performancecycles'|'appraisals'|'checkins'} userId={Number(person.id)} role={String(person.role)} employees={rowsFor('employees').map(e=>({id:Number(e.id),name:String(e.name),manager_id:e.manager_id?Number(e.manager_id):undefined,account_active:e.account_active}))} navigate={setActive}/>}
+ {(['performancecycles','appraisals'] as const).includes(page as any)&&<PerformanceSuite page={page as 'performancecycles'|'appraisals'} userId={Number(person.id)} role={String(person.role)} employees={rowsFor('employees').map(e=>({id:Number(e.id),name:String(e.name),manager_id:e.manager_id?Number(e.manager_id):undefined,account_active:e.account_active}))} navigate={setActive}/>}
  {page==='profile'&&<MyProfile navigate={setActive} onSaved={async()=>{setUser(await req<Rec>('/auth/me'))}}/>}
  {page==='profilemgmt'&&isHR&&<ProfileManagement navigate={setActive}/>}
- {page==='compensationsettings'&&isHR&&<CompensationSettings isHR={isHR}/>}
+ {page==='compensationsettings'&&isHR&&<><CompensationSettings isHR={isHR}/><PayrollComponentManagement api={req}/></>}
  {page==='orgsettings'&&isHR&&<OrganizationSettings navigate={setActive} onOrganizationSaved={()=>void reloadOrganization()}/>}
  {page==='companysetup'&&isHR&&<AdminSetupCenter navigate={setActive} onChanged={refresh}/>}
  {page==='developer'&&user?.developer_access&&<DeveloperConsole/>}
- {page==='readiness'&&isHR&&<ReadinessCenter navigate={setActive}/>}
+ {page==='readiness'&&isHR&&<><ReadinessCenter navigate={setActive}/><DatabaseRemediation api={req} employeeId={Number(person.id)}/><IntegrationOperations api={req} employeeId={Number(person.id)}/></>}
  {page==='attendance' &&<><Header eyebrow="TIME / WORKFORCE" title="Time & attendance" desc="Your real-time attendance, check-in and check-out history." right={<div className="button-pair"><Button variant="outline" onClick={()=>downloadProtectedCSV('/attendance/export-me.csv','sass-my-attendance.csv')}><Download size={16}/> Download my attendance CSV</Button><Button variant="outline" disabled={busy} onClick={()=>action('/attendance/check-out','POST',undefined,'Checked out successfully')}><ArrowDownRight size={16}/> Check out</Button><Button disabled={busy} onClick={()=>action('/attendance/check-in','POST',undefined,'Checked in successfully')}><ArrowDownLeft size={16}/> Check in</Button></div>}/><Section title="Attendance records" subtitle="Today's check-ins and recent time logs">{boxTable('attendance',[col('employee_name','Employee',r=><strong>{r.employee_name}</strong>),col('day','Date',r=>fmt(r.day)),col('check_in','Check-in'),col('check_out','Check-out'),col('status','Status',r=><Badge value={r.status}/>),])}</Section><AttendanceModalities isHR={isHR} employees={rowsFor('employees')} onChanged={()=>void refreshCurrentPage()}/></>}
  {page==='shifts'&&<><Header eyebrow="WORKFORCE SCHEDULING" title="Shifts & schedules" desc="View your assigned shifts, their timing and the upcoming work roster." right={<div className="button-pair">{isHR&&<Button variant="outline" onClick={()=>open('Create shift template','/shifts',[{key:'name',label:'Shift name'},{key:'start_time',label:'Start time (HH:MM)',value:'09:30'},{key:'end_time',label:'End time (HH:MM)',value:'18:30'},{key:'location',label:'Work location',value:'Office'}])}><Plus size={15}/> Shift template</Button>}{management&&<Button onClick={()=>open('Assign work shift','/schedule',[employeeField,{key:'shift_id',label:'Shift',type:'select',options:rowsFor('shifts').map(r=>({value:String(r.id),label:`${r.name} (${r.start_time}–${r.end_time})`}))},{key:'work_day',label:'Work date',type:'date',value:nextMonth()}])}><Plus size={16}/> Assign shift</Button>}</div>}/><Section title="Shift templates" subtitle="Standardized work-time configurations">{boxTable('shifts',[col('name','Shift',r=><strong>{r.name}</strong>),col('start_time','Start'),col('end_time','End'),col('location')],isHR?r=><div className="button-pair"><Button variant="subtle" onClick={()=>open(`Edit shift template: ${r.name}`,`/shifts/${r.id}`,[{key:'name',label:'Shift name',value:r.name},{key:'start_time',label:'Start time (HH:MM)',value:r.start_time,pattern:'([01][0-9]|2[0-3]):[0-5][0-9]'},{key:'end_time',label:'End time (HH:MM)',value:r.end_time,pattern:'([01][0-9]|2[0-3]):[0-5][0-9]'},{key:'location',label:'Work location',value:r.location}], 'Templates already assigned to rosters cannot be changed; create a new one instead.','PUT')}>Edit</Button><Button variant="outline" onClick={()=>open(`Delete shift: ${r.name}`,`/shifts/${r.id}`,[{key:'reason',label:'Reason for deletion (5+ characters)',type:'textarea',minLength:5,maxLength:500},{key:'confirm',label:'Type DELETE',pattern:'DELETE'}],'Permanent deletion is allowed only for unassigned shift templates.','DELETE')}><Trash2 size={15}/> Delete</Button></div>:undefined)}</Section><Section title="Scheduled work" subtitle="Upcoming shift allocations, scoped to your team or profile">{boxTable('schedule',[col('employee_name','Employee',r=><strong>{r.employee_name}</strong>),col('work_day','Work date',r=>fmt(r.work_day)),col('shift_name','Shift'),col('start_time','Start'),col('end_time','End'),col('location')],management?r=><div className="button-pair"><Button variant="subtle" onClick={()=>open(`Edit scheduled shift: ${r.employee_name}`,`/schedule/${r.id}`,[{key:'employee_id',label:'Employee',type:'select',options:employeeOptions,value:r.employee_id},{key:'shift_id',label:'Shift',type:'select',options:rowsFor('shifts').map(s=>({value:String(s.id),label:`${s.name} (${s.start_time}–${s.end_time})`})),value:r.shift_id},{key:'work_day',label:'Work date',type:'date',value:String(r.work_day).slice(0,10)}],'Only authorized future or current schedules can be updated.','PUT')}>Edit</Button><Button variant="outline" onClick={()=>open(`Delete scheduled shift: ${r.employee_name}`,`/schedule/${r.id}`,[{key:'reason',label:'Reason for deletion (5+ characters)',type:'textarea',minLength:5,maxLength:500},{key:'confirm',label:'Type DELETE',pattern:'DELETE'}],'Past schedules are preserved and cannot be removed.','DELETE')}><Trash2 size={15}/> Delete</Button></div>:undefined)}</Section></>}
  {page==='leave'&&<>
@@ -1038,6 +1122,7 @@ function App(){
   <p className="helper-note">{leaveZone?`Leave dates use ${leaveZone}. Leave is counted in calendar days.`:'Organization time zone not available yet. Use Refresh data if it does not load.'}</p>
   {loadFailures.includes('entitlements')?<p role="alert">Leave categories could not be refreshed. Use Refresh data before submitting.</p>:!loadingData&&!activeLeaveCategories.length&&<p className="helper-note">No active leave categories. {isHR?'Add or restore a category in Leave settings below.':'Ask HR to configure a leave category.'}</p>}
   {leaveZone&&!loadFailures.includes('entitlements')&&<LeaveBalances key={person.id} zone={leaveZone} active={activeLeaveCategories.map(r=>String(r.leave_type))} requestYears={rowsFor('leave').filter(r=>r.employee_id===person.id).map(r=>Number(String(r.start_date).slice(0,4)))} api={req}/>}
+  {management&&leaveZone&&<LeaveReporting api={req} zone={leaveZone} categories={rowsFor('entitlements').map(r=>String(r.leave_type))} download={downloadProtectedCSV} refreshKey={JSON.stringify([rowsFor('leave').map(r=>[r.id,r.status,r.days,r.leave_type,r.start_date,r.end_date]),rowsFor('entitlements').map(r=>[r.leave_type,r.days,r.active])])}/>}
   {activeLeaveCategories.length>0&&<details className="leave-rule-summary"><summary>View available leave categories and rules</summary><ul>
    {activeLeaveCategories.map(r=><li key={r.leave_type}><strong>{r.leave_type}</strong> · {r.days} days per year · up to {r.max_days??30} days per request{r.notice_days?` · ${r.notice_days} days’ notice`:''}{r.description&&<div>{r.description}</div>}</li>)}
   </ul></details>}
@@ -1079,13 +1164,13 @@ function App(){
  {page==='onboarding'&&<><Header eyebrow="EMPLOYEE LIFECYCLE" title="Onboarding hub" desc="Track joining tasks, handbook acknowledgments, and first-week readiness." right={isHR&&<Button onClick={()=>open('Assign onboarding task','/onboarding',[employeeField,{key:'title',label:'Task description'},{key:'due_date',label:'Due date',type:'date',value:nextMonth()}])}><Plus size={16}/> Assign task</Button>}/><div className="metric-line"><div><span>Assigned tasks</span><b>{rowsFor('onboarding').length}</b></div><div><span>Completed</span><b>{rowsFor('onboarding').filter(r=>r.status==='Completed').length}</b></div><div><span>Pending</span><b>{rowsFor('onboarding').filter(r=>r.status==='Pending').length}</b></div></div><Section title="Joining checklist" subtitle="Track actions and complete your own assigned items">{boxTable('onboarding',[col('employee_name','Employee',r=><strong>{r.employee_name}</strong>),col('title','Task'),col('due_date','Due date',r=>fmt(r.due_date)),col('status','Status',r=><Badge value={r.status}/>)],r=>isHR||r.employee_id===person.id?<Button variant="subtle" onClick={()=>askUpdate(`/onboarding/${r.id}`,'status',r.status==='Completed'?'Pending':'Completed')}>{r.status==='Completed'?'Reopen':'Mark done'}</Button>:null)}</Section></>}
  {page==='payrollengine'&&<PayrollWorkbench isHR={isHR}/>}
  {page==='payroll'&&<><Header eyebrow="PAYROLL / RECORDS" title="Payslip archive" desc="Historic payroll records in your authorized view. New pay-run statements are managed in Payroll workbench." right={<Button variant="outline" onClick={()=>setActive('payrollengine')}><WalletCards size={16}/> Open payroll workbench</Button>}/><div className="privacy-panel"><ShieldCheck size={20}/><div><strong>Confidential pay information</strong><p>Employees only see their own historical records. Only authorized HR administrators can view organization-wide records. New monthly and yearly salary documents are generated from published payroll snapshots. Correct individual drafts in Payroll workbench.</p></div></div><div className="pay-shell"><PayslipArchive isHR={isHR}/></div><Section title="Historical payslips" subtitle="Existing legacy records; no sample data is preloaded">{boxTable('payroll',[col('employee_name','Employee'),col('month','Pay period'),col('gross','Gross pay',r=>currency(Number(r.gross))),col('deductions','Deductions',r=>currency(Number(r.deductions))),col('net','Net pay',r=>currency(Number(r.net)))])}</Section></>}
- {page==='taxcalculator'&&<TaxCalculator/>}
+ {page==='taxcalculator'&&<TaxCalculator isHR={isHR}/>}
  {page==='performance'&&<><Header eyebrow="PEOPLE DEVELOPMENT" title="Performance & goals" desc="Track objectives, continuous progress and manager feedback." right={<div className="button-pair"><Button variant="outline" onClick={()=>setActive('appraisals')}><ClipboardList size={16}/> Appraisal center</Button><Button onClick={makeGoal}><Plus size={16}/> Add goal</Button></div>}/><div className="metric-line"><div><span>Tracked goals</span><b>{rowsFor('goals').length}</b></div><div><span>Goals completed</span><b>{rowsFor('goals').filter(x=>x.progress===100).length}</b></div><div><span>Performance reviews</span><b>{rowsFor('reviews').length}</b></div></div><Section title="Performance goals" subtitle="Update goal progress when milestones are reached">{boxTable('goals',[col('employee_name','Employee',r=><strong>{r.employee_name}</strong>),col('title','Goal'),col('due_date','Due date',r=>fmt(r.due_date)),col('progress','Progress',r=><div className="progress-cell"><div className="progress-bar"><span style={{width:`${r.progress}%`}}/></div><small>{r.progress}%</small></div>),col('status','Status',r=><Badge value={r.status}/>)],r=><select className="inline-select" value={r.progress} onChange={e=>askUpdate(`/performance/goals/${r.id}`,'progress',Number(e.target.value))}>{[0,25,50,75,100,r.progress].filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>a-b).map(v=><option key={v} value={v}>{v}%</option>)}</select>)}</Section><Section title="Performance reviews" subtitle="Manager-authored feedback" actions={management&&<Button variant="outline" onClick={()=>open('New performance review','/performance/reviews',[{...employeeField,options:employeeOptions.filter(o=>Number(o.value)!==person.id)},{key:'cycle',label:'Review cycle'},{key:'rating',label:'Rating (1–5)',type:'number',min:1,max:5,value:4},{key:'feedback',label:'Written feedback',type:'textarea'}])}><Plus size={15}/> Add review</Button>}>{boxTable('reviews',[col('employee_name','Employee',r=><strong>{r.employee_name}</strong>),col('cycle','Cycle'),col('rating','Rating',r=><span className="rating">★ {r.rating}/5</span>),col('feedback','Feedback'),col('reviewer_name','Reviewer')])}</Section></>}
  {page==='training'&&<><Header eyebrow="TALENT / SKILLS" title="Learning & development" desc="Discover training programs, enroll in courses and track skill development." right={isHR&&<Button onClick={()=>open('Create training course','/training/courses',[{key:'title',label:'Course title'},{key:'category',label:'Category'},{key:'duration_hours',label:'Duration (hours)',type:'number',min:1},{key:'description',label:'Description',type:'textarea'}])}><Plus size={16}/> New course</Button>}/><div className="course-grid">{scoped(rowsFor('courses')).map((r,i)=>{const enrolled=rowsFor('enrollments').find(e=>e.course_id===r.id&&e.employee_id===person.id);return <div className="course-card" key={r.id}><div className={`course-top course-${i%4}`}><span><BookOpen size={19}/></span><span>{r.category}</span></div><h3>{r.title}</h3><p>{r.description}</p><div className="course-bottom"><span><Clock3 size={15}/>{r.duration_hours} hours</span>{enrolled?<Badge value={enrolled.status}/>:<Button variant="outline" onClick={()=>action('/training/enrollments','POST',{course_id:r.id},'Course enrolled')}>Enroll <ArrowRight size={14}/></Button>}</div></div>})}</div><Section title="My and team enrollments" subtitle="Track courses through enrollment and completion">{boxTable('enrollments',[col('employee_name','Employee',r=><strong>{r.employee_name}</strong>),col('course_title','Course'),col('status','Progress',r=><Badge value={r.status}/>),col('enrolled_at','Enrolled',r=>fmt(r.enrolled_at))],r=>r.employee_id===person.id||isHR?<select className="inline-select" value={r.status} onChange={e=>askUpdate(`/training/enrollments/${r.id}`,'status',e.target.value)}>{['Enrolled','In Progress','Completed'].map(x=><option key={x}>{x}</option>)}</select>:null)}</Section></>}
  {page==='requestdesk'&&<><ServiceCenter api={req} isHR={isHR} onNewTicket={makeTicket}>
  <CultureModule kind="requestdesk" user={person as any}/>
  </ServiceCenter>
- <ServiceSatisfaction key={person.id} api={req} userId={Number(person.id)}/></>}
+ </>}
  {page==='expenses'&&<ExpensesClaims isHR={isHR} userId={Number(person.id||0)} expenses={rowsFor('expenses')} onChanged={refresh}/>}
  {isHR&&(page==='products'||page==='projects')&&<>
   <nav className="button-pair" aria-label={page==='products'?'Product links':'Project links'} style={{marginBottom:12}}>
@@ -1094,44 +1179,49 @@ function App(){
    <Button variant="outline" onClick={()=>setActive('timesheets')}><Timer size={16}/> Project Timesheets</Button>}
   </nav>
   <CatalogWorkspace key={'catalogworkspace-'+page} kind={page} api={req} employees={rowsFor('employees').map(e=>({id:Number(e.id),name:String(e.name)}))} onChanged={()=>void refresh()}/>
-  {page==='products'?<FeatureRecords key="versions" kind="versions" api={req}/>:<><FeatureRecords key="milestones" kind="milestones" api={req}/><FeatureRecords key="allocations" kind="allocations" api={req} employees={rowsFor('employees').map(e=>({id:Number(e.id),name:String(e.name)}))}/></>}
  </>}
  {page==='assets'&&<><Header eyebrow="EMPLOYEE SERVICES / EQUIPMENT" title="Asset management" desc="Complete equipment register, required descriptions, condition checks, service history and employee custody."/><AssetManagement isHR={isHR} employees={rowsFor('employees')} onChanged={()=>void refreshCurrentPage()} zone={leaveZone??'UTC'}/></>}
  {page==='assets'&&isHR&&<FeatureRecords kind="warranties" api={req}/>}
  {isHR&&page==='interviews'&&<FeatureRecords key="interview-proposals" kind="interview-proposals" api={req}/>}
  {isHR&&page==='expenses'&&<FeatureRecords key="expense-lines" kind="expense-lines" api={req}/>}
- {isHR&&page==='benefits'&&<FeatureRecords key="benefit-rules" kind="benefit-rules" api={req}/>}
  {isHR&&page==='assets'&&<FeatureRecords key="asset-reservations" kind="asset-reservations" api={req} employees={rowsFor('employees').map(e=>({id:Number(e.id),name:String(e.name)}))}/>}
- {isHR&&page==='voice'&&<FeatureRecords key="voice-milestones" kind="voice-milestones" api={req}/>}
  {isHR&&page==='growthplans'&&<FeatureRecords key="development-evidence" kind="development-evidence" api={req}/>}
 
- {isHR&&page==='companysetup'&&<><FeatureRecords key="cost-centers" kind="cost-centers" api={req}/><FeatureRecords key="work-locations" kind="work-locations" api={req}/></>}
- {isHR&&page==='orgsettings'&&<FeatureRecords key="business-days" kind="business-days" api={req}/>}
- {isHR&&page==='timesheets'&&<FeatureRecords key="billing-codes" kind="billing-codes" api={req}/>}
- {isHR&&page==='training'&&<FeatureRecords key="learning-units" kind="learning-units" api={req}/>}
- {page==='training'&&<LearningProgress api={req} enrollments={rowsFor('enrollments').filter(e=>isHR||Number(e.employee_id)===Number(person.id)).map(e=>({id:Number(e.id),label:String(e.course_title||'Course')+' — '+String(e.employee_name||'My enrollment')}))} onChanged={()=>void refresh()}/>} 
- {isHR&&page==='products'&&<FeatureRecords key="release-checks" kind="release-checks" api={req} employees={rowsFor('employees').map(e=>({id:Number(e.id),name:String(e.name)}))}/>}
- {isHR&&page==='projects'&&<FeatureRecords key="milestone-dependencies" kind="milestone-dependencies" api={req}/>}
- {isHR&&page==='tasks'&&<FeatureRecords key="task-dependencies" kind="task-dependencies" api={req}/>}
- {isHR&&page==='performance'&&<FeatureRecords key="goal-dependencies" kind="goal-dependencies" api={req}/>}
- {isHR&&page==='requestdesk'&&<FeatureRecords key="sla-pauses" kind="sla-pauses" api={req}/>}
- {isHR&&page==='employees'&&<FeatureRecords key="certificates" kind="certificates" api={req}/>}
- {isHR&&page==='employees'&&<FeatureRecords key="education-records" kind="education-records" api={req}/>}
- {isHR&&page==='employees'&&<FeatureRecords key="license-renewals" kind="license-renewals" api={req}/>}
+ {isHR&&page==='leave'&&<PersonnelReviews key="leave-reconciliations" kind="leave-reconciliations" api={req}/>}
+ {isHR&&page==='dataquality'&&<><IndependentAccessReviews key="independent-access-reviews" api={req} employeeId={Number(person.id)}/><AdvisoryRetentionRules key="advisory-retention-rules" api={req}/></>}
+ {isHR&&page==='dataquality'&&<><AdvisoryHoldRequests key="advisory-hold-requests" api={req} employeeId={Number(person.id)}/><EmployeeExportReviews key="employee-export-reviews" api={req} employeeId={Number(person.id)}/></>}
+ {isHR&&page==='dataquality'&&<DatabaseQualityChecks key="database-quality-checks" api={req}/>}
+ {isHR&&page==='dataquality'&&<PersonnelReviews key="consent-evidence" kind="consent-evidence" api={req}/>}
+ {isHR&&page==='dataquality'&&<EmployeeCorrectionReviews key="privacy-corrections" api={req} employeeId={Number(person.id)}/>}
+ {isHR&&page==='assets'&&<PersonnelReviews key="asset-custody" kind="asset-custody" api={req}/> }
+ {isHR&&page==='assets'&&<PersonnelReviews key="asset-return-confirmations" kind="asset-return-confirmations" api={req}/> }
+ {isHR&&page==='assets'&&<AssetInventoryControls api={req}/>}
+ {isHR&&page==='expenses'&&<PersonnelReviews key="expense-receipts" kind="expense-receipts" api={req}/> }
+ {isHR&&page==='offboarding'&&<PersonnelReviews key="exit-clearance" kind="exit-clearance" api={req}/> }
+ {isHR&&page==='attendance'&&<><AttendanceDeviceOperations api={req} employeeId={Number(person.id)}/><DeviceMappingEvidence api={req}/></>}
+ {isHR&&page==='attendance'&&<PersonnelReviews key="remote-work" kind="remote-work" api={req}/>}
+ {isHR&&page==='leave'&&<PersonnelReviews key="leave-documents" kind="leave-documents" api={req}/>}
+ {isHR&&page==='leave'&&<PersonnelReviews key="leave-encashment" kind="leave-encashment" api={req}/>}
+ {isHR&&page==='leave'&&<PersonnelReviews key="leave-adjustments" kind="leave-adjustments" api={req}/>}
+ {isHR&&page==='interviews'&&<PersonnelReviews key="feedback" kind="feedback" api={req}/>}
+ {isHR&&page==='interviews'&&<InterviewManagement api={req} employeeId={Number(person.id)}/>} 
+ {isHR&&page==='recruitment'&&<><PersonnelReviews key="assessments" kind="assessments" api={req}/><PersonnelReviews key="references" kind="references" api={req}/></>}
+ {isHR&&page==='leave'&&<PersonnelReviews key="return-to-work" kind="return-to-work" api={req}/>}
+ {isHR&&page==='attendance'&&<PersonnelReviews key="overtime" kind="overtime" api={req}/>}
+ {isHR&&page==='coverage'&&<CoverageHandover key="coverage-tasks" api={req}/>}
+ {isHR&&page==='requestdesk'&&<CoverageServiceControls key="ticket-escalation" kind="tickets" api={req}/>}
+ {isHR&&page==='leave'&&<CoverageServiceControls key="blackout-planning" kind="blackouts" api={req}/>}
+ {isHR&&page==='attendance'&&<PersonnelReviews key="break-reviews" kind="break-reviews" api={req}/>}
+ {page==='shifts'&&<ShiftRequestOperations api={req} employeeId={Number(person.id)} isHR={isHR} shifts={rowsFor('shifts').map(s=>({id:Number(s.id),name:String(s.name)}))} onRosterChanged={()=>void refresh(['schedule'])}/>}
+ {isHR&&page==='attendance'&&<PersonnelReviews key="attendance-exceptions" kind="attendance-exceptions" api={req}/>}
+ {isHR&&page==='attendance'&&<PersonnelReviews key="location-exceptions" kind="location-exceptions" api={req}/>}
+ {isHR&&page==='recruitment'&&<OfferManagement api={req} employeeId={Number(person.id)}/>}
+ {isHR&&page==='recruitment'&&<WorkforceHiringManagement key="requisitions" api={req} employeeId={Number(person.id)} mode="requisitions"/>}
+ {isHR&&page==='recruitment'&&<><RecruitmentQualityControls api={req}/><ScreeningTemplateManagement api={req} employeeId={Number(person.id)}/></>}
  {isHR&&page==='recruitment'&&<FeatureRecords key="job-skills" kind="job-skills" api={req}/>}
- {isHR&&page==='performancecycles'&&<FeatureRecords key="rating-scales" kind="rating-scales" api={req}/>}
- {isHR&&page==='appraisals'&&<FeatureRecords key="appraisal-criteria" kind="appraisal-criteria" api={req}/>}
- {isHR&&page==='employees'&&<FeatureRecords key="position-history" kind="position-history" api={req}/>}
- {isHR&&page==='skills'&&<FeatureRecords key="skill-assessments" kind="skill-assessments" api={req}/>}
- {isHR&&page==='shifts'&&<FeatureRecords key="shift-availability" kind="shift-availability" api={req}/>}
- {isHR&&page==='onboarding'&&<FeatureRecords key="onboarding-equipment" kind="onboarding-equipment" api={req}/>}
  {isHR&&page==='leave'&&<FeatureRecords key="leave-handovers" kind="leave-handovers" api={req} employees={rowsFor('employees').map(e=>({id:Number(e.id),name:String(e.name)}))}/>}
- {isHR&&page==='checkins'&&<FeatureRecords key="checkin-agenda" kind="checkin-agenda" api={req}/>}
- {isHR&&page==='training'&&<FeatureRecords key="prerequisites" kind="prerequisites" api={req}/>}
  {isHR&&page==='shifts'&&<FeatureRecords key="shift-coverage" kind="shift-coverage" api={req} departments={rowsFor('departments').map(d=>({id:Number(d.id),name:String(d.name)}))}/>}
- {isHR&&page==='onboarding'&&<FeatureRecords key="orientation" kind="orientation" api={req}/>}
  {isHR&&page==='recruitment'&&<FeatureRecords key="job-channels" kind="job-channels" api={req}/>}
- {isHR&&page==='offboarding'&&<><FeatureRecords key="knowledge-transfer" kind="knowledge-transfer" api={req} employees={rowsFor('employees').map(e=>({id:Number(e.id),name:String(e.name)}))}/><FeatureRecords key="access-revocation" kind="access-revocation" api={req} employees={rowsFor('employees').map(e=>({id:Number(e.id),name:String(e.name)}))}/></>}
 
 
  {page==='documents'&&<>
@@ -1169,11 +1259,12 @@ function App(){
 
  {page==='offboarding'&&<><Header eyebrow="EMPLOYEE LIFECYCLE" title="Offboarding" desc="Request an exit and follow the HR review and clearance process." right={<Button onClick={()=>open('Request offboarding','/offboarding',[{key:'last_working_day',label:'Proposed final working day',type:'date',value:nextMonth()},{key:'reason',label:'Reason for request',type:'textarea'}],'This request does not automatically terminate employment.')}><Plus size={16}/> New request</Button>}/><Section title="Exit requests" subtitle="HR-led approval workflow with tracked outcomes">{boxTable('offboarding',[col('employee_name','Employee',r=><strong>{r.employee_name}</strong>),col('last_working_day','Last working day',r=>fmt(r.last_working_day)),col('reason'),col('status','Status',r=><Badge value={r.status}/>),col('created_at','Requested',r=>fmt(r.created_at))],isHR?r=><select className="inline-select" value={r.status} onChange={e=>askUpdate(`/offboarding/${r.id}`,'status',e.target.value)}>{['Requested','Under Review','Approved','Closed'].map(x=><option key={x}>{x}</option>)}</select>:undefined)}</Section></>}
  {page==='organization'&&<><Header eyebrow="COMPANY / ADMINISTRATION" title="Our organization" desc="Manage departments, approved holidays, company announcements and organization settings."/><OrganizationWorkspace isAdmin={isHR} departments={rowsFor('departments')} holidays={rowsFor('holidays')} announcements={rowsFor('announcements')} employees={rowsFor('employees')} onChanged={refresh} navigate={setActive} search={search}/></>}
+ {isHR&&page==='organization'&&<WorkforceHiringManagement key="headcount" api={req} employeeId={Number(person.id)} mode="headcount"/>}
  {page==='policies'&&<><Header eyebrow="KNOWLEDGE / EMPLOYEE SELF SERVICE" title="HR policies & handbook" desc="Understand your organization's guidelines with searchable policy information." right={<div className="button-pair"><Button variant="outline" onClick={()=>setActive('assistant')}><Sparkles size={16}/> Ask SASS AI</Button>{isHR&&<Button onClick={()=>open('Publish HR policy','/policies',[{key:'title',label:'Policy title'},{key:'category',label:'Policy category'},{key:'content',label:'Approved policy text',type:'textarea'}])}><Plus size={16}/> New policy</Button>}</div>}/>{rowsFor('policies').length===0&&<div className="privacy-panel"><BookOpen size={22}/><div><strong>No approved HR policies published yet</strong><p>Employees cannot acknowledge a policy until HR publishes its approved content. Draft your organization policies, confirm legal requirements, and then publish them using New policy.</p>{isHR&&<Button variant="outline" onClick={()=>setActive('companysetup')}>Open company setup</Button>}</div></div>}<div className="policy-grid">{scoped(rowsFor('policies')).map(p=><div key={p.id} className="policy-card"><div className="policy-icon"><FileText size={22}/></div><span className="policy-category">{p.category}</span><h3>{p.title}</h3><p>{p.content}</p><small>Updated {fmt(p.last_updated)}</small>{isHR&&<div className="policy-edit"><Button variant="subtle" onClick={()=>open('Edit HR policy',`/policies/${p.id}`,[{key:'title',label:'Policy title',value:p.title},{key:'category',label:'Category',value:p.category},{key:'content',label:'Policy text',type:'textarea',value:p.content}],'Use only officially approved policies.','PATCH',{expected_revision:p.revision})}>Edit policy</Button></div>}</div>)}</div><p className="helper-note">Only HR-published policies are shown. Confirm legal requirements with HR.</p></>}
  {page==='reports'&&management&&<><Header eyebrow="PEOPLE INSIGHTS" title="Reports & analytics" desc="Aggregated and role-scoped workforce reporting to support HR decisions." right={<Button onClick={exportCSV}><Download size={17}/> Export department CSV</Button>}/><div className="metric-line">{Object.entries(stats).slice(0,5).map(([k,v])=><div key={k}><span>{titleCase(k)}</span><b>{String(v)}</b></div>)}</div><div className="dashboard-grid"><Section title="Headcount by department" subtitle="Workforce distribution, scoped to your permission level"><div className="chart-bars">{((report?.departments||[]) as Rec[]).map((r:Rec)=>{const max=Math.max(1,...(report?.departments||[]).map((x:Rec)=>x.value));return <div className="chart-line" key={r.name}><span>{r.name}</span><div><div style={{width:(r.value/max*100)+'%'}}/></div><strong>{r.value}</strong></div>})}</div></Section><Section title="Analytics integrity" subtitle="Data visibility and scope"><div className="insight-list"><div><ShieldCheck size={19}/><span>Managers only see summary data for their reporting team.</span></div><div><LockKeyhole size={19}/><span>CSV export contains aggregated department counts, not salaries or identities.</span></div><div><Activity size={19}/><span>Reports read current records from your organizational database.</span></div></div></Section></div></>}
  {page==='orgchart'&&<><Header eyebrow="STRUCTURE / REPORTING LINES" title="Organization chart" desc="Reporting relationships, teams and departments from the active staff directory."/><div className="metric-line"><div><span>Active employees</span><b>{rowsFor('orgChart').length}</b></div><div><span>Reporting managers</span><b>{new Set(rowsFor('orgChart').map(x=>x.manager_id).filter(Boolean)).size}</b></div><div><span>Departments</span><b>{new Set(rowsFor('orgChart').map(x=>x.department)).size}</b></div></div><div className="org-cards">{scoped(rowsFor('orgChart')).map(p=><article className="org-person" key={p.id}><Avatar name={p.name} color={p.avatar_color} size="large"/><div><strong>{p.name}</strong><small>{p.designation} · {p.department}</small><span>{p.manager_id?`Reports to ${rowsFor('orgChart').find(x=>x.id===p.manager_id)?.name||'Not assigned'}`:'Executive / no manager assigned'}</span></div></article>)}</div><p className="helper-note">HR may update reporting managers from Employee HRIS. Circular reporting structures are rejected.</p>{isHR&&rowsFor('orgChart').length===1&&<div className="privacy-panel"><Network size={21}/><div><strong>Reporting lines will grow with your team</strong><p>Create employee records, then assign their reporting managers using the Employee HRIS Edit action. The organization chart uses those real reporting relationships.</p><Button variant="outline" onClick={()=>setActive('employees')}>Manage employees and managers</Button></div></div>}</>}
  {page==='skills'&&<><Header eyebrow="TALENT / CAPABILITIES" title="Skills & competencies" desc="A searchable employee skills catalog and self-assessed proficiency levels." right={<div className="button-pair">{isHR&&<Button variant="outline" onClick={()=>open('Create skill','/skills/catalog',[{key:'name',label:'Skill name'},{key:'category',label:'Category'}])}><Plus size={15}/> Add catalog skill</Button>}<Button disabled={rowsFor('skillsCatalog').length===0} onClick={()=>open('Update my skill','/skills/assignments',[{key:'skill_id',label:'Skill',type:'select',options:rowsFor('skillsCatalog').map(x=>({value:String(x.id),label:`${x.name} · ${x.category}`}))},{key:'level',label:'Proficiency',type:'select',options:['Beginner','Intermediate','Advanced'],value:'Intermediate'}])}><Plus size={16}/> Update my skills</Button></div>}/><Section title="Talent skills inventory" subtitle="Managers can review direct-report skills; employees can see their own entries.">{boxTable('skillsAssignments',[col('employee_name','Employee',r=><strong>{r.employee_name}</strong>),col('skill_name','Skill'),col('category'),col('level','Proficiency',r=><Badge value={r.level}/>),col('updated_at','Updated',r=>fmt(r.updated_at))])}</Section><Section title="Skills catalog" subtitle="Available skills and competency areas">{boxTable('skillsCatalog',[col('name','Skill'),col('category')])}</Section>{rowsFor('skillsCatalog').length===0&&<div className="privacy-panel"><BookMarked size={20}/><div><strong>Skills catalog not configured yet</strong><p>HR should add the approved skills catalog first. Employees can then select a skill and record their own proficiency level.</p>{isHR&&<Button variant="outline" onClick={()=>open('Create skill','/skills/catalog',[{key:'name',label:'Skill name'},{key:'category',label:'Category'}])}>Create the first skill</Button>}</div></div>}<p className="helper-note">Proficiency is self-reported; this is not a validated assessment or automated employment decision.</p></>}
- {page==='accounts'&&isHR&&<><Header eyebrow="SECURITY / IDENTITY" title="Account provisioning" desc="Create reusable sign-in accounts, choose access tiers, update passwords and manage JWT sessions." right={<Button disabled={busy||sendingInvite} onClick={makeManagedAccount}><UserRoundPlus size={16}/> Create account with password</Button>}/><div className="privacy-panel"><ShieldCheck size={22}/><div><strong>Administrator-managed account security</strong><p>Administrators create and edit database-backed accounts with sign-in email, work email, location, and access tiers. The internal MySQL ID is assigned automatically. Password hashes, not readable passwords, are saved in MySQL and are never returned by the API or saved in the browser. HR Sub-Admins have limited team-management permissions (effective manager role), not full HR admin access. Use one-time invitations for separate employee-controlled activation.</p></div></div><Section title="Sign-in accounts and access" subtitle="Saved MySQL records · Edit contact details, permissions and credentials independently"><AccountDirectoryFilters rows={rowsFor('accounts')} value={accountFilters} onChange={setAccountFilters}/><Table rows={rowsFor('accounts').filter(r=>matchesAccount(r,accountFilters)&&matchesAccount(r,{...noAccountFilters,query:search}))} allCount={rowsFor('accounts').length} onClearSearch={()=>{setSearch('');setAccountFilters(noAccountFilters)}} initialSortKey="code" cols={[col('code','Staff ID',r=><span title={`MySQL ID: ${r.id}`}>{r.code} (#{r.id})</span>),col('name','Employee',r=><strong>{r.name}</strong>),col('email','Sign-in email',r=>r.account_deleted_at?'—':r.email),col('work_email','Work email'),col('location','Location'),col('access_tier','Access tier',r=><Badge value={accountTier(r)}/>),col('account_active','Account status',r=><div><Badge value={accountStatus(r)}/>{Number(r.pending_invites)>0&&!r.account_deleted_at&&accountStatus(r)!=='Invitation pending'&&<small> Invitation pending</small>}</div>)]} actions={r=>r.account_deleted_at?<span>No sign-in actions</span>:<div className="button-pair"><Button variant="outline" disabled={busy||sendingInvite} onClick={()=>editManagedAccount(r)}>Edit details</Button><Button variant="outline" disabled={busy||sendingInvite||r.id===person.id} onClick={()=>setAccountPassword(r)}><KeyRound size={14}/> Set password</Button><Button variant="outline" disabled={busy||sendingInvite||(!r.account_active&&r.session_version!==0)} onClick={()=>createInvite(r)}>{sendingInvite?'Sending invitation…':Number(r.pending_invites)>0?'Replace invitation':'Email invitation'}</Button><Button variant="outline" disabled={busy||sendingInvite||r.id===person.id} onClick={()=>updateAccountRole(r)}>Change role</Button><Button variant="subtle" disabled={busy||sendingInvite||r.id===person.id} onClick={()=>action(`/admin/accounts/${r.id}`,'PATCH',{active:!r.account_active})}>{r.account_active?'Suspend':'Reactivate'}</Button><Button variant="subtle" disabled={busy||sendingInvite||r.id===person.id} onClick={()=>revokeAccountSessions(r)}>Revoke sessions</Button><Button variant="danger" disabled={busy||sendingInvite||r.id===person.id} onClick={()=>deleteManagedAccount(r)}><Trash2 size={14}/> Delete account permanently</Button>{r.role==='admin'&&<Button variant="subtle" disabled={busy||sendingInvite||r.id===person.id} onClick={()=>setDeveloperGrant(r)}>{r.developer_access?'Remove developer access':'Grant developer access'}</Button>}</div>}/></Section><SignupSettingsPanel/><SignupApprovalQueue/></>}
+ {page==='accounts'&&isHR&&<><Header eyebrow="SECURITY / IDENTITY" title="Account provisioning" desc="Create reusable sign-in accounts, choose access tiers, update passwords and manage JWT sessions." right={<Button disabled={busy||sendingInvite} onClick={makeManagedAccount}><UserRoundPlus size={16}/> Create account with password</Button>}/><div className="privacy-panel"><ShieldCheck size={22}/><div><strong>Administrator-managed account security</strong><p>Administrators create and edit database-backed accounts with sign-in email, work email, location, and access tiers. The internal MySQL ID is assigned automatically. Password hashes, not readable passwords, are saved in MySQL and are never returned by the API or saved in the browser. HR Sub-Admins have limited team-management permissions (effective manager role), not full HR admin access. Use one-time invitations for separate employee-controlled activation.</p></div></div><Section title="Sign-in accounts and access" subtitle="Deleted accounts are hidden by default. Select Permanently deleted in Account status to review history."><AccountDirectoryFilters rows={rowsFor('accounts')} value={accountFilters} onChange={setAccountFilters}/><Table rows={rowsFor('accounts').filter(r=>matchesAccount(r,accountFilters)&&matchesAccount(r,{...noAccountFilters,status:accountFilters.status,query:search}))} allCount={rowsFor('accounts').filter(r=>!r.account_deleted_at||accountFilters.status==='Permanently deleted').filter(r=>accountFilters.status!=='Permanently deleted'||r.account_deleted_at).length} onClearSearch={()=>{setSearch('');setAccountFilters(noAccountFilters)}} initialSortKey="code" cols={[col('code','Staff ID',r=><span title={`MySQL ID: ${r.id}`}>{r.code} (#{r.id})</span>),col('name','Employee',r=><strong>{r.name}</strong>),col('email','Sign-in email',r=>r.account_deleted_at?'—':r.email),col('work_email','Work email'),col('location','Location'),col('access_tier','Access tier',r=><Badge value={accountTier(r)}/>),col('account_active','Account status',r=><div><Badge value={accountStatus(r)}/>{Number(r.pending_invites)>0&&!r.account_deleted_at&&accountStatus(r)!=='Invitation pending'&&<small> Invitation pending</small>}</div>)]} actions={r=>r.account_deleted_at?<span>No sign-in actions</span>:<div className="button-pair"><Button variant="outline" disabled={busy||sendingInvite} onClick={()=>editManagedAccount(r)}>Edit details</Button><Button variant="outline" disabled={busy||sendingInvite||r.id===person.id} onClick={()=>setAccountPassword(r)}><KeyRound size={14}/> Set password</Button><Button variant="outline" disabled={busy||sendingInvite||(!r.account_active&&r.session_version!==0)} onClick={()=>createInvite(r)}>{sendingInvite?'Sending invitation…':Number(r.pending_invites)>0?'Replace invitation':'Email invitation'}</Button><Button variant="outline" disabled={busy||sendingInvite||r.id===person.id} onClick={()=>updateAccountRole(r)}>Change role</Button><Button variant="subtle" disabled={busy||sendingInvite||r.id===person.id} onClick={()=>action(`/admin/accounts/${r.id}`,'PATCH',{active:!r.account_active})}>{r.account_active?'Suspend':'Reactivate'}</Button><Button variant="subtle" disabled={busy||sendingInvite||r.id===person.id} onClick={()=>revokeAccountSessions(r)}>Revoke sessions</Button><Button variant="danger" disabled={busy||sendingInvite||r.id===person.id} onClick={()=>deleteManagedAccount(r)}><Trash2 size={14}/> Delete account permanently</Button>{r.role==='admin'&&<Button variant="subtle" disabled={busy||sendingInvite||r.id===person.id} onClick={()=>setDeveloperGrant(r)}>{r.developer_access?'Remove developer access':'Grant developer access'}</Button>}</div>}/></Section><SignupSettingsPanel/><SignupApprovalQueue/></>}
 
  {page==='reports'&&management&&<Section title="Six-month workforce trends" subtitle="Scope-limited headcount, approved leave requests and approved expense claims"><div className="trend-rows">{rowsFor('trends').map(row=><div className="trend-row" key={row.month}><strong>{row.month}</strong><div className="trend-meter"><span style={{width:`${Math.max(3,Math.min(100,row.headcount/Math.max(1,...rowsFor('trends').map(x=>x.headcount))*100))}%`}}/></div><span>{row.headcount} people · {row.approved_leave} approved leave · {row.approved_claims} approved claims</span></div>)}</div></Section>}
  {page==='audit'&&isHR&&<><Header eyebrow="COMPLIANCE / GOVERNANCE" title="Audit trail" desc="Trace changes to HR records and approval workflows." right={<Button variant="outline" onClick={()=>downloadProtectedCSV('/audit/export.csv','sass-hrm-audit-activity.csv')}><Download size={16}/> Export audit CSV</Button>}/><Section title="Recent activity events" subtitle="Actions and timestamps; detailed audit retention is not configured">{boxTable('audit',[col('action','Event',r=><strong>{titleCase(r.action.replaceAll('.',' '))}</strong>),col('target','Record'),col('actor_id','Actor ID'),col('details','Details'),col('created_at','Time',r=>fmt(r.created_at))])}</Section></>}
@@ -1253,10 +1344,9 @@ function App(){
  {page==='settings'&&<div className="inline-toolbar"><Button variant="outline" onClick={()=>setActive('workcenter')}><ClipboardCheck size={16}/> Open action center</Button>{isHR&&<><Button variant="outline" onClick={()=>setActive('settingscenter')}><Settings2 size={16}/> Administration settings center</Button><Button variant="outline" onClick={()=>setActive('workflowsettings')}><Settings2 size={16}/> Workflow configuration</Button></>}</div>}
  {page==='approvals'&&isHR&&<EmployeeServiceOperations page="approvals" role={person.role} userId={person.id} assets={rowsFor('assets')} documents={rowsFor('documents')} employees={rowsFor('employees')} refreshCore={refresh}/>}
  {(['performance','training','recognition'] as const).includes(page as any)&&<CultureEnhancements key={'culture-'+page} page={page as 'performance'|'training'|'recognition'} userId={Number(person.id)} isHR={isHR} goals={rowsFor('goals')} enrollments={rowsFor('enrollments')} recognitions={rowsFor('recognitions')}/>}
+ {page==='compliance'&&isHR&&<GovernanceControls key="phase37-evidence" api={req} employeeId={Number(person.id)}/>}
  {page==='compliance'&&isHR&&<PolicyCampaigns records={rowsFor('policies')} api={req}/>}
- {page==='policies'&&isHR&&<PolicyRevisionHistory records={rowsFor('policies')} api={req}/>}
  {page==='timesheets'&&<WorkflowHistory key="time-history" kind="timesheets" records={rowsFor('timesheets')} api={req}/>}
- {page==='benefits'&&<WorkflowHistory key="benefit-history" kind="benefits" records={rowsFor('benefitEnrollments')} api={req}/>}
  {page!=='expenses'&&<CompensationTools key={'comp-'+page} page={page} isHR={isHR} userId={Number(person.id||0)} expenses={rowsFor('expenses')} benefits={rowsFor('benefitEnrollments')} refreshCore={refresh}/>}
  {page!=='requestdesk'&&<TalentTools key={'talenttools-'+page} page={page} isHR={isHR} management={management} userId={Number(person.id||0)} candidates={rowsFor('candidates')} employees={rowsFor('employees')} tickets={rowsFor('tickets')} offboarding={rowsFor('offboarding')} tasks={rowsFor('tasks')} jobs={rowsFor('jobs')} onboarding={rowsFor('onboarding')} interviews={rowsFor('interviews')} refreshCore={refresh}/>} 
  </div></main><footer className="footer">© 2026 SASS Innovations <span>Technology · Transformation · Talent</span><span className="footer-right">SASS HRM · SASS INNOVATIONS ENTERPRISE</span></footer></div>

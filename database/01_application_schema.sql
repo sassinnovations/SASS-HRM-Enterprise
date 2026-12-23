@@ -808,13 +808,6 @@ CREATE TABLE IF NOT EXISTS performance_appraisals (
  FOREIGN KEY (employee_id) REFERENCES employees(id), FOREIGN KEY (reviewer_id) REFERENCES employees(id),
  INDEX idx_performance_appraisal_employee (employee_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS performance_checkins (
- id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, employee_id BIGINT NOT NULL,
- facilitator_id BIGINT NOT NULL, meeting_on VARCHAR(10) NOT NULL,
- discussion TEXT NOT NULL, action_items TEXT NOT NULL, created_at VARCHAR(64) NOT NULL,
- FOREIGN KEY (employee_id) REFERENCES employees(id), FOREIGN KEY (facilitator_id) REFERENCES employees(id),
- INDEX idx_performance_checkins_employee (employee_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- v4.0 human-led development plans, milestones, and direct manager feedback.
 CREATE TABLE IF NOT EXISTS performance_development_plans (
@@ -1035,77 +1028,12 @@ CREATE TABLE IF NOT EXISTS attendance_device_nonces (
 -- No candidate, biometric template, bank account, employee or payroll rows are inserted.
 
 -- Employee safety contact records (access must be restricted before exposing via APIs).
-CREATE TABLE IF NOT EXISTS employee_emergency_contacts (
- id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
- employee_id BIGINT NOT NULL,
- contact_name VARCHAR(191) NOT NULL,
- relationship VARCHAR(100) NOT NULL,
- phone VARCHAR(40) NOT NULL,
- email VARCHAR(191) NULL,
- is_primary TINYINT(1) NOT NULL DEFAULT 0,
- active TINYINT(1) NOT NULL DEFAULT 1,
- created_by BIGINT NULL,
- created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- FOREIGN KEY (employee_id) REFERENCES employees(id),
- FOREIGN KEY (created_by) REFERENCES employees(id),
- INDEX idx_emergency_employee_active (employee_id,active)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Credentials/qualification metadata only; no certificate file blobs.
-CREATE TABLE IF NOT EXISTS employee_certifications (
- id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
- employee_id BIGINT NOT NULL,
- certificate_name VARCHAR(191) NOT NULL,
- issuer VARCHAR(191) NOT NULL,
- credential_reference VARCHAR(191) NULL,
- issued_on DATE NULL,
- expires_on DATE NULL,
- status VARCHAR(24) NOT NULL DEFAULT 'Active',
- notes VARCHAR(1000) NOT NULL DEFAULT '',
- created_by BIGINT NULL,
- created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- FOREIGN KEY (employee_id) REFERENCES employees(id),
- FOREIGN KEY (created_by) REFERENCES employees(id),
- INDEX idx_cert_employee_expiry (employee_id,expires_on)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Append-only intended history of role/department/designation changes.
-CREATE TABLE IF NOT EXISTS employee_job_history (
- id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
- employee_id BIGINT NOT NULL,
- effective_on DATE NOT NULL,
- previous_role VARCHAR(32) NOT NULL,
- new_role VARCHAR(32) NOT NULL,
- previous_department VARCHAR(191) NOT NULL,
- new_department VARCHAR(191) NOT NULL,
- previous_designation VARCHAR(191) NOT NULL,
- new_designation VARCHAR(191) NOT NULL,
- reason VARCHAR(500) NOT NULL,
- changed_by BIGINT NOT NULL,
- created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- FOREIGN KEY (employee_id) REFERENCES employees(id),
- FOREIGN KEY (changed_by) REFERENCES employees(id),
- INDEX idx_job_history_employee_date (employee_id,effective_on)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Contract version tracking with references, not document content.
-CREATE TABLE IF NOT EXISTS employment_contract_versions (
- id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
- employee_id BIGINT NOT NULL,
- version_number INT NOT NULL,
- contract_type VARCHAR(64) NOT NULL,
- effective_from DATE NOT NULL,
- effective_until DATE NULL,
- summary VARCHAR(1000) NOT NULL DEFAULT '',
- status VARCHAR(24) NOT NULL DEFAULT 'Draft',
- recorded_by BIGINT NOT NULL,
- recorded_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- UNIQUE KEY ux_contract_employee_version (employee_id,version_number),
- FOREIGN KEY (employee_id) REFERENCES employees(id),
- FOREIGN KEY (recorded_by) REFERENCES employees(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Device registry has only device identifiers/metadata, never raw biometric data or signing secrets.
 CREATE TABLE IF NOT EXISTS attendance_device_registry (
@@ -1294,37 +1222,7 @@ CREATE TABLE IF NOT EXISTS data_retention_rules (
 -- No raw fingerprint/iris data, bank account details, secrets, or uploaded file bytes.
 
 -- Employee qualifications and HR review metadata; documents remain in the secure document service.
-CREATE TABLE IF NOT EXISTS employee_education_records (
- id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
- employee_id BIGINT NOT NULL,
- education_level VARCHAR(100) NOT NULL,
- qualification VARCHAR(191) NOT NULL,
- institution VARCHAR(191) NOT NULL,
- completion_year SMALLINT NULL,
- verification_status VARCHAR(24) NOT NULL DEFAULT 'Unverified',
- verified_by BIGINT NULL,
- verified_at DATETIME(6) NULL,
- recorded_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- FOREIGN KEY (employee_id) REFERENCES employees(id),
- FOREIGN KEY (verified_by) REFERENCES employees(id),
- INDEX idx_education_employee_level (employee_id,education_level)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_probation_reviews (
- id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
- employee_id BIGINT NOT NULL,
- review_due DATE NOT NULL,
- status VARCHAR(24) NOT NULL DEFAULT 'Scheduled',
- outcome VARCHAR(32) NOT NULL DEFAULT 'Undecided',
- review_note VARCHAR(1000) NOT NULL DEFAULT '',
- reviewer_id BIGINT NULL,
- reviewed_at DATETIME(6) NULL,
- created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- FOREIGN KEY (employee_id) REFERENCES employees(id),
- FOREIGN KEY (reviewer_id) REFERENCES employees(id),
- INDEX idx_probation_due_status (review_due,status),
- INDEX idx_probation_employee (employee_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS employee_position_assignments (
  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -1342,21 +1240,6 @@ CREATE TABLE IF NOT EXISTS employee_position_assignments (
  INDEX idx_position_employee_dates (employee_id,effective_from,effective_to)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_exit_interviews (
- id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
- offboarding_id BIGINT NOT NULL,
- employee_id BIGINT NOT NULL,
- interviewer_id BIGINT NULL,
- interview_date DATE NULL,
- feedback_summary VARCHAR(2000) NOT NULL DEFAULT '',
- follow_up_required TINYINT(1) NOT NULL DEFAULT 0,
- status VARCHAR(24) NOT NULL DEFAULT 'Scheduled',
- created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- FOREIGN KEY (offboarding_id) REFERENCES offboarding(id),
- FOREIGN KEY (employee_id) REFERENCES employees(id),
- FOREIGN KEY (interviewer_id) REFERENCES employees(id),
- INDEX idx_exit_interviews_employee (employee_id,interview_date)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Attendance adjustments remain reviewable; these tables do not post punches or recalculate pay.
 CREATE TABLE IF NOT EXISTS attendance_overtime_requests (
@@ -1455,26 +1338,6 @@ CREATE TABLE IF NOT EXISTS payroll_employee_components (
  INDEX idx_payroll_component_effective (effective_from,effective_to)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS payroll_reconciliation_issues (
- id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
- run_id BIGINT NOT NULL,
- employee_id BIGINT NULL,
- issue_code VARCHAR(64) NOT NULL,
- severity VARCHAR(24) NOT NULL DEFAULT 'Medium',
- status VARCHAR(24) NOT NULL DEFAULT 'Open',
- difference_amount DECIMAL(14,2) NOT NULL DEFAULT 0,
- currency CHAR(3) NOT NULL DEFAULT 'INR',
- explanation VARCHAR(1000) NOT NULL DEFAULT '',
- opened_by BIGINT NOT NULL,
- resolved_by BIGINT NULL,
- resolved_at DATETIME(6) NULL,
- created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- FOREIGN KEY (run_id) REFERENCES pay_runs_v2(id),
- FOREIGN KEY (employee_id) REFERENCES employees(id),
- FOREIGN KEY (opened_by) REFERENCES employees(id),
- FOREIGN KEY (resolved_by) REFERENCES employees(id),
- INDEX idx_reconciliation_run_status (run_id,status)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS payroll_approval_signoffs (
  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -1625,37 +1488,7 @@ CREATE TABLE IF NOT EXISTS employee_data_export_requests (
 -- Additive, no data mutations or sensitive raw biometrics/payment credentials.
 -- No API endpoints, UI access, payments, approvals or automated actions are enabled here.
 
-CREATE TABLE IF NOT EXISTS employee_license_renewals (
-id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
- employee_id BIGINT NOT NULL,
- license_type VARCHAR(100) NOT NULL,
- renewal_due DATE NOT NULL,
- verification_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
- evidence_reference VARCHAR(191) NULL,
- reviewer_id BIGINT NULL,
- reviewed_at DATETIME(6) NULL,
- created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- FOREIGN KEY (employee_id) REFERENCES employees(id),
- FOREIGN KEY (reviewer_id) REFERENCES employees(id),
- INDEX idx_license_employee_due (employee_id,renewal_due),
- INDEX idx_license_review_status (verification_status,renewal_due)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_work_authorization_reviews (
-id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
- employee_id BIGINT NOT NULL,
- jurisdiction_code VARCHAR(12) NOT NULL,
- authorization_category VARCHAR(100) NOT NULL,
- valid_until DATE NULL,
- review_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
- verified_by BIGINT NULL,
- verified_at DATETIME(6) NULL,
- created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- FOREIGN KEY (employee_id) REFERENCES employees(id),
- FOREIGN KEY (verified_by) REFERENCES employees(id),
- INDEX idx_work_authorization_employee (employee_id,valid_until),
- INDEX idx_work_authorization_review (review_status,valid_until)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS employee_manager_assignments (
 id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -1675,27 +1508,6 @@ id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
  INDEX idx_manager_assignment_manager (manager_id,effective_from)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_transfer_requests (
-id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
- employee_id BIGINT NOT NULL,
- from_department_id BIGINT NOT NULL,
- to_department_id BIGINT NOT NULL,
- proposed_date DATE NOT NULL,
- justification VARCHAR(1000) NOT NULL,
- status VARCHAR(24) NOT NULL DEFAULT 'Pending',
- requested_by BIGINT NOT NULL,
- decided_by BIGINT NULL,
- decided_at DATETIME(6) NULL,
- created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- CHECK (from_department_id <> to_department_id),
- FOREIGN KEY (employee_id) REFERENCES employees(id),
- FOREIGN KEY (from_department_id) REFERENCES departments(id),
- FOREIGN KEY (to_department_id) REFERENCES departments(id),
- FOREIGN KEY (requested_by) REFERENCES employees(id),
- FOREIGN KEY (decided_by) REFERENCES employees(id),
- INDEX idx_transfer_employee_date (employee_id,proposed_date),
- INDEX idx_transfer_status (status,proposed_date)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS attendance_roster_publications (
 id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -1785,22 +1597,6 @@ id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
  INDEX idx_payroll_input_employee (employee_id,requested_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS payroll_deduction_review_cases (
-id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
- run_id BIGINT NOT NULL,
- employee_id BIGINT NOT NULL,
- deduction_category VARCHAR(64) NOT NULL,
- concern VARCHAR(1000) NOT NULL,
- review_status VARCHAR(24) NOT NULL DEFAULT 'Open',
- reviewer_id BIGINT NULL,
- reviewed_at DATETIME(6) NULL,
- opened_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- FOREIGN KEY (run_id) REFERENCES pay_runs_v2(id),
- FOREIGN KEY (employee_id) REFERENCES employees(id),
- FOREIGN KEY (reviewer_id) REFERENCES employees(id),
- INDEX idx_deduction_review_run (run_id,review_status),
- INDEX idx_deduction_review_employee (employee_id,opened_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS payroll_cost_center_allocations (
 id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -1819,21 +1615,6 @@ id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
  INDEX idx_cost_center_code (cost_center_code,effective_from)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS payroll_tax_document_checks (
-id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
- employee_id BIGINT NOT NULL,
- tax_year VARCHAR(12) NOT NULL,
- document_category VARCHAR(80) NOT NULL,
- evidence_reference VARCHAR(191) NULL,
- review_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
- reviewer_id BIGINT NULL,
- reviewed_at DATETIME(6) NULL,
- created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- FOREIGN KEY (employee_id) REFERENCES employees(id),
- FOREIGN KEY (reviewer_id) REFERENCES employees(id),
- INDEX idx_tax_doc_employee_year (employee_id,tax_year),
- INDEX idx_tax_doc_review (review_status,tax_year)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS recruitment_requisition_requests (
 id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -1904,40 +1685,7 @@ id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
  INDEX idx_offer_doc_job (job_id,created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS training_certificate_renewals (
-id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
- employee_id BIGINT NOT NULL,
- course_id BIGINT NULL,
- certificate_category VARCHAR(100) NOT NULL,
- renewal_due DATE NOT NULL,
- verification_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
- verified_by BIGINT NULL,
- verified_at DATETIME(6) NULL,
- created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- FOREIGN KEY (employee_id) REFERENCES employees(id),
- FOREIGN KEY (course_id) REFERENCES courses(id),
- FOREIGN KEY (verified_by) REFERENCES employees(id),
- INDEX idx_training_certificate_due (renewal_due,verification_status),
- INDEX idx_training_certificate_employee (employee_id,course_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_training_compliance_cases (
-id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
- employee_id BIGINT NOT NULL,
- course_id BIGINT NOT NULL,
- due_on DATE NOT NULL,
- compliance_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
- assigned_by BIGINT NOT NULL,
- reviewer_id BIGINT NULL,
- reviewed_at DATETIME(6) NULL,
- created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- FOREIGN KEY (employee_id) REFERENCES employees(id),
- FOREIGN KEY (course_id) REFERENCES courses(id),
- FOREIGN KEY (assigned_by) REFERENCES employees(id),
- FOREIGN KEY (reviewer_id) REFERENCES employees(id),
- INDEX idx_training_case_employee (employee_id,due_on),
- INDEX idx_training_case_status (compliance_status,due_on)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS asset_return_confirmations (
 id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -1977,23 +1725,6 @@ id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
 
 -- Optional foundations: workforce planning, attendance review, payroll review, recruiting and compliance.
 
-CREATE TABLE IF NOT EXISTS employee_personnel_actions (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  action_kind VARCHAR(64) NOT NULL,
-  effective_on DATE NOT NULL,
-  justification VARCHAR(1000) NOT NULL,
-  review_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
-  requested_by BIGINT NOT NULL,
-  reviewed_by BIGINT NULL,
-  reviewed_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (requested_by) REFERENCES employees(id),
-  FOREIGN KEY (reviewed_by) REFERENCES employees(id),
-  INDEX idx_personnel_action_employee (employee_id,effective_on),
-  INDEX idx_personnel_action_status (review_status,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS employee_delegation_assignments (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -2035,43 +1766,7 @@ CREATE TABLE IF NOT EXISTS workforce_headcount_plans (
   INDEX idx_headcount_review (review_status,planning_period)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_internal_mobility_applications (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  job_id BIGINT NOT NULL,
-  application_status VARCHAR(24) NOT NULL DEFAULT 'Submitted',
-  motivation VARCHAR(1000) NOT NULL DEFAULT '',
-  reviewed_by BIGINT NULL,
-  reviewed_at DATETIME(6) NULL,
-  submitted_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (job_id) REFERENCES jobs(id),
-  FOREIGN KEY (reviewed_by) REFERENCES employees(id),
-  INDEX idx_mobility_employee (employee_id,submitted_at),
-  INDEX idx_mobility_job (job_id,application_status)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS attendance_missing_punch_cases (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  attendance_id BIGINT NULL,
-  work_day DATE NOT NULL,
-  missing_event VARCHAR(12) NOT NULL,
-  case_status VARCHAR(24) NOT NULL DEFAULT 'Open',
-  explanation VARCHAR(1000) NOT NULL DEFAULT '',
-  opened_by BIGINT NOT NULL,
-  resolved_by BIGINT NULL,
-  resolved_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (attendance_id) REFERENCES attendance(id),
-  FOREIGN KEY (opened_by) REFERENCES employees(id),
-  FOREIGN KEY (resolved_by) REFERENCES employees(id),
-  CHECK (missing_event IN ('CheckIn','CheckOut')),
-  INDEX idx_missing_punch_employee (employee_id,work_day),
-  INDEX idx_missing_punch_status (case_status,work_day)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS attendance_break_logs (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -2168,22 +1863,6 @@ CREATE TABLE IF NOT EXISTS payroll_funding_approval_requests (
   INDEX idx_funding_status (approval_status,created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS payroll_tax_residency_declarations (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  tax_year VARCHAR(24) NOT NULL,
-  jurisdiction_code VARCHAR(12) NOT NULL,
-  residency_category VARCHAR(60) NOT NULL,
-  declaration_status VARCHAR(24) NOT NULL DEFAULT 'Submitted',
-  declared_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  reviewed_by BIGINT NULL,
-  reviewed_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (reviewed_by) REFERENCES employees(id),
-  INDEX idx_tax_residency_employee (employee_id,tax_year),
-  INDEX idx_tax_residency_status (declaration_status,tax_year)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS payroll_recovery_schedules (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -2294,23 +1973,6 @@ CREATE TABLE IF NOT EXISTS employee_policy_version_acceptances (
   INDEX idx_policy_version_policy (policy_id,policy_revision)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_skill_gap_reviews (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  skill_id BIGINT NOT NULL,
-  required_level VARCHAR(30) NOT NULL,
-  current_level VARCHAR(30) NOT NULL,
-  development_priority VARCHAR(24) NOT NULL DEFAULT 'Normal',
-  assessment_status VARCHAR(24) NOT NULL DEFAULT 'Draft',
-  assessed_by BIGINT NOT NULL,
-  assessed_on DATE NOT NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (skill_id) REFERENCES skill_catalog(id),
-  FOREIGN KEY (assessed_by) REFERENCES employees(id),
-  INDEX idx_skill_gap_employee (employee_id,assessed_on),
-  INDEX idx_skill_gap_priority (development_priority,assessment_status)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS hr_ticket_escalation_records (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -2354,79 +2016,9 @@ CREATE TABLE IF NOT EXISTS integration_connector_health_results (
 -- No INSERT/UPDATE/DELETE/DROP/ALTER, candidate preload, raw biometric templates or secrets.
 
 -- Employee lifecycle and HR coordination (4)
-CREATE TABLE IF NOT EXISTS employee_work_authorization_documents (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  review_id BIGINT NULL,
-  document_category VARCHAR(60) NOT NULL,
-  vault_reference VARCHAR(191) NULL,
-  expires_on DATE NULL,
-  verification_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
-  checked_by BIGINT NULL,
-  checked_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (review_id) REFERENCES employee_work_authorization_reviews(id),
-  FOREIGN KEY (checked_by) REFERENCES employees(id),
-  INDEX idx_authorization_doc_employee (employee_id,expires_on),
-  INDEX idx_authorization_doc_review (verification_status,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_probation_action_items (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  review_id BIGINT NOT NULL,
-  employee_id BIGINT NOT NULL,
-  action_title VARCHAR(191) NOT NULL,
-  due_on DATE NULL,
-  action_status VARCHAR(24) NOT NULL DEFAULT 'Open',
-  owner_id BIGINT NOT NULL,
-  completed_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (review_id) REFERENCES employee_probation_reviews(id),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (owner_id) REFERENCES employees(id),
-  INDEX idx_probation_action_review (review_id,action_status),
-  INDEX idx_probation_action_due (owner_id,due_on)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_contract_renewal_requests (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  contract_id BIGINT NOT NULL,
-  proposed_end DATE NOT NULL,
-  renewal_reason VARCHAR(1000) NOT NULL,
-  approval_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
-  requested_by BIGINT NOT NULL,
-  approved_by BIGINT NULL,
-  decided_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (contract_id) REFERENCES employment_contract_versions(id),
-  FOREIGN KEY (requested_by) REFERENCES employees(id),
-  FOREIGN KEY (approved_by) REFERENCES employees(id),
-  INDEX idx_contract_renewal_employee (employee_id,proposed_end),
-  INDEX idx_contract_renewal_status (approval_status,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_assignment_handover_checklists (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  transfer_request_id BIGINT NULL,
-  handover_kind VARCHAR(40) NOT NULL,
-  checklist_reference VARCHAR(191) NOT NULL,
-  due_on DATE NULL,
-  handover_status VARCHAR(24) NOT NULL DEFAULT 'Open',
-  assigned_to BIGINT NOT NULL,
-  verified_by BIGINT NULL,
-  verified_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (transfer_request_id) REFERENCES employee_transfer_requests(id),
-  FOREIGN KEY (assigned_to) REFERENCES employees(id),
-  FOREIGN KEY (verified_by) REFERENCES employees(id),
-  INDEX idx_assignment_handover_employee (employee_id,due_on),
-  INDEX idx_assignment_handover_status (handover_status,assigned_to)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Attendance, device uptime and leave evidence (4)
 CREATE TABLE IF NOT EXISTS attendance_device_maintenance_cases (
@@ -2447,26 +2039,6 @@ CREATE TABLE IF NOT EXISTS attendance_device_maintenance_cases (
   INDEX idx_biometric_maintenance_severity (severity,created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS attendance_roster_change_reviews (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  assignment_id BIGINT NOT NULL,
-  employee_id BIGINT NOT NULL,
-  proposed_shift_id BIGINT NOT NULL,
-  effective_day DATE NOT NULL,
-  reason VARCHAR(1000) NOT NULL,
-  review_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
-  requested_by BIGINT NOT NULL,
-  reviewed_by BIGINT NULL,
-  reviewed_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (assignment_id) REFERENCES shift_assignments(id),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (proposed_shift_id) REFERENCES shifts(id),
-  FOREIGN KEY (requested_by) REFERENCES employees(id),
-  FOREIGN KEY (reviewed_by) REFERENCES employees(id),
-  INDEX idx_roster_review_employee (employee_id,effective_day),
-  INDEX idx_roster_review_pending (review_status,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS leave_return_to_work_confirmations (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -2776,40 +2348,7 @@ CREATE TABLE IF NOT EXISTS asset_inspections (
 -- Do NOT use the fresh-install schema as an upgrade and do NOT reset MySQL volumes.
 
 -- Employee lifecycle and verification (4)
-CREATE TABLE IF NOT EXISTS employee_contact_change_reviews (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  field_code VARCHAR(64) NOT NULL,
-  change_request_reference VARCHAR(191) NOT NULL,
-  review_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
-  requested_by BIGINT NOT NULL,
-  reviewed_by BIGINT NULL,
-  reviewed_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (requested_by) REFERENCES employees(id),
-  FOREIGN KEY (reviewed_by) REFERENCES employees(id),
-  INDEX idx_contact_change_employee (employee_id,created_at),
-  INDEX idx_contact_change_status (review_status,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_employment_letter_register (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  letter_type VARCHAR(80) NOT NULL,
-  secure_document_reference VARCHAR(191) NOT NULL,
-  issue_status VARCHAR(24) NOT NULL DEFAULT 'Draft',
-  requested_by BIGINT NOT NULL,
-  issued_by BIGINT NULL,
-  issued_on DATE NULL,
-  expires_on DATE NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (requested_by) REFERENCES employees(id),
-  FOREIGN KEY (issued_by) REFERENCES employees(id),
-  INDEX idx_employment_letter_employee (employee_id,created_at),
-  INDEX idx_employment_letter_status (issue_status,expires_on)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS employee_exit_clearance_signoffs (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -2844,26 +2383,6 @@ CREATE TABLE IF NOT EXISTS employee_hr_case_consents (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Attendance, devices and leave review (4)
-CREATE TABLE IF NOT EXISTS attendance_manual_punch_approvals (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  attendance_id BIGINT NULL,
-  work_day DATE NOT NULL,
-  punch_type VARCHAR(16) NOT NULL,
-  requested_time DATETIME(6) NOT NULL,
-  reason_reference VARCHAR(191) NOT NULL,
-  approval_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
-  requested_by BIGINT NOT NULL,
-  reviewed_by BIGINT NULL,
-  reviewed_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (attendance_id) REFERENCES attendance(id),
-  FOREIGN KEY (requested_by) REFERENCES employees(id),
-  FOREIGN KEY (reviewed_by) REFERENCES employees(id),
-  INDEX idx_manual_approval_employee (employee_id,work_day),
-  INDEX idx_manual_approval_status (approval_status,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS attendance_device_clock_drift_logs (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -2917,39 +2436,7 @@ CREATE TABLE IF NOT EXISTS timesheet_approval_batches (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Payroll and statutory eligibility review (4)
-CREATE TABLE IF NOT EXISTS payroll_esi_eligibility_reviews (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  contribution_period VARCHAR(24) NOT NULL,
-  gross_wages DECIMAL(14,2) NOT NULL,
-  review_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
-  assessment_reference VARCHAR(191) NULL,
-  decision VARCHAR(32) NULL,
-  reviewed_by BIGINT NULL,
-  reviewed_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (reviewed_by) REFERENCES employees(id),
-  CHECK (gross_wages >= 0),
-  INDEX idx_esi_review_employee (employee_id,contribution_period),
-  INDEX idx_esi_review_status (review_status,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS payroll_pf_eligibility_reviews (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  effective_on DATE NOT NULL,
-  review_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
-  eligibility_basis_reference VARCHAR(191) NULL,
-  decision VARCHAR(32) NULL,
-  reviewed_by BIGINT NULL,
-  reviewed_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (reviewed_by) REFERENCES employees(id),
-  INDEX idx_pf_review_employee (employee_id,effective_on),
-  INDEX idx_pf_review_status (review_status,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS payroll_offcycle_run_requests (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -2969,24 +2456,6 @@ CREATE TABLE IF NOT EXISTS payroll_offcycle_run_requests (
   INDEX idx_offcycle_status (request_status,created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS payroll_payment_exception_cases (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  run_id BIGINT NOT NULL,
-  employee_id BIGINT NOT NULL,
-  exception_code VARCHAR(64) NOT NULL,
-  case_status VARCHAR(24) NOT NULL DEFAULT 'Open',
-  incident_reference VARCHAR(191) NOT NULL,
-  assigned_to BIGINT NULL,
-  resolved_by BIGINT NULL,
-  resolved_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (run_id) REFERENCES pay_runs_v2(id),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (assigned_to) REFERENCES employees(id),
-  FOREIGN KEY (resolved_by) REFERENCES employees(id),
-  INDEX idx_payment_exception_run (run_id,case_status),
-  INDEX idx_payment_exception_assignee (assigned_to,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Structured recruiting assessments (4)
 CREATE TABLE IF NOT EXISTS recruitment_job_skill_requirements (
@@ -3362,40 +2831,7 @@ CREATE TABLE IF NOT EXISTS employee_onboarding_task_assignments (
   INDEX idx_onboarding_due (due_on,completion_status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_employment_verification_requests (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  request_type VARCHAR(64) NOT NULL,
-  external_reference VARCHAR(191) NOT NULL DEFAULT '',
-  request_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
-  requested_by BIGINT NOT NULL,
-  verified_by BIGINT NULL,
-  verified_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (requested_by) REFERENCES employees(id),
-  FOREIGN KEY (verified_by) REFERENCES employees(id),
-  INDEX idx_employment_verify_employee (employee_id,created_at),
-  INDEX idx_employment_verify_status (request_status,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_policy_exception_requests (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  policy_id BIGINT NULL,
-  exception_type VARCHAR(80) NOT NULL,
-  justification VARCHAR(1200) NOT NULL,
-  decision_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
-  requested_by BIGINT NOT NULL,
-  approved_by BIGINT NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (policy_id) REFERENCES policies(id) ON DELETE SET NULL,
-  FOREIGN KEY (requested_by) REFERENCES employees(id),
-  FOREIGN KEY (approved_by) REFERENCES employees(id),
-  INDEX idx_policy_exception_employee (employee_id,decision_status),
-  INDEX idx_policy_exception_policy (policy_id,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Time and leave governance (2).
 CREATE TABLE IF NOT EXISTS attendance_location_exception_reviews (
@@ -3746,7 +3182,7 @@ CREATE TABLE IF NOT EXISTS leave_coverage_manual_plans (
 -- Per-account display preferences for the Team leave & coverage planner.
 CREATE TABLE IF NOT EXISTS leave_coverage_personal_preferences (
  employee_id BIGINT NOT NULL PRIMARY KEY,
- default_department VARCHAR(191),
+
  show_holidays TINYINT NOT NULL DEFAULT 1,
  plan_status VARCHAR(16) NOT NULL DEFAULT 'All',
  my_assignments_only TINYINT NOT NULL DEFAULT 0,
@@ -3887,18 +3323,6 @@ CREATE TABLE IF NOT EXISTS calendar_event_recurrence_rules (
   FOREIGN KEY (event_id) REFERENCES personal_calendar_events(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_position_history (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  position_title VARCHAR(191) NOT NULL,
-  effective_from DATE NOT NULL,
-  effective_to DATE NULL,
-  change_reason VARCHAR(255) NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_employee_position_history_parent (employee_id),
-  UNIQUE KEY ux_employee_position_history_natural (employee_id,effective_from),
-  FOREIGN KEY (employee_id) REFERENCES employees(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS organization_reporting_lines (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -3914,17 +3338,6 @@ CREATE TABLE IF NOT EXISTS organization_reporting_lines (
   FOREIGN KEY (manager_id) REFERENCES employees(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS skill_assessment_sessions (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  assessment_name VARCHAR(160) NOT NULL,
-  assessed_at DATETIME NULL,
-  score DECIMAL(5,2) NULL CHECK (score BETWEEN 0 AND 100),
-  assessor_note VARCHAR(500) NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_skill_assessment_sessions_parent (employee_id),
-  FOREIGN KEY (employee_id) REFERENCES employees(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS employee_mfa_enrollments (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -3939,55 +3352,9 @@ CREATE TABLE IF NOT EXISTS employee_mfa_enrollments (
   FOREIGN KEY (employee_id) REFERENCES employees(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS organization_cost_centers (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  department_id BIGINT NOT NULL,
-  center_code VARCHAR(48) NOT NULL,
-  center_name VARCHAR(160) NOT NULL,
-  active BOOLEAN NOT NULL DEFAULT TRUE,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_organization_cost_centers_parent (department_id),
-  UNIQUE KEY ux_organization_cost_centers_natural (center_code),
-  FOREIGN KEY (department_id) REFERENCES departments(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS policy_revision_versions (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  policy_id BIGINT NOT NULL,
-  revision_number INT UNSIGNED NOT NULL,
-  content_sha256 CHAR(64) NOT NULL,
-  effective_from DATE NULL,
-  published_at DATETIME NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_policy_revision_versions_parent (policy_id),
-  UNIQUE KEY ux_policy_revision_versions_natural (policy_id,revision_number),
-  FOREIGN KEY (policy_id) REFERENCES policies(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS hr_saved_report_definitions (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  owner_id BIGINT NOT NULL,
-  report_name VARCHAR(160) NOT NULL,
-  report_key VARCHAR(80) NOT NULL,
-  filters_json JSON NOT NULL,
-  output_format ENUM('csv','xlsx','pdf') NOT NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_hr_saved_report_definitions_parent (owner_id),
-  UNIQUE KEY ux_hr_saved_report_definitions_natural (owner_id,report_name),
-  FOREIGN KEY (owner_id) REFERENCES employees(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS hr_report_execution_runs (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  definition_id BIGINT NOT NULL,
-  started_at DATETIME NOT NULL,
-  finished_at DATETIME NULL,
-  state ENUM('queued','running','completed','failed') NOT NULL,
-  row_count BIGINT UNSIGNED NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_hr_report_execution_runs_parent (definition_id),
-  FOREIGN KEY (definition_id) REFERENCES hr_saved_report_definitions(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS candidate_resume_file_metadata (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -4033,56 +3400,9 @@ CREATE TABLE IF NOT EXISTS interview_availability_slots (
   FOREIGN KEY (employee_id) REFERENCES employees(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS onboarding_orientation_sessions (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  onboarding_id BIGINT NOT NULL,
-  session_title VARCHAR(160) NOT NULL,
-  starts_at DATETIME NOT NULL,
-  completed_at DATETIME NULL,
-  attendance_status ENUM('scheduled','attended','missed','cancelled') NOT NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_onboarding_orientation_sessions_parent (onboarding_id),
-  FOREIGN KEY (onboarding_id) REFERENCES onboarding(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS offboarding_knowledge_transfer_items (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  offboarding_id BIGINT NOT NULL,
-  recipient_id BIGINT NOT NULL,
-  topic VARCHAR(191) NOT NULL,
-  due_date DATE NOT NULL,
-  accepted_at DATETIME NULL,
-  status ENUM('pending','submitted','accepted') NOT NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_offboarding_knowledge_transfer_items_parent (offboarding_id),
-  FOREIGN KEY (offboarding_id) REFERENCES offboarding(id),
-  FOREIGN KEY (recipient_id) REFERENCES employees(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS service_request_sla_pauses (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  request_id BIGINT NOT NULL,
-  paused_at DATETIME NOT NULL,
-  resumed_at DATETIME NULL,
-  pause_reason VARCHAR(255) NOT NULL,
-  CHECK (resumed_at IS NULL OR resumed_at >= paused_at),
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_service_request_sla_pauses_parent (request_id),
-  FOREIGN KEY (request_id) REFERENCES service_requests(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS hr_task_dependency_links (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  task_id BIGINT NOT NULL,
-  depends_on_id BIGINT NOT NULL,
-  relationship ENUM('finish_to_start','start_to_start') NOT NULL,
-  CHECK (task_id <> depends_on_id),
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_hr_task_dependency_links_parent (task_id),
-  UNIQUE KEY ux_hr_task_dependency_links_natural (task_id,depends_on_id),
-  FOREIGN KEY (task_id) REFERENCES hr_tasks(id),
-  FOREIGN KEY (depends_on_id) REFERENCES hr_tasks(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS leave_entitlement_adjustment_requests (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -4125,18 +3445,6 @@ CREATE TABLE IF NOT EXISTS shift_coverage_requirements (
   FOREIGN KEY (department_id) REFERENCES departments(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS project_timesheet_billing_codes (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  catalog_id BIGINT NOT NULL,
-  billing_code VARCHAR(64) NOT NULL,
-  description VARCHAR(255) NOT NULL,
-  billable BOOLEAN NOT NULL DEFAULT TRUE,
-  active BOOLEAN NOT NULL DEFAULT TRUE,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_project_timesheet_billing_codes_parent (catalog_id),
-  UNIQUE KEY ux_project_timesheet_billing_codes_natural (catalog_id,billing_code),
-  FOREIGN KEY (catalog_id) REFERENCES hrm_work_catalog(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS payroll_run_exchange_rate_snapshots (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -4167,18 +3475,6 @@ CREATE TABLE IF NOT EXISTS tax_rule_set_revisions (
   FOREIGN KEY (created_by) REFERENCES employees(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS benefit_plan_eligibility_rules (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  plan_id BIGINT NOT NULL,
-  rule_name VARCHAR(160) NOT NULL,
-  criteria_json JSON NOT NULL,
-  effective_from DATE NOT NULL,
-  effective_to DATE NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_benefit_plan_eligibility_rules_parent (plan_id),
-  UNIQUE KEY ux_benefit_plan_eligibility_rules_natural (plan_id,rule_name,effective_from),
-  FOREIGN KEY (plan_id) REFERENCES benefit_plans(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS expense_claim_line_items (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -4194,43 +3490,8 @@ CREATE TABLE IF NOT EXISTS expense_claim_line_items (
   FOREIGN KEY (expense_id) REFERENCES expenses(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS performance_cycle_rating_scales (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  cycle_id BIGINT NOT NULL,
-  rating_value SMALLINT UNSIGNED NOT NULL,
-  rating_label VARCHAR(80) NOT NULL,
-  description VARCHAR(255) NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_performance_cycle_rating_scales_parent (cycle_id),
-  UNIQUE KEY ux_performance_cycle_rating_scales_natural (cycle_id,rating_value),
-  FOREIGN KEY (cycle_id) REFERENCES performance_review_cycles(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS goal_dependency_links (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  goal_id BIGINT NOT NULL,
-  depends_on_id BIGINT NOT NULL,
-  relationship ENUM('blocks','supports') NOT NULL,
-  CHECK (goal_id <> depends_on_id),
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_goal_dependency_links_parent (goal_id),
-  UNIQUE KEY ux_goal_dependency_links_natural (goal_id,depends_on_id),
-  FOREIGN KEY (goal_id) REFERENCES goals(id),
-  FOREIGN KEY (depends_on_id) REFERENCES goals(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS training_course_prerequisites (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  course_id BIGINT NOT NULL,
-  prerequisite_id BIGINT NOT NULL,
-  mandatory BOOLEAN NOT NULL DEFAULT TRUE,
-  CHECK (course_id <> prerequisite_id),
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_training_course_prerequisites_parent (course_id),
-  UNIQUE KEY ux_training_course_prerequisites_natural (course_id,prerequisite_id),
-  FOREIGN KEY (course_id) REFERENCES courses(id),
-  FOREIGN KEY (prerequisite_id) REFERENCES courses(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS employee_pulse_question_bank (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -4245,17 +3506,6 @@ CREATE TABLE IF NOT EXISTS employee_pulse_question_bank (
   FOREIGN KEY (survey_id) REFERENCES surveys(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_voice_resolution_milestones (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  case_id BIGINT NOT NULL,
-  milestone VARCHAR(160) NOT NULL,
-  due_at DATETIME NULL,
-  completed_at DATETIME NULL,
-  outcome VARCHAR(500) NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_employee_voice_resolution_milestones_parent (case_id),
-  FOREIGN KEY (case_id) REFERENCES employee_voice_cases(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS asset_warranty_contracts (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -4271,45 +3521,8 @@ CREATE TABLE IF NOT EXISTS asset_warranty_contracts (
   FOREIGN KEY (asset_id) REFERENCES assets(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS product_catalog_versions (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  catalog_id BIGINT NOT NULL,
-  version_label VARCHAR(48) NOT NULL,
-  released_on DATE NULL,
-  lifecycle_state ENUM('planned','released','retired') NOT NULL,
-  release_notes TEXT NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_product_catalog_versions_parent (catalog_id),
-  UNIQUE KEY ux_product_catalog_versions_natural (catalog_id,version_label),
-  FOREIGN KEY (catalog_id) REFERENCES hrm_work_catalog(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS project_catalog_milestones (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  catalog_id BIGINT NOT NULL,
-  milestone_name VARCHAR(160) NOT NULL,
-  due_date DATE NULL,
-  completed_at DATETIME NULL,
-  status ENUM('planned','active','complete','cancelled') NOT NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_project_catalog_milestones_parent (catalog_id),
-  FOREIGN KEY (catalog_id) REFERENCES hrm_work_catalog(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS project_catalog_team_allocations (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  catalog_id BIGINT NOT NULL,
-  employee_id BIGINT NOT NULL,
-  role_name VARCHAR(80) NOT NULL,
-  starts_on DATE NOT NULL,
-  ends_on DATE NULL,
-  allocation_percent DECIMAL(5,2) NOT NULL CHECK (allocation_percent BETWEEN 0 AND 100),
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_project_catalog_team_allocations_parent (catalog_id),
-  UNIQUE KEY ux_project_catalog_team_allocations_natural (catalog_id,employee_id,starts_on),
-  FOREIGN KEY (catalog_id) REFERENCES hrm_work_catalog(id),
-  FOREIGN KEY (employee_id) REFERENCES employees(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS employee_document_version_metadata (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -4487,40 +3700,8 @@ CREATE TABLE IF NOT EXISTS module_data_export_jobs (
   FOREIGN KEY (requested_by) REFERENCES employees(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS module_import_column_mappings (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NULL,
-  module_key VARCHAR(80) NOT NULL,
-  mapping_name VARCHAR(120) NOT NULL,
-  column_mapping JSON NOT NULL,
-  revision_no INT UNSIGNED NOT NULL DEFAULT 1,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY ux_module_import_column_mappings (employee_id,module_key,mapping_name,revision_no),
-  FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS organization_work_locations (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  office_id BIGINT NULL,
-  location_code VARCHAR(80) NOT NULL,
-  location_name VARCHAR(191) NOT NULL,
-  timezone_name VARCHAR(80) NOT NULL,
-  is_active BOOLEAN NOT NULL DEFAULT TRUE,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY ux_organization_work_locations (office_id,location_code),
-  FOREIGN KEY (office_id) REFERENCES organization_offices(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS organization_business_calendar_rules (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  office_id BIGINT NULL,
-  weekday_no TINYINT UNSIGNED NOT NULL CHECK (weekday_no BETWEEN 1 AND 7),
-  is_working_day BOOLEAN NOT NULL,
-  effective_from DATE NOT NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY ux_organization_business_calendar_rules (office_id,weekday_no,effective_from),
-  FOREIGN KEY (office_id) REFERENCES organization_offices(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS hr_approval_route_definitions (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -4579,20 +3760,6 @@ CREATE TABLE IF NOT EXISTS policy_acknowledgement_campaigns (
   FOREIGN KEY (owner_id) REFERENCES employees(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS hr_report_delivery_schedules (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  report_id BIGINT NULL,
-  recipient_id BIGINT NULL,
-  frequency ENUM('daily','weekly','monthly') NOT NULL,
-  timezone_name VARCHAR(80) NOT NULL,
-  next_run_at DATETIME NOT NULL,
-  enabled BOOLEAN NOT NULL DEFAULT TRUE,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX ix_hr_report_delivery_schedules_1 (recipient_id),
-  UNIQUE KEY ux_hr_report_delivery_schedules (report_id,recipient_id,frequency),
-  FOREIGN KEY (report_id) REFERENCES hr_saved_report_definitions(id) ON DELETE SET NULL,
-  FOREIGN KEY (recipient_id) REFERENCES employees(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS database_finding_remediation_actions (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -4659,47 +3826,8 @@ CREATE TABLE IF NOT EXISTS interview_reschedule_proposals (
   FOREIGN KEY (proposed_by) REFERENCES employees(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS onboarding_equipment_requests (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  onboarding_id BIGINT NULL,
-  asset_id BIGINT NULL,
-  equipment_category VARCHAR(100) NOT NULL,
-  needed_by DATE NULL,
-  request_status ENUM('requested','allocated','delivered','cancelled') NOT NULL DEFAULT 'requested',
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX ix_onboarding_equipment_requests_1 (onboarding_id),
-  INDEX ix_onboarding_equipment_requests_2 (asset_id),
-  FOREIGN KEY (onboarding_id) REFERENCES onboarding(id) ON DELETE SET NULL,
-  FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS offboarding_access_revocation_tasks (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  offboarding_id BIGINT NULL,
-  owner_id BIGINT NULL,
-  system_key VARCHAR(100) NOT NULL,
-  due_at DATETIME NULL,
-  revocation_status ENUM('pending','completed','waived') NOT NULL DEFAULT 'pending',
-  completed_at DATETIME NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX ix_offboarding_access_revocation_tasks_1 (owner_id),
-  UNIQUE KEY ux_offboarding_access_revocation_tasks (offboarding_id,system_key),
-  FOREIGN KEY (offboarding_id) REFERENCES offboarding(id) ON DELETE SET NULL,
-  FOREIGN KEY (owner_id) REFERENCES employees(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS service_request_satisfaction_ratings (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  request_id BIGINT NULL,
-  employee_id BIGINT NULL,
-  rating TINYINT UNSIGNED NOT NULL CHECK (rating BETWEEN 1 AND 5),
-  comment_text VARCHAR(500) NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX ix_service_request_satisfaction_ratings_1 (employee_id),
-  UNIQUE KEY ux_service_request_satisfaction_ratings (request_id,employee_id),
-  FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE SET NULL,
-  FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS hr_task_template_revisions (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -4741,17 +3869,6 @@ CREATE TABLE IF NOT EXISTS attendance_correction_supporting_files (
   FOREIGN KEY (correction_id) REFERENCES attendance_corrections(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS shift_employee_availability_windows (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NULL,
-  starts_at DATETIME NOT NULL,
-  ends_at DATETIME NOT NULL,
-  availability ENUM('available','unavailable','preferred') NOT NULL,
-  timezone_name VARCHAR(80) NOT NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY ux_shift_employee_availability_windows (employee_id,starts_at,ends_at),
-  FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS leave_request_handover_items (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -4810,33 +3927,7 @@ CREATE TABLE IF NOT EXISTS payroll_bank_reconciliation_entries (
   FOREIGN KEY (disbursement_item_id) REFERENCES payroll_disbursement_items(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS payslip_employee_dispute_requests (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  payslip_id BIGINT NULL,
-  employee_id BIGINT NULL,
-  dispute_category VARCHAR(80) NOT NULL,
-  dispute_status ENUM('open','under_review','resolved','withdrawn') NOT NULL DEFAULT 'open',
-  resolved_at DATETIME NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX ix_payslip_employee_dispute_requests_1 (payslip_id),
-  INDEX ix_payslip_employee_dispute_requests_2 (employee_id),
-  FOREIGN KEY (payslip_id) REFERENCES payslips(id) ON DELETE SET NULL,
-  FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS benefit_enrollment_change_events (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  enrollment_id BIGINT NULL,
-  changed_by BIGINT NULL,
-  effective_date DATE NOT NULL,
-  change_type ENUM('enroll','modify','cancel') NOT NULL,
-  review_status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX ix_benefit_enrollment_change_events_1 (enrollment_id),
-  INDEX ix_benefit_enrollment_change_events_2 (changed_by),
-  FOREIGN KEY (enrollment_id) REFERENCES benefit_enrollments(id) ON DELETE SET NULL,
-  FOREIGN KEY (changed_by) REFERENCES employees(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS expense_line_receipt_links (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -4851,28 +3942,7 @@ CREATE TABLE IF NOT EXISTS expense_line_receipt_links (
   FOREIGN KEY (line_item_id) REFERENCES expense_claim_line_items(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS performance_appraisal_rating_breakdown (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  appraisal_id BIGINT NULL,
-  criterion_key VARCHAR(80) NOT NULL,
-  score DECIMAL(8,3) NOT NULL,
-  maximum_score DECIMAL(8,3) NOT NULL CHECK (maximum_score > 0),
-  weight DECIMAL(7,6) NOT NULL CHECK (weight BETWEEN 0 AND 1),
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY ux_performance_appraisal_rating_breakdown (appraisal_id,criterion_key),
-  FOREIGN KEY (appraisal_id) REFERENCES performance_appraisals(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS performance_checkin_agenda_items (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  checkin_id BIGINT NULL,
-  item_order SMALLINT UNSIGNED NOT NULL,
-  topic VARCHAR(191) NOT NULL,
-  item_status ENUM('planned','discussed','deferred') NOT NULL DEFAULT 'planned',
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY ux_performance_checkin_agenda_items (checkin_id,item_order),
-  FOREIGN KEY (checkin_id) REFERENCES performance_checkins(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS development_milestone_completion_evidence (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -4885,31 +3955,7 @@ CREATE TABLE IF NOT EXISTS development_milestone_completion_evidence (
   FOREIGN KEY (milestone_id) REFERENCES performance_development_milestones(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS training_course_learning_units (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  course_id BIGINT NULL,
-  unit_no SMALLINT UNSIGNED NOT NULL,
-  unit_title VARCHAR(191) NOT NULL,
-  estimated_minutes INT UNSIGNED NULL,
-  required_flag BOOLEAN NOT NULL DEFAULT TRUE,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY ux_training_course_learning_units (course_id,unit_no),
-  FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS training_enrollment_unit_progress (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  enrollment_id BIGINT NULL,
-  unit_id BIGINT NULL,
-  progress_percent TINYINT UNSIGNED NOT NULL DEFAULT 0 CHECK (progress_percent <= 100),
-  completed_at DATETIME NULL,
-  last_viewed_at DATETIME NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX ix_training_enrollment_unit_progress_1 (unit_id),
-  UNIQUE KEY ux_training_enrollment_unit_progress (enrollment_id,unit_id),
-  FOREIGN KEY (enrollment_id) REFERENCES enrollments(id) ON DELETE SET NULL,
-  FOREIGN KEY (unit_id) REFERENCES training_course_learning_units(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS employee_pulse_question_options (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -4936,32 +3982,7 @@ CREATE TABLE IF NOT EXISTS asset_reservation_requests (
   FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS product_version_release_checklists (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  version_id BIGINT NULL,
-  owner_id BIGINT NULL,
-  check_key VARCHAR(80) NOT NULL,
-  check_status ENUM('pending','passed','failed','waived') NOT NULL DEFAULT 'pending',
-  checked_at DATETIME NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX ix_product_version_release_checklists_1 (owner_id),
-  UNIQUE KEY ux_product_version_release_checklists (version_id,check_key),
-  FOREIGN KEY (version_id) REFERENCES product_catalog_versions(id) ON DELETE SET NULL,
-  FOREIGN KEY (owner_id) REFERENCES employees(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS project_milestone_dependency_links (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  milestone_id BIGINT NULL,
-  predecessor_id BIGINT NULL,
-  dependency_type ENUM('finish_to_start','start_to_start') NOT NULL DEFAULT 'finish_to_start',
-  lag_days SMALLINT NOT NULL DEFAULT 0,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX ix_project_milestone_dependency_links_1 (predecessor_id),
-  UNIQUE KEY ux_project_milestone_dependency_links (milestone_id,predecessor_id),
-  FOREIGN KEY (milestone_id) REFERENCES project_catalog_milestones(id) ON DELETE SET NULL,
-  FOREIGN KEY (predecessor_id) REFERENCES project_catalog_milestones(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS employee_document_retention_schedules (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,

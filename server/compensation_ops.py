@@ -172,8 +172,5 @@ def verify_benefit(enrollment_id:int,body:BenefitReviewIn,user=Depends(require_h
             VALUES(?,?,?,?,?)''',(enrollment_id,user['id'],body.decision,body.notes,clock()))
         c.execute('INSERT INTO notifications(employee_id,title,body,created_at) VALUES(?,?,?,?)',
                   (enrol['employee_id'],'Benefit eligibility reviewed',f'HR recorded: {body.decision}.',clock()))
-        event=c.execute('SELECT id,change_type FROM benefit_enrollment_change_events WHERE enrollment_id=? ORDER BY id DESC LIMIT 1',(enrollment_id,)).fetchone()
-        if event and event['change_type']=='enroll':
-            c.execute('UPDATE benefit_enrollment_change_events SET review_status=? WHERE id=?',({'Verified':'approved','Needs Information':'pending','Not Eligible':'rejected'}[body.decision],event['id']))
         audit(c,user['id'],'compensation.benefit_reviewed',f'enrollment:{enrollment_id}',body.decision)
         return {'verification':body.decision,'notice':'HR review only; no insurer enrollment or payment confirmed'}

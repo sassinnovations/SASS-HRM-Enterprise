@@ -17,7 +17,7 @@ items=[dict(key=m.group(1),label=m.group(2),restriction=m.group(3) or '') for m 
 paths=dict(re.findall(r"^\s*([a-z][a-z0-9]*):\s*'(/[^']+)'",routes,re.M))
 assert len({i['key'] for i in items})==len(items), 'Repeated menu keys'
 assert set(v['key'] for v in items)|{'assistant'}==set(paths), 'Menu and floating assistant do not match the route registry'
-assert len(paths)>=76, 'A shipped route was lost'
+assert len(paths)==75, 'A shipped route was lost'
 assert len(set(paths.values()))==len(paths), 'Repeated URLs'
 assert all(re.fullmatch(r'/[a-z]+/[a-z0-9]+(?:-[a-z0-9]+)*',url) for url in paths.values()),'Unsafe URL pattern'
 assert 'try_files $uri $uri/ /index.html' in nginx, 'Nginx direct-route reload fallback missing'
@@ -29,7 +29,6 @@ assert 'href={pageUrl(m.key)}' in app,'Sidebar links must support opening direct
 indirect={
  'performancecycles':('PerformanceSuite.tsx','<PerformanceSuite'),
  'appraisals':('PerformanceSuite.tsx','<PerformanceSuite'),
- 'checkins':('PerformanceSuite.tsx','<PerformanceSuite'),
  'growthplans':('PerformanceGrowth.tsx','<PerformanceGrowth'),
  'feedbackrequests':('PerformanceGrowth.tsx','<PerformanceGrowth'),
  'followups':('PerformanceFollowups.tsx','<PerformanceFollowups'),
@@ -67,7 +66,7 @@ for item in items:
    assert "API+'/performance-followups'" in screen and 'useRefreshData(load)' in screen, 'Performance follow-up API/refresh integration missing'
   elif key in ('growthplans','feedbackrequests'):
    assert "API+'/performance-growth'" in screen and 'useRefreshData(load)' in screen, 'Performance growth page missing API/refresh integration'
-  elif key in ('performancecycles','appraisals','checkins'):
+  elif key in ('performancecycles','appraisals'):
    assert "API+'/performance-v2'" in screen, 'Performance API integration not found'
   elif key in ('evidence','goaljournal'):
    assert '/performance-journal' in screen and 'useRefreshData(load)' in screen, 'Performance journal missing API/refresh integration'

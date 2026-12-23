@@ -1,3 +1,41 @@
+> **Phase 67 — Tested and repaired release:** [Verification results and safe upgrade guide](docs/PHASE67_AUDIT.md). All 156 current backend regression scripts and 13 frontend unit tests passed; all 75 URLs mounted at desktop and mobile widths. Retained MySQL schema is byte-identical to Phase 66.
+
+> **Phase 66 — Targeted feature cleanup:** [Read the migration, backup and verification guide](docs/PHASE66_CLEANUP.md) before upgrading an existing database. The current schema retains 311 tables.
+
+> **Phase 65 — Targeted feature cleanup:** [Read the migration, backup and scope guide](docs/PHASE65_CLEANUP.md) before upgrading an existing database. The current schema retains 319 tables and all core modules.
+
+> **Phase 64 — Borderless calendar:** [Calendar layout and verification guide](docs/PHASE64_CALENDAR_LAYOUT.md). Removes the outer month, selected-day and agenda cards without modifying the original backgrounds, calendar functionality or database.
+
+> **Phase 63 — Professional profile arrangement:** [Profile layout and verification guide](docs/PHASE63_PROFILE_LAYOUT.md). Aligns the four professional fields, timezone search/selection and photo actions, with responsive card-width layout. No schema migration, background change or record reset is needed when upgrading from Phase 62.
+
+> **Phase 62 — Targeted HRM cleanup:** [Read the upgrade and backup instructions](docs/PHASE62_CLEANUP.md) before starting the updated application against an existing database. The screenshot features are retired in the UI, API and fresh schema. Use the explicit cleanup tool to remove their existing records; no full reset, employee deletion or MySQL volume removal is required. The original background and shared UI are unchanged. Release notes below describe historical versions.
+
+> **Phase 61** · [Consistent text, buttons and form controls](docs/PHASE61_UI.md) across SASS HRM Main. Includes the [browser layout results](docs/PHASE61_LAYOUT_RESULTS.json) and a Windows verification script. The existing backgrounds and database are unchanged.
+
+> **SASS HRM Main + Phase 60:** This is a separate upgraded copy of SASS HRM Main.
+> It retains the Main email setup and adds the Phase 60 workspace repairs. See
+> [merge notes and staging checks](docs/MAIN_PHASE60_MERGE.md).
+
+> **Phase 60:** [Notification inbox repair](docs/PHASE60_NOTIFICATION_REPAIR.md): refresh the bell and inbox without a full page reload, and optionally notify active accounts when publishing announcements. No schema migration.
+
+> **Phase 59:** [Database checks, consent evidence and correction reviews](docs/PHASE59_DATA_QUALITY_AND_PRIVACY.md): count-only batches, append-only evidence, and independent correction decisions. No profile edits or database migration.
+
+> **Phase 58:** [Employee data-export reviews and retention settings](docs/PHASE58_EXPORT_AND_RETENTION_REVIEWS.md): independent decisions, audit history, saved recorded-date filters and protected rule totals. No exports, deletion, hold enforcement, or schema migration.
+
+> **Phase 57:** [Advisory retention rules and retention-hold requests](docs/PHASE57_ADVISORY_RETENTION.md): searchable registers, saved HR views, protected flags, and independent decisions. No deletion, hold enforcement, or schema migration.
+
+> **Phase 56:** Independent data-access request editing, review queues, saved views and stale-decision protection. See [release notes](docs/PHASE56_INDEPENDENT_ACCESS_REVIEWS.md). No permissions, exports or database migration.
+
+> **Phase 55:** Coverage handover task editing, role-safe reassignment, overdue filters, saved personal views, and audit history. See [coverage handover notes](docs/PHASE55_COVERAGE_HANDOVER.md). No database migration.
+
+> **Phase 54:** Workspace reconnect, protected personal settings edits, and payroll build fixes. See [verification and staging checks](docs/PHASE54_VERIFICATION.md). No production deployment or database migration.
+
+> **Phase 52:** Manual connector health, synchronization batch and error record management in Database readiness. See [release notes](docs/PHASE52_MANAGEMENT.md) and `VERIFY_PHASE52.bat`. No automated external integrations.
+
+> **Phase 51:** HR offer approval management and external offer response history. See [release notes](docs/PHASE51_MANAGEMENT.md) and `VERIFY_PHASE51.bat`. No automatic offer sending or hiring-stage changes.
+
+> **Phase 49:** Compensation component planning management (HR-only catalog and employee assignments). See [release notes](docs/PHASE49_MANAGEMENT.md) and `VERIFY_PHASE49.bat`. Planning data does not alter existing payroll calculations.
+
 > **Upload audit:** Use **Administration settings → Company setup, HRIS import & upload readiness** to see file types, limits and prerequisites. See [Upload audit release notes](UPLOAD_AUDIT_RELEASE_NOTES.md).
 
 **30 November 2026:** See the [current consolidation and regression audit](CONSOLIDATION_AUDIT_2026-11-30.md) for the unified controls, verification and deployment safeguards.

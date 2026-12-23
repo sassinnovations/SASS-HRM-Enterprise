@@ -1,0 +1,60 @@
+"""Isolated Phase 30 review workflows; never run against an existing database."""
+import os,re,tempfile
+from pathlib import Path
+from datetime import timedelta
+from fastapi.testclient import TestClient
+engine='mysql' if os.getenv('SASS_HRM_DISPOSABLE_MYSQL_TEST')=='1' else 'sqlite'
+if engine=='mysql':
+    assert re.fullmatch(r'sass_hrm_test_[0-9a-f]{12}',os.getenv('MYSQL_DATABASE','')) and os.getenv('MYSQL_HOST')=='127.0.0.1' and os.getenv('MYSQL_USER')=='sass_test'
+    from mysql_backend import raw_mysql_connection
+    raw=raw_mysql_connection()
+    try:
+        with raw.cursor() as cur:
+            cur.execute('SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema=DATABASE()')
+            assert cur.fetchone()['n']==0,'Refusing nonempty database'
+    finally:raw.close()
+os.environ.update(DB_ENGINE=engine,SASS_HRM_TESTING='1',JWT_SECRET='synthetic-learning-test-0123456789abcdef0123456789',AI_COPILOT_GENERATION='0')
+with tempfile.TemporaryDirectory() as tmp:
+    os.environ['DATABASE_PATH']=str(Path(tmp)/'test.sqlite')
+    import main,attendance_evidence_reviews as workflows
+    from leave_rules import leave_today
+    with TestClient(main.app,raise_server_exceptions=False) as client:
+        ids={}
+        with main.db() as c:
+            for code,role in [('LRVA','admin'),('LRVB','admin'),('LRVE','employee'),('LRVO','employee')]:
+                ids[code]=c.execute('INSERT INTO employees(code,name,email,role,designation,department,location,join_date,password_hash,account_active) VALUES(?,?,?,?,?,?,?,?,?,1)',(code,code,code.lower()+'@test.invalid',role,'QA','QA','Office','2026-01-01',main.hash_password('SyntheticPersonnel123!'))).lastrowid
+            eid=ids['LRVE']; other=ids['LRVO']; today=leave_today(c)
+            aid=c.execute('INSERT INTO attendance(employee_id,day,status,check_in) VALUES(?,?,?,?)',(eid,'2025-01-02','Present','09:00')).lastrowid
+        def login(code):
+            r=client.post('/api/auth/login',json={'email':code.lower()+'@test.invalid','password':'SyntheticPersonnel123!'})
+            assert r.status_code==200,r.text
+            return {'Authorization':'Bearer '+r.json()['token']}
+        a,b,e,o=map(login,ids);base='/api/personnel-reviews'
+        def req(method,path,body=None,h=a,expected=200):
+            r=client.request(method,base+path,headers=h,json=body);assert r.status_code==expected,(method,path,r.status_code,r.text);return r.json() if expected!=500 else None
+        assert req('GET',f'/attendance-evidence-parents/{eid}')[0]['id']==aid
+        assert req('GET',f'/attendance-evidence-parents/{other}')==[]
+        cases=[('attendance-exceptions',{'attendance_id':aid,'case_type':'Missing time','review_note':'Review needed'},{'status':'Resolved','review_note':'Evidence reviewed'}),('location-exceptions',{'attendance_id':aid,'site_code':'OFFICE','exception_reason':'Manual site review'},{'review_status':'Approved'})]
+        for kind,body,decision in cases:
+            p=f'/{kind}/{eid}'
+            req('GET',p,h={},expected=401);req('GET',p,h=e,expected=403);req('POST',p,body,h=e,expected=403)
+            if 'attendance_id' in body:req('POST',f'/{kind}/{other}',body,expected=422)
+            else:
+                req('POST',p,{**body,'requested_time':'24:00'},expected=422)
+                req('POST',p,{**body,'work_day':str(today+timedelta(days=1))},expected=422)
+            rid=req('POST',p,body,expected=201)['id'];path=p+'/'+str(rid)
+            req('POST',p,body,expected=409)
+            req('PUT',f'/{kind}/{other}/{rid}',decision,expected=404)
+            if kind!='attendance-exceptions':req('PUT',path,decision,expected=403)
+            original=workflows.audit
+            try:
+                def fail(*args,**kwargs):raise RuntimeError('Synthetic audit failure')
+                workflows.audit=fail;req('PUT',path,decision,h=b,expected=500)
+            finally:workflows.audit=original
+            assert req('GET',p)[0]['id']==rid
+            req('PUT',path,decision,h=b);req('PUT',path,decision,h=b,expected=409)
+        with main.db() as c:
+            row=c.execute('SELECT check_in,check_out,status FROM attendance WHERE id=?',(aid,)).fetchone()
+            assert row['check_in']=='09:00' and row['check_out'] is None and row['status']=='Present'
+            assert c.execute("SELECT COUNT(*) AS n FROM audit_events WHERE action LIKE 'phase30.%'").fetchone()['n']==4
+        print('PASS: Phase 30 attendance evidence, permissions, ownership, duplicate prevention, finalization, rollback and unchanged attendance')

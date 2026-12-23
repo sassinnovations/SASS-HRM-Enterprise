@@ -15,3 +15,7 @@ backups
 *.zip
 *.log
 *.dump
+
+# Local verification output and historical documentation
+verification_phase*
+docs/PHASE*_TEST_LOGS

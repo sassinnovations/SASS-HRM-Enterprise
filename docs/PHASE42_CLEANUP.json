@@ -1,0 +1,1268 @@
+{
+  "base": "Phase 41",
+  "release": "Phase 42 cleanup",
+  "original_file_count": 1496,
+  "original_root_file_count": 346,
+  "original_root_batch_count": 181,
+  "historical_logs_removed": [
+    "docs/PHASE10_TEST_LOGS/ai_copilot_v9_test.py.log",
+    "docs/PHASE10_TEST_LOGS/account_password_v33_test.py.log",
+    "docs/PHASE10_TEST_LOGS/accounts_v25_test.py.log",
+    "docs/PHASE10_TEST_LOGS/mysql_schema_status_test.py.log",
+    "docs/PHASE10_TEST_LOGS/results.json",
+    "docs/PHASE10_TEST_LOGS/calendar_v27_test.py.log",
+    "docs/PHASE10_TEST_LOGS/targeted_results.json",
+    "docs/PHASE10_TEST_LOGS/ai_conversation_test.py.log",
+    "docs/PHASE10_TEST_LOGS/account_identity_v43_test.py.log",
+    "docs/PHASE10_TEST_LOGS/phase10_workflow_test.py.log",
+    "docs/PHASE10_TEST_LOGS/ai_copilot_v8_test.py.log",
+    "docs/PHASE10_TEST_LOGS/ai_copilot_v5_test.py.log",
+    "docs/PHASE10_TEST_LOGS/ai_copilot_v7_test.py.log",
+    "docs/PHASE10_TEST_LOGS/ai_copilot_v6_test.py.log",
+    "docs/PHASE10_TEST_LOGS/data_quality_import_schema_test.py.log",
+    "docs/PHASE10_TEST_LOGS/admin_developer_test.py.log",
+    "docs/PHASE10_TEST_LOGS/calendar_official_range_test.py.log",
+    "docs/PHASE10_TEST_LOGS/compensation_settings_v32_test.py.log",
+    "docs/PHASE10_TEST_LOGS/compensation_ops_test.py.log",
+    "docs/PHASE10_TEST_LOGS/create_admin_launcher_test.py.log",
+    "docs/PHASE10_TEST_LOGS/asset_management_test.py.log",
+    "docs/PHASE10_TEST_LOGS/candidate_library_test.py.log",
+    "docs/PHASE10_TEST_LOGS/admin_settings_v34_test.py.log",
+    "docs/PHASE10_TEST_LOGS/feature_records_phase5_test.py.log",
+    "docs/PHASE10_TEST_LOGS/ai_assistant_v4_test.py.log",
+    "docs/PHASE10_TEST_LOGS/approval_inbox_controls_test.py.log",
+    "docs/PHASE10_TEST_LOGS/mysql_connection_audit_test.py.log",
+    "docs/PHASE10_TEST_LOGS/job_descriptions_test.py.log",
+    "docs/PHASE10_TEST_LOGS/account_permanent_deletion_test.py.log",
+    "docs/PHASE10_TEST_LOGS/country_tax_calculator_test.py.log",
+    "docs/PHASE10_TEST_LOGS/database_workflow_integration_test.py.log",
+    "docs/PHASE10_TEST_LOGS/biometric_attendance_test.py.log",
+    "docs/PHASE11_TEST_LOGS/page_routing.log",
+    "docs/PHASE11_TEST_LOGS/mysql_schema_status_test.py.log",
+    "docs/PHASE11_TEST_LOGS/real_baseline_test.py.log",
+    "docs/PHASE11_TEST_LOGS/phase10_workflow_test.py.log",
+    "docs/PHASE11_TEST_LOGS/phase11_workflow_test.py.log",
+    "docs/PHASE11_TEST_LOGS/route_audit_test.py.log",
+    "docs/PHASE11_TEST_LOGS/ai_copilot_test.py.log",
+    "docs/PHASE11_TEST_LOGS/compensation_settings_v32_test.py.log",
+    "docs/PHASE11_TEST_LOGS/phase9_workflow_test.py.log",
+    "docs/PHASE11_TEST_LOGS/compensation_ops_test.py.log",
+    "docs/PHASE11_TEST_LOGS/mysql_sql_compat_test.py.log",
+    "docs/PHASE11_TEST_LOGS/feature_links.log",
+    "docs/PHASE11_TEST_LOGS/live_mysql.log",
+    "docs/PHASE11_TEST_LOGS/frontend_syntax.log",
+    "docs/PHASE11_TEST_LOGS/database_coverage.log",
+    "docs/PHASE11_TEST_LOGS/feature_pages.log",
+    "docs/PHASE11_TEST_LOGS/mysql_connection_audit_test.py.log",
+    "docs/PHASE11_TEST_LOGS/feature_records_phase8_test.py.log",
+    "docs/PHASE11_TEST_LOGS/feature_screen_integrations_test.py.log",
+    "docs/PHASE11_TEST_LOGS/full_mysql_schema_test.py.log",
+    "docs/PHASE11_TEST_LOGS/schema_unit_tests.log",
+    "docs/PHASE11_TEST_LOGS/npm_restore.log",
+    "docs/PHASE7_TEST_LOGS/official_work_details_all_roles_test.py.log",
+    "docs/PHASE7_TEST_LOGS/expense_management_test.py.log",
+    "docs/PHASE7_TEST_LOGS/mysql_feature_schema_integrity_test.py.log",
+    "docs/PHASE7_TEST_LOGS/ai_copilot_v9_test.py.log",
+    "docs/PHASE7_TEST_LOGS/check-page-routing.py.log",
+    "docs/PHASE7_TEST_LOGS/mysql_advanced_extension_test.py.log",
+    "docs/PHASE7_TEST_LOGS/account_password_v33_test.py.log",
+    "docs/PHASE7_TEST_LOGS/security_center_v45_test.py.log",
+    "docs/PHASE7_TEST_LOGS/work_catalog_test.py.log",
+    "docs/PHASE7_TEST_LOGS/hiring_pipeline_test.py.log",
+    "docs/PHASE7_TEST_LOGS/module_excel_center_test.py.log",
+    "docs/PHASE7_TEST_LOGS/consolidated_catalog_crud_test.py.log",
+    "docs/PHASE7_TEST_LOGS/audit_feature_links.py.log",
+    "docs/PHASE7_TEST_LOGS/feature_consolidation_crud_test.py.log",
+    "docs/PHASE7_TEST_LOGS/accounts_v25_test.py.log",
+    "docs/PHASE7_TEST_LOGS/inbox_unified_settings_test.py.log",
+    "docs/PHASE7_TEST_LOGS/mysql_schema_status_test.py.log",
+    "docs/PHASE7_TEST_LOGS/mysql_workflow_extension_test.py.log",
+    "docs/PHASE7_TEST_LOGS/mysql_schema_status_rerun.log",
+    "docs/PHASE7_TEST_LOGS/results.json",
+    "docs/PHASE7_TEST_LOGS/file_upload_settings_test.py.log",
+    "docs/PHASE7_TEST_LOGS/payroll_workbench_controls_test.py.log",
+    "docs/PHASE7_TEST_LOGS/check-cross-module-reliability.py.log",
+    "docs/PHASE7_TEST_LOGS/mysql_readiness_test.py.log",
+    "docs/PHASE7_TEST_LOGS/calendar_v27_test.py.log",
+    "docs/PHASE7_TEST_LOGS/exports_v24_test.py.log",
+    "docs/PHASE7_TEST_LOGS/world_timezone_catalog_test.py.log",
+    "docs/PHASE7_TEST_LOGS/merged_release_test.py.log",
+    "docs/PHASE7_TEST_LOGS/database_feature_coverage.log",
+    "docs/PHASE7_TEST_LOGS/real_baseline_test.py.log",
+    "docs/PHASE7_TEST_LOGS/ai_conversation_test.py.log",
+    "docs/PHASE7_TEST_LOGS/account_identity_v43_test.py.log",
+    "docs/PHASE7_TEST_LOGS/organization_workspace_crud_test.py.log",
+    "docs/PHASE7_TEST_LOGS/audit_feature_registry.py.log",
+    "docs/PHASE7_TEST_LOGS/feature_records_test.py.log",
+    "docs/PHASE7_TEST_LOGS/ai_copilot_v8_test.py.log",
+    "docs/PHASE7_TEST_LOGS/data_quality_import_test.py.log",
+    "docs/PHASE7_TEST_LOGS/official_work_details_edit_test.py.log",
+    "docs/PHASE7_TEST_LOGS/culture_ops_test.py.log",
+    "docs/PHASE7_TEST_LOGS/workflow_reminders_v35_test.py.log",
+    "docs/PHASE7_TEST_LOGS/mysql_install_bundle_test.py.log",
+    "docs/PHASE7_TEST_LOGS/ai_copilot_v5_test.py.log",
+    "docs/PHASE7_TEST_LOGS/verify-api-version-alignment.py.log",
+    "docs/PHASE7_TEST_LOGS/ai_copilot_v7_test.py.log",
+    "docs/PHASE7_TEST_LOGS/performance_v39_test.py.log",
+    "docs/PHASE7_TEST_LOGS/feature_records_phase7_test.py.log",
+    "docs/PHASE7_TEST_LOGS/ai_copilot_v6_test.py.log",
+    "docs/PHASE7_TEST_LOGS/workforce_planning_v36_test.py.log",
+    "docs/PHASE7_TEST_LOGS/global_search_v37_test.py.log",
+    "docs/PHASE7_TEST_LOGS/enterprise_feature_data_test.py.log",
+    "docs/PHASE7_TEST_LOGS/route_audit_test.py.log",
+    "docs/PHASE7_TEST_LOGS/module_mysql_provisioning_test.py.log",
+    "docs/PHASE7_TEST_LOGS/organization_settings_v26_test.py.log",
+    "docs/PHASE7_TEST_LOGS/data_quality_import_schema_test.py.log",
+    "docs/PHASE7_TEST_LOGS/service_center_test.py.log",
+    "docs/PHASE7_TEST_LOGS/railway_mysql_env_test.py.log",
+    "docs/PHASE7_TEST_LOGS/check-feature-pages.py.log",
+    "docs/PHASE7_TEST_LOGS/ai_copilot_test.py.log",
+    "docs/PHASE7_TEST_LOGS/admin_developer_test.py.log",
+    "docs/PHASE7_TEST_LOGS/feature_records_phase3_test.py.log",
+    "docs/PHASE7_TEST_LOGS/identity_mail_test.py.log",
+    "docs/PHASE7_TEST_LOGS/calendar_official_range_test.py.log",
+    "docs/PHASE7_TEST_LOGS/check-single-refresh.py.log",
+    "docs/PHASE7_TEST_LOGS/compensation_settings_v32_test.py.log",
+    "docs/PHASE7_TEST_LOGS/workspace_sources_contract_test.py.log",
+    "docs/PHASE7_TEST_LOGS/http_500_health_test.py.log",
+    "docs/PHASE7_TEST_LOGS/compensation_ops_test.py.log",
+    "docs/PHASE7_TEST_LOGS/feature_records_extended_test.py.log",
+    "docs/PHASE7_TEST_LOGS/workspace_database_readiness_test.py.log",
+    "docs/PHASE7_TEST_LOGS/create_admin_launcher_test.py.log",
+    "docs/PHASE7_TEST_LOGS/asset_management_test.py.log",
+    "docs/PHASE7_TEST_LOGS/mysql_connection_audit_rerun.log",
+    "docs/PHASE7_TEST_LOGS/payroll_delete_test.py.log",
+    "docs/PHASE7_TEST_LOGS/feature_records_phase6_test.py.log",
+    "docs/PHASE7_TEST_LOGS/service_view_settings_test.py.log",
+    "docs/PHASE7_TEST_LOGS/upload_audit_regression_test.py.log",
+    "docs/PHASE7_TEST_LOGS/mysql_evidence_extension_test.py.log",
+    "docs/PHASE7_TEST_LOGS/candidate_library_test.py.log",
+    "docs/PHASE7_TEST_LOGS/document_attachments_test.py.log",
+    "docs/PHASE7_TEST_LOGS/feature_records_phase4_test.py.log",
+    "docs/PHASE7_TEST_LOGS/frontend_dependency_restore.log",
+    "docs/PHASE7_TEST_LOGS/self_service_v31_test.py.log",
+    "docs/PHASE7_TEST_LOGS/mysql_sql_compat_test.py.log",
+    "docs/PHASE7_TEST_LOGS/mysql_operations21_extension_test.py.log",
+    "docs/PHASE7_TEST_LOGS/culture_suite_test.py.log",
+    "docs/PHASE7_TEST_LOGS/performance_growth_v40_test.py.log",
+    "docs/PHASE7_TEST_LOGS/enterprise_workflow_data_test.py.log",
+    "docs/PHASE7_TEST_LOGS/leave_management_test.py.log",
+    "docs/PHASE7_TEST_LOGS/admin_settings_v34_test.py.log",
+    "docs/PHASE7_TEST_LOGS/signup_v46_test.py.log",
+    "docs/PHASE7_TEST_LOGS/feature_records_phase5_test.py.log",
+    "docs/PHASE7_TEST_LOGS/profile_v29_test.py.log",
+    "docs/PHASE7_TEST_LOGS/ai_assistant_v4_test.py.log",
+    "docs/PHASE7_TEST_LOGS/hiring_stage_settings_test.py.log",
+    "docs/PHASE7_TEST_LOGS/mysql_planning_extension_test.py.log",
+    "docs/PHASE7_TEST_LOGS/schema_repair_v441_test.py.log",
+    "docs/PHASE7_TEST_LOGS/check-all-screens-v21.py.log",
+    "docs/PHASE7_TEST_LOGS/approval_inbox_controls_test.py.log",
+    "docs/PHASE7_TEST_LOGS/job_descriptions_million_test.py.log",
+    "docs/PHASE7_TEST_LOGS/workspace_v30_test.py.log",
+    "docs/PHASE7_TEST_LOGS/mysql_connection_audit_test.py.log",
+    "docs/PHASE7_TEST_LOGS/mysql_control_extension_test.py.log",
+    "docs/PHASE7_TEST_LOGS/organization_setup_test.py.log",
+    "docs/PHASE7_TEST_LOGS/feature_screen_integrations_test.py.log",
+    "docs/PHASE7_TEST_LOGS/mysql_operational_extension_test.py.log",
+    "docs/PHASE7_TEST_LOGS/training_unit_progress_test.py.log",
+    "docs/PHASE7_TEST_LOGS/job_descriptions_test.py.log",
+    "docs/PHASE7_TEST_LOGS/account_permanent_deletion_test.py.log",
+    "docs/PHASE7_TEST_LOGS/talent_v281_test.py.log",
+    "docs/PHASE7_TEST_LOGS/data_quality_v38_test.py.log",
+    "docs/PHASE7_TEST_LOGS/performance_actions_v41_test.py.log",
+    "docs/PHASE7_TEST_LOGS/employee_services_v20_test.py.log",
+    "docs/PHASE7_TEST_LOGS/performance_journal_v42_test.py.log",
+    "docs/PHASE7_TEST_LOGS/profile_photo_v44_test.py.log",
+    "docs/PHASE7_TEST_LOGS/employee_directory_code_edit_test.py.log",
+    "docs/PHASE7_TEST_LOGS/leave_policy_controls_test.py.log",
+    "docs/PHASE7_TEST_LOGS/country_tax_calculator_test.py.log",
+    "docs/PHASE7_TEST_LOGS/full_mysql_schema_test.py.log",
+    "docs/PHASE7_TEST_LOGS/payroll_esi_review_test.py.log",
+    "docs/PHASE7_TEST_LOGS/runtime_diagnostics_test.py.log",
+    "docs/PHASE7_TEST_LOGS/leave_categories_test.py.log",
+    "docs/PHASE7_TEST_LOGS/workspace_journey_test.py.log",
+    "docs/PHASE7_TEST_LOGS/talent_ops_test.py.log",
+    "docs/PHASE7_TEST_LOGS/database_workflow_integration_test.py.log",
+    "docs/PHASE7_TEST_LOGS/biometric_attendance_test.py.log",
+    "docs/PHASE8_TEST_LOGS/official_work_details_all_roles_test.py.log",
+    "docs/PHASE8_TEST_LOGS/expense_management_test.py.log",
+    "docs/PHASE8_TEST_LOGS/mysql_feature_schema_integrity_test.py.log",
+    "docs/PHASE8_TEST_LOGS/ai_copilot_v9_test.py.log",
+    "docs/PHASE8_TEST_LOGS/check-page-routing.py.log",
+    "docs/PHASE8_TEST_LOGS/mysql_advanced_extension_test.py.log",
+    "docs/PHASE8_TEST_LOGS/account_password_v33_test.py.log",
+    "docs/PHASE8_TEST_LOGS/security_center_v45_test.py.log",
+    "docs/PHASE8_TEST_LOGS/work_catalog_test.py.log",
+    "docs/PHASE8_TEST_LOGS/hiring_pipeline_test.py.log",
+    "docs/PHASE8_TEST_LOGS/module_excel_center_test.py.log",
+    "docs/PHASE8_TEST_LOGS/consolidated_catalog_crud_test.py.log",
+    "docs/PHASE8_TEST_LOGS/audit_feature_links.py.log",
+    "docs/PHASE8_TEST_LOGS/feature_consolidation_crud_test.py.log",
+    "docs/PHASE8_TEST_LOGS/accounts_v25_test.py.log",
+    "docs/PHASE8_TEST_LOGS/inbox_unified_settings_test.py.log",
+    "docs/PHASE8_TEST_LOGS/mysql_schema_status_test.py.log",
+    "docs/PHASE8_TEST_LOGS/mysql_workflow_extension_test.py.log",
+    "docs/PHASE8_TEST_LOGS/results.json",
+    "docs/PHASE8_TEST_LOGS/file_upload_settings_test.py.log",
+    "docs/PHASE8_TEST_LOGS/payroll_workbench_controls_test.py.log",
+    "docs/PHASE8_TEST_LOGS/check-cross-module-reliability.py.log",
+    "docs/PHASE8_TEST_LOGS/mysql_readiness_test.py.log",
+    "docs/PHASE8_TEST_LOGS/calendar_v27_test.py.log",
+    "docs/PHASE8_TEST_LOGS/exports_v24_test.py.log",
+    "docs/PHASE8_TEST_LOGS/world_timezone_catalog_test.py.log",
+    "docs/PHASE8_TEST_LOGS/merged_release_test.py.log",
+    "docs/PHASE8_TEST_LOGS/database_feature_coverage.log",
+    "docs/PHASE8_TEST_LOGS/real_baseline_test.py.log",
+    "docs/PHASE8_TEST_LOGS/ai_conversation_test.py.log",
+    "docs/PHASE8_TEST_LOGS/account_identity_v43_test.py.log",
+    "docs/PHASE8_TEST_LOGS/organization_workspace_crud_test.py.log",
+    "docs/PHASE8_TEST_LOGS/audit_feature_registry.py.log",
+    "docs/PHASE8_TEST_LOGS/feature_records_test.py.log",
+    "docs/PHASE8_TEST_LOGS/ai_copilot_v8_test.py.log",
+    "docs/PHASE8_TEST_LOGS/data_quality_import_test.py.log",
+    "docs/PHASE8_TEST_LOGS/official_work_details_edit_test.py.log",
+    "docs/PHASE8_TEST_LOGS/culture_ops_test.py.log",
+    "docs/PHASE8_TEST_LOGS/workflow_reminders_v35_test.py.log",
+    "docs/PHASE8_TEST_LOGS/mysql_install_bundle_test.py.log",
+    "docs/PHASE8_TEST_LOGS/ai_copilot_v5_test.py.log",
+    "docs/PHASE8_TEST_LOGS/verify-api-version-alignment.py.log",
+    "docs/PHASE8_TEST_LOGS/ai_copilot_v7_test.py.log",
+    "docs/PHASE8_TEST_LOGS/performance_v39_test.py.log",
+    "docs/PHASE8_TEST_LOGS/feature_records_phase7_test.py.log",
+    "docs/PHASE8_TEST_LOGS/ai_copilot_v6_test.py.log",
+    "docs/PHASE8_TEST_LOGS/workforce_planning_v36_test.py.log",
+    "docs/PHASE8_TEST_LOGS/global_search_v37_test.py.log",
+    "docs/PHASE8_TEST_LOGS/enterprise_feature_data_test.py.log",
+    "docs/PHASE8_TEST_LOGS/route_audit_test.py.log",
+    "docs/PHASE8_TEST_LOGS/module_mysql_provisioning_test.py.log",
+    "docs/PHASE8_TEST_LOGS/organization_settings_v26_test.py.log",
+    "docs/PHASE8_TEST_LOGS/data_quality_import_schema_test.py.log",
+    "docs/PHASE8_TEST_LOGS/service_center_test.py.log",
+    "docs/PHASE8_TEST_LOGS/railway_mysql_env_test.py.log",
+    "docs/PHASE8_TEST_LOGS/feature_records_extended_test.retry.log",
+    "docs/PHASE8_TEST_LOGS/check-feature-pages.py.log",
+    "docs/PHASE8_TEST_LOGS/ai_copilot_test.py.log",
+    "docs/PHASE8_TEST_LOGS/admin_developer_test.py.log",
+    "docs/PHASE8_TEST_LOGS/feature_records_phase3_test.py.log",
+    "docs/PHASE8_TEST_LOGS/identity_mail_test.py.log",
+    "docs/PHASE8_TEST_LOGS/calendar_official_range_test.py.log",
+    "docs/PHASE8_TEST_LOGS/check-single-refresh.py.log",
+    "docs/PHASE8_TEST_LOGS/compensation_settings_v32_test.py.log",
+    "docs/PHASE8_TEST_LOGS/workspace_sources_contract_test.py.log",
+    "docs/PHASE8_TEST_LOGS/http_500_health_test.py.log",
+    "docs/PHASE8_TEST_LOGS/compensation_ops_test.py.log",
+    "docs/PHASE8_TEST_LOGS/feature_records_extended_test.py.log",
+    "docs/PHASE8_TEST_LOGS/workspace_database_readiness_test.py.log",
+    "docs/PHASE8_TEST_LOGS/create_admin_launcher_test.py.log",
+    "docs/PHASE8_TEST_LOGS/asset_management_test.py.log",
+    "docs/PHASE8_TEST_LOGS/payroll_delete_test.py.log",
+    "docs/PHASE8_TEST_LOGS/feature_records_phase6_test.py.log",
+    "docs/PHASE8_TEST_LOGS/service_view_settings_test.py.log",
+    "docs/PHASE8_TEST_LOGS/upload_audit_regression_test.py.log",
+    "docs/PHASE8_TEST_LOGS/mysql_evidence_extension_test.py.log",
+    "docs/PHASE8_TEST_LOGS/candidate_library_test.py.log",
+    "docs/PHASE8_TEST_LOGS/document_attachments_test.py.log",
+    "docs/PHASE8_TEST_LOGS/feature_records_phase4_test.py.log",
+    "docs/PHASE8_TEST_LOGS/frontend_dependency_restore.log",
+    "docs/PHASE8_TEST_LOGS/self_service_v31_test.py.log",
+    "docs/PHASE8_TEST_LOGS/mysql_sql_compat_test.py.log",
+    "docs/PHASE8_TEST_LOGS/mysql_operations21_extension_test.py.log",
+    "docs/PHASE8_TEST_LOGS/culture_suite_test.py.log",
+    "docs/PHASE8_TEST_LOGS/performance_growth_v40_test.py.log",
+    "docs/PHASE8_TEST_LOGS/enterprise_workflow_data_test.py.log",
+    "docs/PHASE8_TEST_LOGS/leave_management_test.py.log",
+    "docs/PHASE8_TEST_LOGS/admin_settings_v34_test.py.log",
+    "docs/PHASE8_TEST_LOGS/signup_v46_test.py.log",
+    "docs/PHASE8_TEST_LOGS/feature_records_phase5_test.py.log",
+    "docs/PHASE8_TEST_LOGS/profile_v29_test.py.log",
+    "docs/PHASE8_TEST_LOGS/ai_assistant_v4_test.py.log",
+    "docs/PHASE8_TEST_LOGS/hiring_stage_settings_test.py.log",
+    "docs/PHASE8_TEST_LOGS/mysql_planning_extension_test.py.log",
+    "docs/PHASE8_TEST_LOGS/schema_repair_v441_test.py.log",
+    "docs/PHASE8_TEST_LOGS/check-all-screens-v21.py.log",
+    "docs/PHASE8_TEST_LOGS/approval_inbox_controls_test.py.log",
+    "docs/PHASE8_TEST_LOGS/job_descriptions_million_test.py.log",
+    "docs/PHASE8_TEST_LOGS/workspace_v30_test.py.log",
+    "docs/PHASE8_TEST_LOGS/mysql_connection_audit_test.py.log",
+    "docs/PHASE8_TEST_LOGS/mysql_control_extension_test.py.log",
+    "docs/PHASE8_TEST_LOGS/organization_setup_test.py.log",
+    "docs/PHASE8_TEST_LOGS/feature_records_phase8_test.py.log",
+    "docs/PHASE8_TEST_LOGS/feature_screen_integrations_test.py.log",
+    "docs/PHASE8_TEST_LOGS/mysql_operational_extension_test.py.log",
+    "docs/PHASE8_TEST_LOGS/training_unit_progress_test.py.log",
+    "docs/PHASE8_TEST_LOGS/job_descriptions_test.py.log",
+    "docs/PHASE8_TEST_LOGS/account_permanent_deletion_test.py.log",
+    "docs/PHASE8_TEST_LOGS/talent_v281_test.py.log",
+    "docs/PHASE8_TEST_LOGS/data_quality_v38_test.py.log",
+    "docs/PHASE8_TEST_LOGS/performance_actions_v41_test.py.log",
+    "docs/PHASE8_TEST_LOGS/employee_services_v20_test.py.log",
+    "docs/PHASE8_TEST_LOGS/performance_journal_v42_test.py.log",
+    "docs/PHASE8_TEST_LOGS/profile_photo_v44_test.py.log",
+    "docs/PHASE8_TEST_LOGS/employee_directory_code_edit_test.py.log",
+    "docs/PHASE8_TEST_LOGS/leave_policy_controls_test.py.log",
+    "docs/PHASE8_TEST_LOGS/country_tax_calculator_test.py.log",
+    "docs/PHASE8_TEST_LOGS/full_mysql_schema_test.py.log",
+    "docs/PHASE8_TEST_LOGS/payroll_esi_review_test.py.log",
+    "docs/PHASE8_TEST_LOGS/runtime_diagnostics_test.py.log",
+    "docs/PHASE8_TEST_LOGS/leave_categories_test.py.log",
+    "docs/PHASE8_TEST_LOGS/workspace_journey_test.py.log",
+    "docs/PHASE8_TEST_LOGS/talent_ops_test.py.log",
+    "docs/PHASE8_TEST_LOGS/database_workflow_integration_test.py.log",
+    "docs/PHASE8_TEST_LOGS/biometric_attendance_test.py.log",
+    "docs/PHASE9_TEST_LOGS/official_work_details_all_roles_test.py.log",
+    "docs/PHASE9_TEST_LOGS/expense_management_test.py.log",
+    "docs/PHASE9_TEST_LOGS/mysql_feature_schema_integrity_test.py.log",
+    "docs/PHASE9_TEST_LOGS/ai_copilot_v9_test.py.log",
+    "docs/PHASE9_TEST_LOGS/check-page-routing.py.log",
+    "docs/PHASE9_TEST_LOGS/mysql_advanced_extension_test.py.log",
+    "docs/PHASE9_TEST_LOGS/account_password_v33_test.py.log",
+    "docs/PHASE9_TEST_LOGS/security_center_v45_test.py.log",
+    "docs/PHASE9_TEST_LOGS/work_catalog_test.py.log",
+    "docs/PHASE9_TEST_LOGS/hiring_pipeline_test.py.log",
+    "docs/PHASE9_TEST_LOGS/module_excel_center_test.py.log",
+    "docs/PHASE9_TEST_LOGS/consolidated_catalog_crud_test.py.log",
+    "docs/PHASE9_TEST_LOGS/audit_feature_links.py.log",
+    "docs/PHASE9_TEST_LOGS/feature_consolidation_crud_test.py.log",
+    "docs/PHASE9_TEST_LOGS/mysql_connection_audit_test.retry.log",
+    "docs/PHASE9_TEST_LOGS/accounts_v25_test.py.log",
+    "docs/PHASE9_TEST_LOGS/inbox_unified_settings_test.py.log",
+    "docs/PHASE9_TEST_LOGS/mysql_schema_status_test.py.log",
+    "docs/PHASE9_TEST_LOGS/mysql_workflow_extension_test.py.log",
+    "docs/PHASE9_TEST_LOGS/results.json",
+    "docs/PHASE9_TEST_LOGS/file_upload_settings_test.py.log",
+    "docs/PHASE9_TEST_LOGS/payroll_workbench_controls_test.py.log",
+    "docs/PHASE9_TEST_LOGS/check-cross-module-reliability.py.log",
+    "docs/PHASE9_TEST_LOGS/mysql_readiness_test.py.log",
+    "docs/PHASE9_TEST_LOGS/calendar_v27_test.py.log",
+    "docs/PHASE9_TEST_LOGS/exports_v24_test.py.log",
+    "docs/PHASE9_TEST_LOGS/world_timezone_catalog_test.py.log",
+    "docs/PHASE9_TEST_LOGS/merged_release_test.py.log",
+    "docs/PHASE9_TEST_LOGS/database_feature_coverage.log",
+    "docs/PHASE9_TEST_LOGS/real_baseline_test.py.log",
+    "docs/PHASE9_TEST_LOGS/ai_conversation_test.py.log",
+    "docs/PHASE9_TEST_LOGS/account_identity_v43_test.py.log",
+    "docs/PHASE9_TEST_LOGS/organization_workspace_crud_test.py.log",
+    "docs/PHASE9_TEST_LOGS/audit_feature_registry.py.log",
+    "docs/PHASE9_TEST_LOGS/feature_records_test.py.log",
+    "docs/PHASE9_TEST_LOGS/ai_copilot_v8_test.py.log",
+    "docs/PHASE9_TEST_LOGS/data_quality_import_test.py.log",
+    "docs/PHASE9_TEST_LOGS/official_work_details_edit_test.py.log",
+    "docs/PHASE9_TEST_LOGS/culture_ops_test.py.log",
+    "docs/PHASE9_TEST_LOGS/workflow_reminders_v35_test.py.log",
+    "docs/PHASE9_TEST_LOGS/mysql_install_bundle_test.py.log",
+    "docs/PHASE9_TEST_LOGS/ai_copilot_v5_test.py.log",
+    "docs/PHASE9_TEST_LOGS/verify-api-version-alignment.py.log",
+    "docs/PHASE9_TEST_LOGS/ai_copilot_v7_test.py.log",
+    "docs/PHASE9_TEST_LOGS/performance_v39_test.py.log",
+    "docs/PHASE9_TEST_LOGS/feature_records_phase7_test.py.log",
+    "docs/PHASE9_TEST_LOGS/ai_copilot_v6_test.py.log",
+    "docs/PHASE9_TEST_LOGS/workforce_planning_v36_test.py.log",
+    "docs/PHASE9_TEST_LOGS/global_search_v37_test.py.log",
+    "docs/PHASE9_TEST_LOGS/enterprise_feature_data_test.py.log",
+    "docs/PHASE9_TEST_LOGS/route_audit_test.py.log",
+    "docs/PHASE9_TEST_LOGS/module_mysql_provisioning_test.py.log",
+    "docs/PHASE9_TEST_LOGS/organization_settings_v26_test.py.log",
+    "docs/PHASE9_TEST_LOGS/data_quality_import_schema_test.py.log",
+    "docs/PHASE9_TEST_LOGS/service_center_test.py.log",
+    "docs/PHASE9_TEST_LOGS/railway_mysql_env_test.py.log",
+    "docs/PHASE9_TEST_LOGS/check-feature-pages.py.log",
+    "docs/PHASE9_TEST_LOGS/ai_copilot_test.py.log",
+    "docs/PHASE9_TEST_LOGS/admin_developer_test.py.log",
+    "docs/PHASE9_TEST_LOGS/feature_records_phase3_test.py.log",
+    "docs/PHASE9_TEST_LOGS/identity_mail_test.py.log",
+    "docs/PHASE9_TEST_LOGS/calendar_official_range_test.py.log",
+    "docs/PHASE9_TEST_LOGS/check-single-refresh.py.log",
+    "docs/PHASE9_TEST_LOGS/compensation_settings_v32_test.py.log",
+    "docs/PHASE9_TEST_LOGS/workspace_sources_contract_test.py.log",
+    "docs/PHASE9_TEST_LOGS/http_500_health_test.py.log",
+    "docs/PHASE9_TEST_LOGS/phase9_workflow_test.py.log",
+    "docs/PHASE9_TEST_LOGS/compensation_ops_test.py.log",
+    "docs/PHASE9_TEST_LOGS/feature_records_extended_test.py.log",
+    "docs/PHASE9_TEST_LOGS/workspace_database_readiness_test.py.log",
+    "docs/PHASE9_TEST_LOGS/create_admin_launcher_test.py.log",
+    "docs/PHASE9_TEST_LOGS/historical_merge_audit.log",
+    "docs/PHASE9_TEST_LOGS/asset_management_test.py.log",
+    "docs/PHASE9_TEST_LOGS/payroll_delete_test.py.log",
+    "docs/PHASE9_TEST_LOGS/feature_records_phase6_test.py.log",
+    "docs/PHASE9_TEST_LOGS/service_view_settings_test.py.log",
+    "docs/PHASE9_TEST_LOGS/upload_audit_regression_test.py.log",
+    "docs/PHASE9_TEST_LOGS/mysql_evidence_extension_test.py.log",
+    "docs/PHASE9_TEST_LOGS/candidate_library_test.py.log",
+    "docs/PHASE9_TEST_LOGS/document_attachments_test.py.log",
+    "docs/PHASE9_TEST_LOGS/feature_records_phase4_test.py.log",
+    "docs/PHASE9_TEST_LOGS/frontend_dependency_restore.log",
+    "docs/PHASE9_TEST_LOGS/self_service_v31_test.py.log",
+    "docs/PHASE9_TEST_LOGS/mysql_sql_compat_test.py.log",
+    "docs/PHASE9_TEST_LOGS/mysql_operations21_extension_test.py.log",
+    "docs/PHASE9_TEST_LOGS/live_mysql.log",
+    "docs/PHASE9_TEST_LOGS/culture_suite_test.py.log",
+    "docs/PHASE9_TEST_LOGS/performance_growth_v40_test.py.log",
+    "docs/PHASE9_TEST_LOGS/enterprise_workflow_data_test.py.log",
+    "docs/PHASE9_TEST_LOGS/leave_management_test.py.log",
+    "docs/PHASE9_TEST_LOGS/admin_settings_v34_test.py.log",
+    "docs/PHASE9_TEST_LOGS/frontend_syntax.log",
+    "docs/PHASE9_TEST_LOGS/signup_v46_test.py.log",
+    "docs/PHASE9_TEST_LOGS/feature_records_phase5_test.py.log",
+    "docs/PHASE9_TEST_LOGS/profile_v29_test.py.log",
+    "docs/PHASE9_TEST_LOGS/ai_assistant_v4_test.py.log",
+    "docs/PHASE9_TEST_LOGS/hiring_stage_settings_test.py.log",
+    "docs/PHASE9_TEST_LOGS/mysql_planning_extension_test.py.log",
+    "docs/PHASE9_TEST_LOGS/schema_repair_v441_test.py.log",
+    "docs/PHASE9_TEST_LOGS/check-all-screens-v21.py.log",
+    "docs/PHASE9_TEST_LOGS/mysql_schema_status_test.retry.log",
+    "docs/PHASE9_TEST_LOGS/approval_inbox_controls_test.py.log",
+    "docs/PHASE9_TEST_LOGS/job_descriptions_million_test.py.log",
+    "docs/PHASE9_TEST_LOGS/workspace_v30_test.py.log",
+    "docs/PHASE9_TEST_LOGS/mysql_connection_audit_test.py.log",
+    "docs/PHASE9_TEST_LOGS/mysql_control_extension_test.py.log",
+    "docs/PHASE9_TEST_LOGS/organization_setup_test.py.log",
+    "docs/PHASE9_TEST_LOGS/feature_records_phase8_test.py.log",
+    "docs/PHASE9_TEST_LOGS/feature_screen_integrations_test.py.log",
+    "docs/PHASE9_TEST_LOGS/mysql_operational_extension_test.py.log",
+    "docs/PHASE9_TEST_LOGS/training_unit_progress_test.py.log",
+    "docs/PHASE9_TEST_LOGS/job_descriptions_test.py.log",
+    "docs/PHASE9_TEST_LOGS/account_permanent_deletion_test.py.log",
+    "docs/PHASE9_TEST_LOGS/talent_v281_test.py.log",
+    "docs/PHASE9_TEST_LOGS/data_quality_v38_test.py.log",
+    "docs/PHASE9_TEST_LOGS/performance_actions_v41_test.py.log",
+    "docs/PHASE9_TEST_LOGS/employee_services_v20_test.py.log",
+    "docs/PHASE9_TEST_LOGS/performance_journal_v42_test.py.log",
+    "docs/PHASE9_TEST_LOGS/profile_photo_v44_test.py.log",
+    "docs/PHASE9_TEST_LOGS/employee_directory_code_edit_test.py.log",
+    "docs/PHASE9_TEST_LOGS/leave_policy_controls_test.py.log",
+    "docs/PHASE9_TEST_LOGS/country_tax_calculator_test.py.log",
+    "docs/PHASE9_TEST_LOGS/full_mysql_schema_test.py.log",
+    "docs/PHASE9_TEST_LOGS/payroll_esi_review_test.py.log",
+    "docs/PHASE9_TEST_LOGS/runtime_diagnostics_test.py.log",
+    "docs/PHASE9_TEST_LOGS/leave_categories_test.py.log",
+    "docs/PHASE9_TEST_LOGS/workspace_journey_test.py.log",
+    "docs/PHASE9_TEST_LOGS/talent_ops_test.py.log",
+    "docs/PHASE9_TEST_LOGS/database_workflow_integration_test.py.log",
+    "docs/PHASE9_TEST_LOGS/biometric_attendance_test.py.log"
+  ],
+  "root_documents_consolidated": [
+    "ACCOUNT_DELETION_VISIBILITY_FIX.md",
+    "ACCOUNT_PROVISIONING_PERMANENT_DELETE.md",
+    "ACCOUNT_SECURITY_CONTROLS.md",
+    "ADMIN_SIGNIN_ADVANCED_REPORTING.md",
+    "ADMIN_SIGNIN_REVIEW_UPGRADE.md",
+    "AI_ASSISTANT_V5_FUNCTION_UPGRADE_GUIDE.md",
+    "AI_BOT_V7_PENDING_WORK_AND_RAG_IMPORT_GUIDE.md",
+    "AI_BOT_V8_ALL_FEATURE_WORKFLOW_GUIDE.md",
+    "AI_BOT_V9_FEATURE_CONTROLS_RELEASE_GUIDE.md",
+    "AI_FLOATING_WINDOW_RELEASE_GUIDE.md",
+    "ALL_MODULE_SETTINGS_AND_WORKFLOWS.md",
+    "ASSET_INVENTORY_MYSQL_CONNECTIVITY_PHASE33.md",
+    "ASSET_MANAGEMENT_UPGRADE_GUIDE.md",
+    "ATTENDANCE_BIOMETRIC_INSTALL_GUIDE.md",
+    "ATTENDANCE_DEVICE_OPERATIONS_MYSQL_CONNECTIVITY_PHASE39.md",
+    "ATTENDANCE_EVIDENCE_MYSQL_CONNECTIVITY_PHASE30.md",
+    "CANDIDATE_SEARCH_ZERO_ROLES_RELEASE_GUIDE.md",
+    "CAREER_PRIVACY_MYSQL_CONNECTIVITY_PHASE28.md",
+    "COMPANY_HRIS_COMPLETE_MANAGEMENT_UPGRADE.md",
+    "COMPANY_HRIS_IMPORT_SAFETY_UPGRADE.md",
+    "COMPANY_HRIS_SETUP_UPDATE_GUIDE.md",
+    "CONSOLIDATION_AUDIT_2026-11-30.md",
+    "CONSOLIDATION_RELEASE_NOTES.md",
+    "COUNTRY_TAX_CALCULATOR_INSTALL_GUIDE.md",
+    "COUNTRY_TAX_REFERENCE_HISTORY_UPGRADE.md",
+    "COVERAGE_PLANNER_CONTROLS.md",
+    "COVERAGE_SERVICE_MYSQL_CONNECTIVITY_PHASE32.md",
+    "DATABASE_266_FEATURE_CONNECTIVITY_GUIDE.md",
+    "DATABASE_266_INTEGRATION_REPORT.md",
+    "DATABASE_CONNECTION_AUDIT_REPORT.md",
+    "DATABASE_CONNECTION_VERIFICATION_GUIDE.md",
+    "DATABASE_PROVISIONING_CONTROLS.md",
+    "DOCUMENT_PAYROLL_MYSQL_CONNECTIVITY_PHASE29.md",
+    "EMPLOYEE_DIRECTORY_CODE_EDIT_GUIDE.md",
+    "EMPLOYEE_DOCUMENTS_EDIT_DELETE.md",
+    "EMPLOYEE_DOCUMENTS_LAYOUT_UPDATE.md",
+    "EMPLOYEE_DOCUMENT_ATTACHMENTS.md",
+    "EMPLOYEE_HRIS_CODE_ORDER.md",
+    "EMPLOYEE_SERVICES_VIEW_SETTINGS.md",
+    "ENTERPRISE_MYSQL_330_UPGRADE.md",
+    "ENTERPRISE_MYSQL_380_UPGRADE.md",
+    "ENTERPRISE_WHITE_RELEASE_NOTES.md",
+    "EXCEL_MODULE_DATA_CENTER_RELEASE_GUIDE.md",
+    "EXPENSES_CLAIMS_RELEASE_REPORT.md",
+    "EXPENSES_CLAIMS_UPGRADE_GUIDE.md",
+    "FEATURES_DATABASE_UNIFICATION_REPORT_2026-11-24.md",
+    "FEATURE_AUDIT_AND_CONSOLIDATION_REPORT.md",
+    "FEATURE_CONSOLIDATION_DEPLOYMENT_GUIDE.md",
+    "FINANCIAL_EXIT_MYSQL_CONNECTIVITY_PHASE25.md",
+    "FOLLOWUP_MYSQL_CONNECTIVITY_PHASE21.md",
+    "FRONTEND_BUILD_VERIFICATION_README.md",
+    "FRONTEND_LAYOUT_UPDATE.md",
+    "FRONTEND_MYSQL_BROWSER_VERIFICATION_README.md",
+    "FRONTEND_UPLOAD_MERGE_NOTES.md",
+    "FULL_FEATURE_INTEGRATION_PHASE_10.md",
+    "FULL_FEATURE_INTEGRATION_PHASE_11.md",
+    "FULL_FEATURE_INTEGRATION_PHASE_2.md",
+    "FULL_FEATURE_INTEGRATION_PHASE_3.md",
+    "FULL_FEATURE_INTEGRATION_PHASE_4.md",
+    "FULL_FEATURE_INTEGRATION_PHASE_5.md",
+    "FULL_FEATURE_INTEGRATION_PHASE_6.md",
+    "FULL_FEATURE_INTEGRATION_PHASE_7.md",
+    "FULL_FEATURE_INTEGRATION_PHASE_8.md",
+    "FULL_FEATURE_INTEGRATION_PHASE_9.md",
+    "FULL_FEATURE_INTEGRATION_UPGRADE.md",
+    "FULL_RELEASE_NOTES.md",
+    "GLASSY_DASHBOARD_RELEASE_NOTES.md",
+    "GOVERNANCE_CONTROLS_MYSQL_CONNECTIVITY_PHASE37.md",
+    "HR_DATA_QUALITY_IMPORT_UPGRADE_GUIDE.md",
+    "HTTP_500_TROUBLESHOOTING_GUIDE.md",
+    "IMPORT_PRIVACY_CONTROLS_MYSQL_CONNECTIVITY_PHASE38.md",
+    "INBOX_CONTROLS.md",
+    "JD_ATS_FEATURE_AND_TEST_REPORT.md",
+    "JD_IMPORT_AND_ATS_MATCHING_UPGRADE_GUIDE.md",
+    "LEARNING_POLICY_MYSQL_CONNECTIVITY_PHASE27.md",
+    "LEAVE_AND_SIGNIN_MYSQL_REPORTING.md",
+    "LEAVE_CATEGORY_RELEASE_NOTES.md",
+    "LEAVE_MANAGEMENT_RELEASE_NOTES.md",
+    "LEAVE_POLICY_CONTROLS.md",
+    "LIFECYCLE_COMPLIANCE_MYSQL_CONNECTIVITY_PHASE23.md",
+    "MODULE_CONTROLS_RELEASE.md",
+    "MODULE_MYSQL_PROVISIONING.md",
+    "MODULE_SETTINGS_RELEASE.md",
+    "MYSQL_237_TABLE_RELEASE_REPORT.md",
+    "MYSQL_237_TABLE_UPGRADE_GUIDE.md",
+    "MYSQL_263_TABLES_RELEASE_REPORT.md",
+    "MYSQL_263_TABLES_UPGRADE_GUIDE.md",
+    "MY_CALENDAR_CONTROLS.md",
+    "OFFICIAL_DETAILS_ALL_ROLES_RELEASE_GUIDE.md",
+    "OFFICIAL_WORK_DETAIL_REQUEST_DELETE.md",
+    "OPERATIONAL_EVIDENCE_MYSQL_CONNECTIVITY_PHASE26.md",
+    "OPERATIONAL_LIFECYCLE_MYSQL_CONNECTIVITY_PHASE24.md",
+    "ORGANIZATION_CONTROLS_RELEASE.md",
+    "OUR_ORGANIZATION_UPGRADE_GUIDE.md",
+    "PAYROLL_ATTENDANCE_MYSQL_CONNECTIVITY_PHASE22.md",
+    "PAYROLL_BRANDING_AND_CORRECTIONS_GUIDE.md",
+    "PAYROLL_CONNECTED_WORKFLOW_AUDIT.md",
+    "PAYROLL_MONTHLY_YEARLY_DOCUMENTS_GUIDE.md",
+    "PAYROLL_SNAPSHOT_ARCHIVE_UPGRADE.md",
+    "PAYROLL_WORKBENCH_ADJUSTMENT_SAFETY.md",
+    "PAYROLL_WORKBENCH_FIX_REPORT.md",
+    "PAYROLL_WORKBENCH_LAYOUT_UPGRADE.md",
+    "PAYROLL_WORKBENCH_PACKAGE_SAFETY.md",
+    "PAYROLL_WORKBENCH_READINESS_UPGRADE.md",
+    "PAYROLL_WORKBENCH_RECALCULATION_SAFETY.md",
+    "PAYROLL_WORKBENCH_ROSTER_ROUNDING_FIX.md",
+    "PAYROLL_WORKBENCH_UPGRADE_GUIDE.md",
+    "PAYSLIP_ARCHIVE_PREVIEW_FIX.md",
+    "PAYSLIP_ARCHIVE_RELIABILITY.md",
+    "PAYSLIP_ARCHIVE_STATUS_UPGRADE.md",
+    "PAYSLIP_ARCHIVE_UPGRADE_GUIDE.md",
+    "PAYSLIP_EMPLOYEE_SELECTOR_FIX.md",
+    "PAYSLIP_OFFICIAL_LOGO_UPDATE.md",
+    "PEOPLE_CONTROLS_RELEASE.md",
+    "PERSONNEL_MYSQL_CONNECTIVITY_UPGRADE.md",
+    "PHASE12_VERIFICATION_GUIDE.md",
+    "PHASE13_UPGRADE_GUIDE.md",
+    "PHASE14_UPGRADE_GUIDE.md",
+    "PHASE15_UPGRADE_GUIDE.md",
+    "PHASE16_UPGRADE_GUIDE.md",
+    "PHASE17_UPGRADE_GUIDE.md",
+    "PHASE18_UPGRADE_GUIDE.md",
+    "PHASE19_UPGRADE_GUIDE.md",
+    "PRODUCTS_PROJECTS_RELEASE_NOTES.md",
+    "README.md",
+    "RECRUITMENT_QUALITY_MYSQL_CONNECTIVITY_PHASE34.md",
+    "REPORT_QUALITY_MYSQL_CONNECTIVITY_PHASE35.md",
+    "REPORT_SCHEDULE_REMEDIATION_MYSQL_CONNECTIVITY_PHASE36.md",
+    "ROSTER_BREAK_MYSQL_CONNECTIVITY_PHASE31.md",
+    "SALARY_PACKAGE_DELETE_FIX.md",
+    "SARITHA_105_TO_241_DATABASE_UPGRADE_CHECKLIST.md",
+    "SARITHA_MERGE_COMPARISON_REPORT.md",
+    "SARITHA_MERGE_DEPLOYMENT_GUIDE.md",
+    "SARITHA_MERGE_VERIFICATION_REPORT.md",
+    "SASS_AI_BOT_V6_RELEASE_GUIDE.md",
+    "SASS_AI_CONVERSATION_RELEASE_NOTES.md",
+    "SASS_AI_COPILOT_V3_SETUP_GUIDE.md",
+    "SASS_AI_COPILOT_V3_TEST_REPORT.md",
+    "SASS_INNOVATIONS_ENTERPRISE_BRANDING_CHANGELOG.md",
+    "SECOND_PASS_AUDIT_2026-11-30.md",
+    "SELF_SERVICE_CONTROLS.md",
+    "SERVICE_CENTER_PLUS_RELEASE_NOTES.md",
+    "SHIFT_REQUEST_OPERATIONS_MYSQL_CONNECTIVITY_PHASE40.md",
+    "SIGNUP_INSTALL_GUIDE.md",
+    "UPLOAD_AUDIT_RELEASE_NOTES.md",
+    "WORKSPACE_INTEGRATION_CONTROLS.md",
+    "WORKSPACE_MANUAL_CONTROLS_RELEASE_NOTES.md",
+    "WORKSPACE_PERSISTENT_SETTINGS_RELEASE_NOTES.md",
+    "WORKSPACE_WORKFLOWS_RELEASE_NOTES.md",
+    "WORLD_TIME_ZONES_RELEASE_NOTES.md"
+  ],
+  "specialist_launchers_relocated": [
+    {
+      "from": "CHECK_ACCOUNTS_V33.bat",
+      "to": "scripts/windows/CHECK_ACCOUNTS_V33.bat"
+    },
+    {
+      "from": "CHECK_ACCOUNT_IDENTITY_V43.bat",
+      "to": "scripts/windows/CHECK_ACCOUNT_IDENTITY_V43.bat"
+    },
+    {
+      "from": "CHECK_ADDITIONAL_MYSQL_EVIDENCE.bat",
+      "to": "scripts/windows/CHECK_ADDITIONAL_MYSQL_EVIDENCE.bat"
+    },
+    {
+      "from": "CHECK_ADMIN_SETTINGS_V34.bat",
+      "to": "scripts/windows/CHECK_ADMIN_SETTINGS_V34.bat"
+    },
+    {
+      "from": "CHECK_ADVANCED_MYSQL_DATABASE.bat",
+      "to": "scripts/windows/CHECK_ADVANCED_MYSQL_DATABASE.bat"
+    },
+    {
+      "from": "CHECK_AI_ASSISTANT_V4.bat",
+      "to": "scripts/windows/CHECK_AI_ASSISTANT_V4.bat"
+    },
+    {
+      "from": "CHECK_AI_ASSISTANT_V5.bat",
+      "to": "scripts/windows/CHECK_AI_ASSISTANT_V5.bat"
+    },
+    {
+      "from": "CHECK_AI_ASSISTANT_V6.bat",
+      "to": "scripts/windows/CHECK_AI_ASSISTANT_V6.bat"
+    },
+    {
+      "from": "CHECK_AI_ASSISTANT_V7.bat",
+      "to": "scripts/windows/CHECK_AI_ASSISTANT_V7.bat"
+    },
+    {
+      "from": "CHECK_AI_ASSISTANT_V8.bat",
+      "to": "scripts/windows/CHECK_AI_ASSISTANT_V8.bat"
+    },
+    {
+      "from": "CHECK_AI_ASSISTANT_V9.bat",
+      "to": "scripts/windows/CHECK_AI_ASSISTANT_V9.bat"
+    },
+    {
+      "from": "CHECK_AI_COPILOT.bat",
+      "to": "scripts/windows/CHECK_AI_COPILOT.bat"
+    },
+    {
+      "from": "CHECK_AI_FLOATING_BOT.bat",
+      "to": "scripts/windows/CHECK_AI_FLOATING_BOT.bat"
+    },
+    {
+      "from": "CHECK_API_VERSION_ALIGNMENT.bat",
+      "to": "scripts/windows/CHECK_API_VERSION_ALIGNMENT.bat"
+    },
+    {
+      "from": "CHECK_ASSET_MANAGEMENT.bat",
+      "to": "scripts/windows/CHECK_ASSET_MANAGEMENT.bat"
+    },
+    {
+      "from": "CHECK_BIOMETRIC_ATTENDANCE.bat",
+      "to": "scripts/windows/CHECK_BIOMETRIC_ATTENDANCE.bat"
+    },
+    {
+      "from": "CHECK_CANDIDATE_LIBRARY.bat",
+      "to": "scripts/windows/CHECK_CANDIDATE_LIBRARY.bat"
+    },
+    {
+      "from": "CHECK_COMPENSATION_MYSQL.bat",
+      "to": "scripts/windows/CHECK_COMPENSATION_MYSQL.bat"
+    },
+    {
+      "from": "CHECK_COMPENSATION_SETTINGS.bat",
+      "to": "scripts/windows/CHECK_COMPENSATION_SETTINGS.bat"
+    },
+    {
+      "from": "CHECK_CONTROL_MYSQL_EXTENSION.bat",
+      "to": "scripts/windows/CHECK_CONTROL_MYSQL_EXTENSION.bat"
+    },
+    {
+      "from": "CHECK_COUNTRY_TAX_CALCULATOR.bat",
+      "to": "scripts/windows/CHECK_COUNTRY_TAX_CALCULATOR.bat"
+    },
+    {
+      "from": "CHECK_CULTURE_MYSQL.bat",
+      "to": "scripts/windows/CHECK_CULTURE_MYSQL.bat"
+    },
+    {
+      "from": "CHECK_DATABASE_INTEGRATION_OFFLINE.bat",
+      "to": "scripts/windows/CHECK_DATABASE_INTEGRATION_OFFLINE.bat"
+    },
+    {
+      "from": "CHECK_DATA_QUALITY_V38.bat",
+      "to": "scripts/windows/CHECK_DATA_QUALITY_V38.bat"
+    },
+    {
+      "from": "CHECK_EMPLOYEE_PERFORMANCE_V39.bat",
+      "to": "scripts/windows/CHECK_EMPLOYEE_PERFORMANCE_V39.bat"
+    },
+    {
+      "from": "CHECK_EMPLOYEE_PERFORMANCE_V40.bat",
+      "to": "scripts/windows/CHECK_EMPLOYEE_PERFORMANCE_V40.bat"
+    },
+    {
+      "from": "CHECK_EMPLOYEE_SERVICES_MYSQL.bat",
+      "to": "scripts/windows/CHECK_EMPLOYEE_SERVICES_MYSQL.bat"
+    },
+    {
+      "from": "CHECK_EVERY_FEATURE_PAGE.bat",
+      "to": "scripts/windows/CHECK_EVERY_FEATURE_PAGE.bat"
+    },
+    {
+      "from": "CHECK_EXPENSES_CLAIMS.bat",
+      "to": "scripts/windows/CHECK_EXPENSES_CLAIMS.bat"
+    },
+    {
+      "from": "CHECK_FILE_UPLOAD_SETTINGS.bat",
+      "to": "scripts/windows/CHECK_FILE_UPLOAD_SETTINGS.bat"
+    },
+    {
+      "from": "CHECK_GLOBAL_SEARCH_V37.bat",
+      "to": "scripts/windows/CHECK_GLOBAL_SEARCH_V37.bat"
+    },
+    {
+      "from": "CHECK_HIRING_PIPELINE.bat",
+      "to": "scripts/windows/CHECK_HIRING_PIPELINE.bat"
+    },
+    {
+      "from": "CHECK_HR_DATA_QUALITY_IMPORT.bat",
+      "to": "scripts/windows/CHECK_HR_DATA_QUALITY_IMPORT.bat"
+    },
+    {
+      "from": "CHECK_JD_ATS_FEATURES.bat",
+      "to": "scripts/windows/CHECK_JD_ATS_FEATURES.bat"
+    },
+    {
+      "from": "CHECK_JD_MILLION_IMPORT.bat",
+      "to": "scripts/windows/CHECK_JD_MILLION_IMPORT.bat"
+    },
+    {
+      "from": "CHECK_MYSQL_263_TABLES.bat",
+      "to": "scripts/windows/CHECK_MYSQL_263_TABLES.bat"
+    },
+    {
+      "from": "CHECK_MYSQL_266_TABLES.bat",
+      "to": "scripts/windows/CHECK_MYSQL_266_TABLES.bat"
+    },
+    {
+      "from": "CHECK_OPERATIONAL_MYSQL_EXTENSION.bat",
+      "to": "scripts/windows/CHECK_OPERATIONAL_MYSQL_EXTENSION.bat"
+    },
+    {
+      "from": "CHECK_OUR_ORGANIZATION.bat",
+      "to": "scripts/windows/CHECK_OUR_ORGANIZATION.bat"
+    },
+    {
+      "from": "CHECK_PAGE_NAVIGATION.bat",
+      "to": "scripts/windows/CHECK_PAGE_NAVIGATION.bat"
+    },
+    {
+      "from": "CHECK_PAYROLL_DELETION.bat",
+      "to": "scripts/windows/CHECK_PAYROLL_DELETION.bat"
+    },
+    {
+      "from": "CHECK_PAYROLL_WORKBENCH_COMPLETE.bat",
+      "to": "scripts/windows/CHECK_PAYROLL_WORKBENCH_COMPLETE.bat"
+    },
+    {
+      "from": "CHECK_PERFORMANCE_V41.bat",
+      "to": "scripts/windows/CHECK_PERFORMANCE_V41.bat"
+    },
+    {
+      "from": "CHECK_PERFORMANCE_V42.bat",
+      "to": "scripts/windows/CHECK_PERFORMANCE_V42.bat"
+    },
+    {
+      "from": "CHECK_PLANNING_MYSQL_EXTENSION.bat",
+      "to": "scripts/windows/CHECK_PLANNING_MYSQL_EXTENSION.bat"
+    },
+    {
+      "from": "CHECK_PROFILE_IMAGE_V44.bat",
+      "to": "scripts/windows/CHECK_PROFILE_IMAGE_V44.bat"
+    },
+    {
+      "from": "CHECK_PROFILE_MANAGEMENT.bat",
+      "to": "scripts/windows/CHECK_PROFILE_MANAGEMENT.bat"
+    },
+    {
+      "from": "CHECK_REFRESH_DATA_ONLY.bat",
+      "to": "scripts/windows/CHECK_REFRESH_DATA_ONLY.bat"
+    },
+    {
+      "from": "CHECK_RELIABILITY_V431.bat",
+      "to": "scripts/windows/CHECK_RELIABILITY_V431.bat"
+    },
+    {
+      "from": "CHECK_SCHEMA_REPAIR_V441.bat",
+      "to": "scripts/windows/CHECK_SCHEMA_REPAIR_V441.bat"
+    },
+    {
+      "from": "CHECK_SECURITY_CENTER_V45.bat",
+      "to": "scripts/windows/CHECK_SECURITY_CENTER_V45.bat"
+    },
+    {
+      "from": "CHECK_SECURITY_SETUP.bat",
+      "to": "scripts/windows/CHECK_SECURITY_SETUP.bat"
+    },
+    {
+      "from": "CHECK_SELF_SERVICE_V31.bat",
+      "to": "scripts/windows/CHECK_SELF_SERVICE_V31.bat"
+    },
+    {
+      "from": "CHECK_SIGNUP_V46.bat",
+      "to": "scripts/windows/CHECK_SIGNUP_V46.bat"
+    },
+    {
+      "from": "CHECK_TALENT_MYSQL.bat",
+      "to": "scripts/windows/CHECK_TALENT_MYSQL.bat"
+    },
+    {
+      "from": "CHECK_TALENT_WORKFLOWS.bat",
+      "to": "scripts/windows/CHECK_TALENT_WORKFLOWS.bat"
+    },
+    {
+      "from": "CHECK_V3_0_1_FIXES.bat",
+      "to": "scripts/windows/CHECK_V3_0_1_FIXES.bat"
+    },
+    {
+      "from": "CHECK_WORKFLOW_MYSQL_EXTENSION.bat",
+      "to": "scripts/windows/CHECK_WORKFLOW_MYSQL_EXTENSION.bat"
+    },
+    {
+      "from": "CHECK_WORKFLOW_REMINDERS.bat",
+      "to": "scripts/windows/CHECK_WORKFLOW_REMINDERS.bat"
+    },
+    {
+      "from": "CHECK_WORKFORCE_V36.bat",
+      "to": "scripts/windows/CHECK_WORKFORCE_V36.bat"
+    },
+    {
+      "from": "CHECK_WORKSPACE_MYSQL.bat",
+      "to": "scripts/windows/CHECK_WORKSPACE_MYSQL.bat"
+    },
+    {
+      "from": "CHECK_WORKSPACE_V30.bat",
+      "to": "scripts/windows/CHECK_WORKSPACE_V30.bat"
+    },
+    {
+      "from": "GENERATE_MONTHLY_PAYROLL_DOCKER.bat",
+      "to": "scripts/windows/GENERATE_MONTHLY_PAYROLL_DOCKER.bat"
+    },
+    {
+      "from": "TEST_ASSET_INVENTORY_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_ASSET_INVENTORY_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_ATTENDANCE_DEVICE_OPERATIONS_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_ATTENDANCE_DEVICE_OPERATIONS_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_ATTENDANCE_EVIDENCE_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_ATTENDANCE_EVIDENCE_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_CAREER_PRIVACY_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_CAREER_PRIVACY_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_COVERAGE_SERVICE_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_COVERAGE_SERVICE_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_DOCUMENT_PAYROLL_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_DOCUMENT_PAYROLL_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_FINANCIAL_EXIT_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_FINANCIAL_EXIT_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_FOLLOWUP_REVIEWS_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_FOLLOWUP_REVIEWS_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_GOVERNANCE_CONTROLS_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_GOVERNANCE_CONTROLS_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_HRIS_IMPORT_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_HRIS_IMPORT_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_IMPORT_PRIVACY_CONTROLS_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_IMPORT_PRIVACY_CONTROLS_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_LEARNING_POLICY_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_LEARNING_POLICY_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_LEAVE_SIGNIN_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_LEAVE_SIGNIN_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_LIFECYCLE_COMPLIANCE_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_LIFECYCLE_COMPLIANCE_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_OPERATIONAL_EVIDENCE_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_OPERATIONAL_EVIDENCE_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_OPERATIONAL_LIFECYCLE_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_OPERATIONAL_LIFECYCLE_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_PAYROLL_ATTENDANCE_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_PAYROLL_ATTENDANCE_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_PERSONNEL_REVIEWS_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_PERSONNEL_REVIEWS_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_PHASE10_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_PHASE10_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_PHASE11_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_PHASE11_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_PHASE12_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_PHASE12_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_PHASE13_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_PHASE13_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_PHASE14_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_PHASE14_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_PHASE15_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_PHASE15_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_PHASE16_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_PHASE16_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_PHASE17_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_PHASE17_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_PHASE18_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_PHASE18_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_PHASE19_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_PHASE19_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_PHASE4_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_PHASE4_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_PHASE5_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_PHASE5_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_PHASE6_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_PHASE6_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_PHASE7_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_PHASE7_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_PHASE8_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_PHASE8_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_PHASE9_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_PHASE9_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_RECRUITMENT_QUALITY_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_RECRUITMENT_QUALITY_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_REPORT_QUALITY_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_REPORT_QUALITY_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_REPORT_SCHEDULE_REMEDIATION_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_REPORT_SCHEDULE_REMEDIATION_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_ROSTER_BREAK_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_ROSTER_BREAK_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_SHIFT_REQUEST_OPERATIONS_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_SHIFT_REQUEST_OPERATIONS_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "TEST_TAX_REFERENCE_ISOLATED_MYSQL.bat",
+      "to": "scripts/windows/TEST_TAX_REFERENCE_ISOLATED_MYSQL.bat"
+    },
+    {
+      "from": "VERIFY_ADMIN_SIGNIN_REVIEW.bat",
+      "to": "scripts/windows/VERIFY_ADMIN_SIGNIN_REVIEW.bat"
+    },
+    {
+      "from": "VERIFY_ASSET_INVENTORY.bat",
+      "to": "scripts/windows/VERIFY_ASSET_INVENTORY.bat"
+    },
+    {
+      "from": "VERIFY_ATTENDANCE_DEVICE_OPERATIONS.bat",
+      "to": "scripts/windows/VERIFY_ATTENDANCE_DEVICE_OPERATIONS.bat"
+    },
+    {
+      "from": "VERIFY_ATTENDANCE_EVIDENCE.bat",
+      "to": "scripts/windows/VERIFY_ATTENDANCE_EVIDENCE.bat"
+    },
+    {
+      "from": "VERIFY_BUILD_AND_LIVE_STACK.bat",
+      "to": "scripts/windows/VERIFY_BUILD_AND_LIVE_STACK.bat"
+    },
+    {
+      "from": "VERIFY_CAREER_PRIVACY.bat",
+      "to": "scripts/windows/VERIFY_CAREER_PRIVACY.bat"
+    },
+    {
+      "from": "VERIFY_COMPANY_HRIS_UPGRADE.bat",
+      "to": "scripts/windows/VERIFY_COMPANY_HRIS_UPGRADE.bat"
+    },
+    {
+      "from": "VERIFY_COUNTRY_TAX_UPGRADE.bat",
+      "to": "scripts/windows/VERIFY_COUNTRY_TAX_UPGRADE.bat"
+    },
+    {
+      "from": "VERIFY_COVERAGE_SERVICE.bat",
+      "to": "scripts/windows/VERIFY_COVERAGE_SERVICE.bat"
+    },
+    {
+      "from": "VERIFY_DESIGN.bat",
+      "to": "scripts/windows/VERIFY_DESIGN.bat"
+    },
+    {
+      "from": "VERIFY_DOCUMENT_PAYROLL.bat",
+      "to": "scripts/windows/VERIFY_DOCUMENT_PAYROLL.bat"
+    },
+    {
+      "from": "VERIFY_EMPLOYEE_DIRECTORY_CODE_EDIT.bat",
+      "to": "scripts/windows/VERIFY_EMPLOYEE_DIRECTORY_CODE_EDIT.bat"
+    },
+    {
+      "from": "VERIFY_EXCEL_MODULE_CENTER.bat",
+      "to": "scripts/windows/VERIFY_EXCEL_MODULE_CENTER.bat"
+    },
+    {
+      "from": "VERIFY_FEATURE_AUDIT_AND_CRUD.bat",
+      "to": "scripts/windows/VERIFY_FEATURE_AUDIT_AND_CRUD.bat"
+    },
+    {
+      "from": "VERIFY_FINANCIAL_EXIT_REVIEWS.bat",
+      "to": "scripts/windows/VERIFY_FINANCIAL_EXIT_REVIEWS.bat"
+    },
+    {
+      "from": "VERIFY_FOLLOWUP_REVIEWS.bat",
+      "to": "scripts/windows/VERIFY_FOLLOWUP_REVIEWS.bat"
+    },
+    {
+      "from": "VERIFY_FULL_FEATURE_INTEGRATION.bat",
+      "to": "scripts/windows/VERIFY_FULL_FEATURE_INTEGRATION.bat"
+    },
+    {
+      "from": "VERIFY_GOVERNANCE_CONTROLS.bat",
+      "to": "scripts/windows/VERIFY_GOVERNANCE_CONTROLS.bat"
+    },
+    {
+      "from": "VERIFY_IMPORT_PRIVACY_CONTROLS.bat",
+      "to": "scripts/windows/VERIFY_IMPORT_PRIVACY_CONTROLS.bat"
+    },
+    {
+      "from": "VERIFY_LEARNING_POLICY.bat",
+      "to": "scripts/windows/VERIFY_LEARNING_POLICY.bat"
+    },
+    {
+      "from": "VERIFY_LEAVE_SIGNIN_REPORTS.bat",
+      "to": "scripts/windows/VERIFY_LEAVE_SIGNIN_REPORTS.bat"
+    },
+    {
+      "from": "VERIFY_LIFECYCLE_COMPLIANCE_REVIEWS.bat",
+      "to": "scripts/windows/VERIFY_LIFECYCLE_COMPLIANCE_REVIEWS.bat"
+    },
+    {
+      "from": "VERIFY_OFFICIAL_DETAILS_ALL_ROLES.bat",
+      "to": "scripts/windows/VERIFY_OFFICIAL_DETAILS_ALL_ROLES.bat"
+    },
+    {
+      "from": "VERIFY_OFFICIAL_REQUEST_DELETE.bat",
+      "to": "scripts/windows/VERIFY_OFFICIAL_REQUEST_DELETE.bat"
+    },
+    {
+      "from": "VERIFY_OFFICIAL_WORK_DETAILS_EDIT.bat",
+      "to": "scripts/windows/VERIFY_OFFICIAL_WORK_DETAILS_EDIT.bat"
+    },
+    {
+      "from": "VERIFY_OPERATIONAL_EVIDENCE.bat",
+      "to": "scripts/windows/VERIFY_OPERATIONAL_EVIDENCE.bat"
+    },
+    {
+      "from": "VERIFY_OPERATIONAL_LIFECYCLE.bat",
+      "to": "scripts/windows/VERIFY_OPERATIONAL_LIFECYCLE.bat"
+    },
+    {
+      "from": "VERIFY_PAYROLL_ATTENDANCE_REVIEWS.bat",
+      "to": "scripts/windows/VERIFY_PAYROLL_ATTENDANCE_REVIEWS.bat"
+    },
+    {
+      "from": "VERIFY_PAYROLL_DOCUMENTS.bat",
+      "to": "scripts/windows/VERIFY_PAYROLL_DOCUMENTS.bat"
+    },
+    {
+      "from": "VERIFY_PAYROLL_PACKAGE_SAFETY.bat",
+      "to": "scripts/windows/VERIFY_PAYROLL_PACKAGE_SAFETY.bat"
+    },
+    {
+      "from": "VERIFY_PAYROLL_RECALCULATION.bat",
+      "to": "scripts/windows/VERIFY_PAYROLL_RECALCULATION.bat"
+    },
+    {
+      "from": "VERIFY_PERSONNEL_REVIEWS.bat",
+      "to": "scripts/windows/VERIFY_PERSONNEL_REVIEWS.bat"
+    },
+    {
+      "from": "VERIFY_PHASE15_REGRESSIONS.bat",
+      "to": "scripts/windows/VERIFY_PHASE15_REGRESSIONS.bat"
+    },
+    {
+      "from": "VERIFY_PHASE16_REGRESSIONS.bat",
+      "to": "scripts/windows/VERIFY_PHASE16_REGRESSIONS.bat"
+    },
+    {
+      "from": "VERIFY_PHASE17_REGRESSIONS.bat",
+      "to": "scripts/windows/VERIFY_PHASE17_REGRESSIONS.bat"
+    },
+    {
+      "from": "VERIFY_PHASE17_RELEASE.bat",
+      "to": "scripts/windows/VERIFY_PHASE17_RELEASE.bat"
+    },
+    {
+      "from": "VERIFY_PHASE18_REGRESSIONS.bat",
+      "to": "scripts/windows/VERIFY_PHASE18_REGRESSIONS.bat"
+    },
+    {
+      "from": "VERIFY_PHASE18_RELEASE.bat",
+      "to": "scripts/windows/VERIFY_PHASE18_RELEASE.bat"
+    },
+    {
+      "from": "VERIFY_PHASE19_REGRESSIONS.bat",
+      "to": "scripts/windows/VERIFY_PHASE19_REGRESSIONS.bat"
+    },
+    {
+      "from": "VERIFY_PHASE19_RELEASE.bat",
+      "to": "scripts/windows/VERIFY_PHASE19_RELEASE.bat"
+    },
+    {
+      "from": "VERIFY_RECRUITMENT_QUALITY.bat",
+      "to": "scripts/windows/VERIFY_RECRUITMENT_QUALITY.bat"
+    },
+    {
+      "from": "VERIFY_REPORT_QUALITY.bat",
+      "to": "scripts/windows/VERIFY_REPORT_QUALITY.bat"
+    },
+    {
+      "from": "VERIFY_REPORT_SCHEDULE_REMEDIATION.bat",
+      "to": "scripts/windows/VERIFY_REPORT_SCHEDULE_REMEDIATION.bat"
+    },
+    {
+      "from": "VERIFY_ROSTER_BREAK.bat",
+      "to": "scripts/windows/VERIFY_ROSTER_BREAK.bat"
+    },
+    {
+      "from": "VERIFY_SHIFT_REQUEST_OPERATIONS.bat",
+      "to": "scripts/windows/VERIFY_SHIFT_REQUEST_OPERATIONS.bat"
+    },
+    {
+      "from": "VERIFY_UNIFIED_FEATURES.bat",
+      "to": "scripts/windows/VERIFY_UNIFIED_FEATURES.bat"
+    },
+    {
+      "from": "VERIFY_ZERO_CANDIDATES.bat",
+      "to": "scripts/windows/VERIFY_ZERO_CANDIDATES.bat"
+    }
+  ],
+  "retained_root_launchers": [
+    "APPLY_SCHEMA_REPAIR_V441.bat",
+    "BACKUP_MYSQL.bat",
+    "CHECK_AI_RIGHT_DOCK.bat",
+    "CHECK_ALL_DATABASE_CONNECTIONS.bat",
+    "CHECK_ALL_MYSQL_FEATURES.bat",
+    "CHECK_ALL_SCREENS.bat",
+    "CHECK_BROWSER_V2.bat",
+    "CHECK_CONNECTION.bat",
+    "CHECK_FULL_MYSQL_SCHEMA.bat",
+    "CHECK_FULL_SYSTEM_AUDIT.bat",
+    "CHECK_MODULE_MYSQL.bat",
+    "CHECK_MYSQL.bat",
+    "CREATE_ADMIN.bat",
+    "DIAGNOSE_CONNECTION.bat",
+    "DIAGNOSE_HTTP_500.bat",
+    "GENERATE_MONTHLY_PAYROLL.bat",
+    "IMPORT_CANDIDATES_TO_MYSQL.bat",
+    "INSTALL_FULL_MYSQL_SCHEMA.bat",
+    "REPAIR_FRONTEND.bat",
+    "RESTORE_EXISTING_CONFIG.bat",
+    "SETUP_SASS_HRM.bat",
+    "START_DOCKER_FULL.bat",
+    "START_HERE.bat",
+    "START_LOCAL_DEV.bat",
+    "START_MYSQL.bat",
+    "VERIFY_ALL_BACKEND_REGRESSIONS.bat",
+    "VERIFY_DOCKER_FULL.bat",
+    "VERIFY_EVERYTHING.bat",
+    "VERIFY_FOUR_LIVE_AREAS.bat",
+    "VERIFY_FRONTEND_BUILD.bat",
+    "VERIFY_LIVE_MYSQL.bat"
+  ],
+  "removed_stale_release_marker": "README_LATEST_FEATURE_RELEASE.txt",
+  "protected_files_byte_identical": 493,
+  "preserved_sql_files": 40,
+  "preserved_server_files": 257,
+  "preserved_web_source_files": 142,
+  "final_file_count_before_tests": 916,
+  "final_root_file_count": 47,
+  "final_root_batch_count": 32,
+  "verification": {
+    "byte_comparison": "pass",
+    "relocated_batch_body_comparison": "pass",
+    "live_mysql": "not run",
+    "frontend_build": "not run",
+    "branding": "pass",
+    "76_route_checks": "pass",
+    "feature_screen_mounts": "pass",
+    "single_refresh": "pass",
+    "floating_ai": "pass (22 checks)",
+    "package_hygiene": "pass",
+    "api_version_alignment": "pass",
+    "responsive_fixture": "pass (5 viewport sizes)",
+    "schema_declaration_coverage": "pass (380)",
+    "docker_configuration": "pass after correcting pre-existing test fixture",
+    "config_restore": "pass (isolated)",
+    "blank_interactive_restore": "pass (exit 2, no change)",
+    "shift_request_operations": "pass (isolated)",
+    "windows_menu": "static reference check passed; Windows execution not run"
+  },
+  "historical_log_count": 429,
+  "historical_result_json_count": 5,
+  "final_file_count": 916,
+  "protected_documentation_link_updates": [
+    "database/README.md"
+  ],
+  "other_script_changes": [
+    "scripts/test-docker-stability.py: corrected pre-existing fixture to explicitly pass temporary root",
+    "scripts/restore-existing-config.py: added opt-in interactive path prompt for operations menu"
+  ]
+}

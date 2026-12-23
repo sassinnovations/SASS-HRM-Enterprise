@@ -5,79 +5,9 @@
 -- No INSERT/UPDATE/DELETE/DROP/ALTER, candidate preload, raw biometric templates or secrets.
 
 -- Employee lifecycle and HR coordination (4)
-CREATE TABLE IF NOT EXISTS employee_work_authorization_documents (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  review_id BIGINT NULL,
-  document_category VARCHAR(60) NOT NULL,
-  vault_reference VARCHAR(191) NULL,
-  expires_on DATE NULL,
-  verification_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
-  checked_by BIGINT NULL,
-  checked_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (review_id) REFERENCES employee_work_authorization_reviews(id),
-  FOREIGN KEY (checked_by) REFERENCES employees(id),
-  INDEX idx_authorization_doc_employee (employee_id,expires_on),
-  INDEX idx_authorization_doc_review (verification_status,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_probation_action_items (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  review_id BIGINT NOT NULL,
-  employee_id BIGINT NOT NULL,
-  action_title VARCHAR(191) NOT NULL,
-  due_on DATE NULL,
-  action_status VARCHAR(24) NOT NULL DEFAULT 'Open',
-  owner_id BIGINT NOT NULL,
-  completed_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (review_id) REFERENCES employee_probation_reviews(id),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (owner_id) REFERENCES employees(id),
-  INDEX idx_probation_action_review (review_id,action_status),
-  INDEX idx_probation_action_due (owner_id,due_on)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_contract_renewal_requests (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  contract_id BIGINT NOT NULL,
-  proposed_end DATE NOT NULL,
-  renewal_reason VARCHAR(1000) NOT NULL,
-  approval_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
-  requested_by BIGINT NOT NULL,
-  approved_by BIGINT NULL,
-  decided_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (contract_id) REFERENCES employment_contract_versions(id),
-  FOREIGN KEY (requested_by) REFERENCES employees(id),
-  FOREIGN KEY (approved_by) REFERENCES employees(id),
-  INDEX idx_contract_renewal_employee (employee_id,proposed_end),
-  INDEX idx_contract_renewal_status (approval_status,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS employee_assignment_handover_checklists (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  employee_id BIGINT NOT NULL,
-  transfer_request_id BIGINT NULL,
-  handover_kind VARCHAR(40) NOT NULL,
-  checklist_reference VARCHAR(191) NOT NULL,
-  due_on DATE NULL,
-  handover_status VARCHAR(24) NOT NULL DEFAULT 'Open',
-  assigned_to BIGINT NOT NULL,
-  verified_by BIGINT NULL,
-  verified_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (transfer_request_id) REFERENCES employee_transfer_requests(id),
-  FOREIGN KEY (assigned_to) REFERENCES employees(id),
-  FOREIGN KEY (verified_by) REFERENCES employees(id),
-  INDEX idx_assignment_handover_employee (employee_id,due_on),
-  INDEX idx_assignment_handover_status (handover_status,assigned_to)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Attendance, device uptime and leave evidence (4)
 CREATE TABLE IF NOT EXISTS attendance_device_maintenance_cases (
@@ -98,26 +28,6 @@ CREATE TABLE IF NOT EXISTS attendance_device_maintenance_cases (
   INDEX idx_biometric_maintenance_severity (severity,created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS attendance_roster_change_reviews (
-  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  assignment_id BIGINT NOT NULL,
-  employee_id BIGINT NOT NULL,
-  proposed_shift_id BIGINT NOT NULL,
-  effective_day DATE NOT NULL,
-  reason VARCHAR(1000) NOT NULL,
-  review_status VARCHAR(24) NOT NULL DEFAULT 'Pending',
-  requested_by BIGINT NOT NULL,
-  reviewed_by BIGINT NULL,
-  reviewed_at DATETIME(6) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  FOREIGN KEY (assignment_id) REFERENCES shift_assignments(id),
-  FOREIGN KEY (employee_id) REFERENCES employees(id),
-  FOREIGN KEY (proposed_shift_id) REFERENCES shifts(id),
-  FOREIGN KEY (requested_by) REFERENCES employees(id),
-  FOREIGN KEY (reviewed_by) REFERENCES employees(id),
-  INDEX idx_roster_review_employee (employee_id,effective_day),
-  INDEX idx_roster_review_pending (review_status,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS leave_return_to_work_confirmations (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,

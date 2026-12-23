@@ -51,7 +51,6 @@ expenses,/compensation/expenses-claims,Expenses & claims,"Payroll, compensation 
 performance,/culture/performance-goals,Performance & goals,Performance & culture,talentsettings,authenticated
 performancecycles,/culture/review-cycles,Performance review cycles,Performance & culture,talentsettings,authenticated
 appraisals,/culture/employee-appraisals,Employee appraisals,Performance & culture,talentsettings,authenticated
-checkins,/culture/one-on-one-checkins,1:1 check-ins,Performance & culture,talentsettings,authenticated
 growthplans,/culture/development-plans,Individual development plans,Performance & culture,talentsettings,authenticated
 feedbackrequests,/culture/manager-feedback,Manager feedback requests,Performance & culture,talentsettings,authenticated
 followups,/culture/performance-followups,Performance action tracker,Performance & culture,talentsettings,authenticated

@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 echo === SASS HRM: new 20-table MySQL workflow extension ===
-python server\mysql_workflow_extension_test.py
+python server\current_release_migrations_test.py
 if errorlevel 1 (
  echo ERROR: Workflow migration validation failed. No MySQL changes were made.
  pause

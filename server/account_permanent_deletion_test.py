@@ -95,7 +95,20 @@ def run(database):
         ):
             r=client.request(method,path,headers=root,json=body)
             assert r.status_code==409,(path,r.text)
-        row=next(r for r in client.get('/api/admin/accounts',headers=root).json() if r['id']==admin)
+        # Default current lists no longer expose the retired employee. Explicit HR history does.
+        assert admin not in {r['id'] for r in client.get('/api/admin/accounts',headers=root).json()}
+        assert admin not in {r['id'] for r in client.get('/api/employees',headers=root).json()}
+        assert admin not in {r['id'] for r in client.get('/api/employees',headers=employee).json()}
+        assert admin not in {r['id'] for r in client.get('/api/profile/admin/overview',headers=root).json()}
+        assert admin not in {r['id'] for r in client.get('/api/organization/chart',headers=root).json()}
+        assert admin not in {r['id'] for r in client.get('/api/security/admin/activity',headers=root).json()['items']}
+        assert admin in {r['id'] for r in client.get('/api/security/admin/activity?status=deleted',headers=root).json()['items']}
+        assert client.get('/api/admin/accounts?include_deleted=true',headers=employee).status_code==403
+        assert client.get('/api/dashboard',headers=root).json()['employees']==4
+        assert client.get('/api/reports/overview',headers=root).json()['stats']['employees']==4
+        assert client.patch(f'/api/employees/{admin}',headers=root,json={'name':'Should not change'}).status_code==409
+        assert client.post('/api/onboarding',headers=root,json={'employee_id':admin,'title':'New onboarding','due_date':'2027-01-01'}).status_code==422
+        row=next(r for r in client.get('/api/admin/accounts?include_deleted=true',headers=root).json() if r['id']==admin)
         assert row['account_deleted_at'] and row['pending_invites']==0
         assert not row['developer_access'] and not row['account_active'] and 'password_hash' not in row
         with main.db() as c:

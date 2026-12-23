@@ -16,6 +16,8 @@
 .setup-page>.dq-import{margin:18px 0}
 @media(max-width:700px){.setup-config-grid{grid-template-columns:1fr}}
 
+.setup-readiness-actions{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px}.setup-readiness-actions button{white-space:normal}.setup-import-hub .section-heading>div{min-width:0}
+
 .setup-email-body{padding:18px 26px 22px;display:flex;flex-direction:column;gap:16px}
 .setup-email-status{display:flex;align-items:flex-start;gap:13px}
 .setup-email-status strong{display:block;color:#1c2d50;font-size:14px}

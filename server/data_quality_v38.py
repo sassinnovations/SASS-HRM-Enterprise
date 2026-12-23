@@ -97,7 +97,7 @@ def _scan(conn, policy: dict) -> tuple[list[dict], list[str]]:
                            subject=str(subject or '')[:150], detail=detail, page=page,
                            employee_id=employee_id))
 
-    staff=fetch('employees', 'SELECT id,name,role,department,designation,location,manager_id,account_active FROM employees ORDER BY id DESC')
+    staff=fetch('employees', 'SELECT id,name,role,department,designation,location,manager_id,account_active FROM employees WHERE account_deleted_at IS NULL ORDER BY id DESC')
     by_id={int(e['id']):e for e in staff}
     for e in staff:
         if not e['account_active']:

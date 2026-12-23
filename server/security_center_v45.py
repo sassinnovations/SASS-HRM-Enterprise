@@ -325,33 +325,104 @@ def revoke_my_sessions(user=Depends(current_user)):
     return {'revoked':True, 'message':'All previous sessions revoked. Please sign in again.'}
 
 
-@app.get('/api/security/admin/activity')
-def review_account_activity(q: str='', status: str='all', limit: int=100,
-                            actor=Depends(require_hr)):
-    """Role-protected account summary, no other employee's raw credentials."""
+def _review_window(days: int) -> str:
+    if days not in (7, 30, 90, LOGIN_RETENTION_DAYS):
+        raise HTTPException(422, 'Review window must be 7, 30, 90 or 180 days')
+    return (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+
+
+_ACCOUNT_SORTS = {
+    'newest': 'id DESC', 'name': 'name ASC,id ASC',
+    'recent': 'CASE WHEN last_login IS NULL THEN 1 ELSE 0 END,last_login DESC,id DESC',
+    'signins': 'successful_logins DESC,id DESC', 'findings': 'open_reviews DESC,id DESC',
+}
+
+
+def _account_activity_query(q, status, review, days, role, sort):
     q=q.strip().lower()
     if len(q)>100:
         raise HTTPException(422,'Search must be 100 characters or fewer')
-    if status not in ('all','active','inactive','never'):
+    if status not in ('all','active','inactive','never','deleted'):
         raise HTTPException(422,'Invalid account status filter')
-    if limit<1 or limit>200:
-        raise HTTPException(422,'Limit must be between 1 and 200')
-    where=[];params=[]
+    if review not in ('all','open','resolved','dismissed'):
+        raise HTTPException(422,'Invalid review filter')
+    if role not in ('all','admin','manager','employee') or sort not in _ACCOUNT_SORTS:
+        raise HTTPException(422,'Invalid role or sort filter')
+    cutoff=_review_window(days)
+    where=['e.account_deleted_at IS NOT NULL' if status=='deleted' else 'e.account_deleted_at IS NULL'];params=[]
     if q:
-        where.append('(lower(e.name) LIKE ? OR lower(e.email) LIKE ? OR lower(e.code) LIKE ?)')
-        params.extend(['%'+q+'%']*3)
+        term=q.replace('!','!!').replace('%','!%').replace('_','!_')
+        where.append("(lower(e.name) LIKE ? ESCAPE '!' OR lower(e.email) LIKE ? ESCAPE '!' OR lower(e.code) LIKE ? ESCAPE '!')")
+        params.extend(['%'+term+'%']*3)
+    if role!='all':where.append('e.role=?');params.append(role)
     if status=='active':where.append('e.account_active=1')
     if status=='inactive':where.append('e.account_active=0')
-    if status=='never':where.append('NOT EXISTS (SELECT 1 FROM account_login_events n WHERE n.employee_id=e.id)')
-    clause=(' WHERE '+' AND '.join(where)) if where else ''
+    if status=='never':
+        where.append('NOT EXISTS (SELECT 1 FROM account_login_events n WHERE n.employee_id=e.id AND n.created_at>=?)')
+        params.append(cutoff)
+    if review!='all':
+        where.append('EXISTS (SELECT 1 FROM account_login_events ev JOIN account_login_investigation_notes n ON n.login_event_id=ev.id WHERE ev.employee_id=e.id AND ev.created_at>=? AND n.review_status=?)')
+        params.extend([cutoff,review])
     sql=('''SELECT e.id,e.code,e.name,e.email,e.role,e.account_active,e.account_deleted_at,
-         (SELECT MAX(n.created_at) FROM account_login_events n WHERE n.employee_id=e.id) AS last_login,
-         (SELECT COUNT(*) FROM account_login_events n WHERE n.employee_id=e.id) AS successful_logins
-         FROM employees e'''+clause+' ORDER BY e.id DESC LIMIT ?')
+         (SELECT MAX(n.created_at) FROM account_login_events n WHERE n.employee_id=e.id AND n.created_at>=?) AS last_login,
+         (SELECT COUNT(*) FROM account_login_events n WHERE n.employee_id=e.id AND n.created_at>=?) AS successful_logins,
+         (SELECT COUNT(*) FROM account_login_events ev JOIN account_login_investigation_notes n ON n.login_event_id=ev.id WHERE ev.employee_id=e.id AND ev.created_at>=? AND n.review_status='open') AS open_reviews
+         FROM employees e WHERE '''+ ' AND '.join(where))
+    return sql,(cutoff,cutoff,cutoff,*params),_ACCOUNT_SORTS[sort]
+
+
+@app.get('/api/security/admin/activity')
+def review_account_activity(response: Response, q: str='', status: str='all', limit: int=100,
+                            offset: int=0, review: str='all', days: int=180, role: str='all',
+                            sort: str='newest', actor=Depends(require_hr)):
+    response.headers['Cache-Control']='private, no-store'
+    if limit<1 or limit>200 or offset<0 or offset>1000000:
+        raise HTTPException(422,'Invalid pagination')
+    sql,params,order=_account_activity_query(q,status,review,days,role,sort)
     with db() as conn:
-        entries=conn.execute(sql,(*params,limit)).fetchall()
-    return {'items':[dict(e) for e in entries], 'limit':limit,
-            'note':'Each account’s history is pruned at its next login after 180 days. No device tracking.'}
+        summary=conn.execute('''SELECT COUNT(*) AS matching_accounts,
+          COALESCE(SUM(successful_logins),0) AS successful_logins,
+          COALESCE(SUM(open_reviews),0) AS open_reviews,
+          COALESCE(SUM(CASE WHEN successful_logins=0 THEN 1 ELSE 0 END),0) AS without_signins
+          FROM ('''+sql+') AS matched',params).fetchone()
+        entries=conn.execute(sql+' ORDER BY '+order+' LIMIT ? OFFSET ?',(*params,limit+1,offset)).fetchall()
+    return {'items':[dict(e) for e in entries[:limit]], 'limit':limit, 'offset':offset,
+            'has_more':len(entries)>limit, 'retention_days':LOGIN_RETENTION_DAYS,
+            'window_days':days,'summary':{k:int(summary[k]) for k in ('matching_accounts','successful_logins','open_reviews','without_signins')},
+            'note':f'Counts cover the last {days} days. No device tracking.'}
+
+
+_REPORT_LIMIT=10000
+
+
+def _csv_safe(value):
+    # Prevent user-controlled names/codes from executing spreadsheet formulas.
+    text='' if value is None else str(value)
+    return "'"+text if text.lstrip().startswith(('=','+','-','@')) or text.startswith(('\t','\r','\n')) else text
+
+
+def _security_csv(filename, headers, records):
+    output=io.StringIO(newline='')
+    writer=csv.writer(output)
+    writer.writerow(headers)
+    writer.writerows([_csv_safe(v) for v in row] for row in records)
+    return Response(content='\ufeff'+output.getvalue(),media_type='text/csv',headers={
+        'Content-Disposition':f'attachment; filename="{filename}"',
+        'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'})
+
+
+@app.get('/api/security/admin/activity/export.csv')
+def export_admin_activity(q: str='', status: str='all', review: str='all', days: int=180,
+                          role: str='all', sort: str='newest', actor=Depends(require_hr)):
+    sql,params,order=_account_activity_query(q,status,review,days,role,sort)
+    with db() as conn:
+        entries=conn.execute(sql+' ORDER BY '+order+' LIMIT ?',(*params,_REPORT_LIMIT+1)).fetchall()
+        if len(entries)>_REPORT_LIMIT:
+            raise HTTPException(422,'Report exceeds 10,000 accounts. Narrow the filters.')
+        audit(conn,actor['id'],'security.admin_activity_exported','security:account_activity',f'window={days}; rows={len(entries)}')
+    return _security_csv('sass-account-signin-summary.csv',
+        ['employee_code','employee_name','role','account_status','window_days','last_signin_utc','successful_signins','open_findings'],
+        [(r['code'],r['name'],r['role'],'deleted' if r['account_deleted_at'] else 'active' if r['account_active'] else 'inactive',days,r['last_login'],r['successful_logins'],r['open_reviews']) for r in entries])
 
 
 class LoginFinding(BaseModel):
@@ -368,17 +439,54 @@ def review_cutoff():
     return (datetime.now(timezone.utc) - timedelta(days=LOGIN_RETENTION_DAYS)).isoformat()
 
 
-@app.get('/api/security/admin/accounts/{employee_id}/login-review')
-def login_review_events(employee_id: int, response: Response, actor=Depends(require_hr)):
-    response.headers['Cache-Control'] = 'private, no-store'
-    with db() as conn:
-        if not conn.execute('SELECT id FROM employees WHERE id=? AND account_deleted_at IS NULL', (employee_id,)).fetchone():
-            raise HTTPException(404, 'Account not found')
-        events = conn.execute("""SELECT e.id,e.created_at,n.id AS finding_id,n.finding_code,n.review_status,n.reviewed_at
+def _login_review_query(employee_id, status, days, category):
+    if status not in ('all','unreviewed','open','resolved','dismissed'):
+        raise HTTPException(422, 'Invalid review filter')
+    if category not in ('all','employee_reported','unexpected_time','manual_review'):
+        raise HTTPException(422, 'Invalid finding category')
+    where=['e.employee_id=?','e.created_at>=?'];params=[employee_id,_review_window(days)]
+    if status=='unreviewed':where.append('n.id IS NULL')
+    elif status!='all':where.append('n.review_status=?');params.append(status)
+    if category!='all':where.append('n.finding_code=?');params.append(category)
+    sql='''SELECT e.id,e.created_at,n.id AS finding_id,n.finding_code,n.review_status,n.reviewed_at,
+            n.created_at AS finding_created_at,r.name AS opened_by
             FROM account_login_events e LEFT JOIN account_login_investigation_notes n ON n.login_event_id=e.id
-            WHERE e.employee_id=? AND e.created_at>=? ORDER BY e.created_at DESC,e.id DESC LIMIT 100""",
-            (employee_id, review_cutoff())).fetchall()
-    return {'items': [dict(e) for e in events], 'retention_days': LOGIN_RETENTION_DAYS}
+            LEFT JOIN employees r ON r.id=n.reviewer_id WHERE '''+ ' AND '.join(where)
+    return sql,params
+
+
+def _require_review_account(conn,employee_id):
+    if not conn.execute('SELECT id FROM employees WHERE id=? AND account_deleted_at IS NULL',(employee_id,)).fetchone():
+        raise HTTPException(404,'Account not found')
+
+
+@app.get('/api/security/admin/accounts/{employee_id}/login-review')
+def login_review_events(employee_id: int, response: Response, limit: int=100, offset: int=0,
+                        status: str='all', days: int=180, category: str='all', actor=Depends(require_hr)):
+    response.headers['Cache-Control'] = 'private, no-store'
+    if limit<1 or limit>200 or offset<0 or offset>1000000:
+        raise HTTPException(422, 'Invalid pagination')
+    sql,params=_login_review_query(employee_id,status,days,category)
+    with db() as conn:
+        _require_review_account(conn,employee_id)
+        total=conn.execute('SELECT COUNT(*) AS total FROM ('+sql+') AS matched',params).fetchone()['total']
+        events=conn.execute(sql+' ORDER BY e.created_at DESC,e.id DESC LIMIT ? OFFSET ?',(*params,limit+1,offset)).fetchall()
+    return {'items': [dict(e) for e in events[:limit]], 'retention_days': LOGIN_RETENTION_DAYS,
+            'window_days':days,'total':int(total),'limit':limit,'offset':offset,'has_more':len(events)>limit}
+
+
+@app.get('/api/security/admin/accounts/{employee_id}/login-review/export.csv')
+def export_login_review(employee_id: int,status: str='all',days: int=180,category: str='all',actor=Depends(require_hr)):
+    sql,params=_login_review_query(employee_id,status,days,category)
+    with db() as conn:
+        _require_review_account(conn,employee_id)
+        events=conn.execute(sql+' ORDER BY e.created_at DESC,e.id DESC LIMIT ?',(*params,_REPORT_LIMIT+1)).fetchall()
+        if len(events)>_REPORT_LIMIT:
+            raise HTTPException(422,'Report exceeds 10,000 sign-ins. Narrow the filters.')
+        audit(conn,actor['id'],'security.login_review_exported',f'employee:{employee_id}',f'window={days}; rows={len(events)}')
+    return _security_csv(f'sass-signin-review-{employee_id}.csv',
+        ['event_id','signed_in_at_utc','finding','review_status','opened_by','finding_created_at_utc','reviewed_at_utc'],
+        [(r['id'],r['created_at'],r['finding_code'],r['review_status'] or 'unreviewed',r['opened_by'],r['finding_created_at'],r['reviewed_at']) for r in events])
 
 
 def lock_review_event(conn, employee_id, event_id):
@@ -417,3 +525,39 @@ def close_login_finding(employee_id: int, event_id: int, body: LoginFindingDecis
         conn.execute('UPDATE account_login_investigation_notes SET review_status=?,reviewed_at=? WHERE id=?', (body.review_status, stamp, row['id']))
         audit(conn, actor['id'], 'security.login_review_closed', f'login_event:{event_id}', body.review_status)
         return {'id': row['id'], 'review_status': body.review_status}
+
+
+@app.get('/api/security/admin/activity/insights')
+def admin_activity_insights(response: Response, q: str='', status: str='all', review: str='all',
+                            days: int=180, role: str='all', sort: str='newest',
+                            finding_status: str='open', category: str='all', limit: int=25, offset: int=0,
+                            actor=Depends(require_hr)):
+    """Daily successful sign-ins and a cross-account investigation queue."""
+    response.headers['Cache-Control']='private, no-store'
+    if not 1 <= limit <= 100 or not 0 <= offset <= 1000000:
+        raise HTTPException(422, 'Invalid pagination')
+    if finding_status not in ('all','open','resolved','dismissed'):
+        raise HTTPException(422, 'Invalid finding status')
+    if category not in ('all','employee_reported','unexpected_time','manual_review'):
+        raise HTTPException(422, 'Invalid finding category')
+    matched, params, _ = _account_activity_query(q,status,review,days,role,sort)
+    cutoff = _review_window(days)
+    joined = ' FROM account_login_events ev JOIN (' + matched + ') AS matched ON matched.id=ev.employee_id'
+    window = ' WHERE ev.created_at>=?'
+    query = '''SELECT ev.id AS event_id,ev.employee_id,ev.created_at AS sign_in_at,
+       matched.code AS employee_code,matched.name AS employee_name,matched.account_deleted_at,
+       n.finding_code,n.review_status,n.created_at AS opened_at,n.reviewed_at,r.name AS opened_by'''+joined+'''
+       JOIN account_login_investigation_notes n ON n.login_event_id=ev.id
+       LEFT JOIN employees r ON r.id=n.reviewer_id'''+window
+    queue_params = [*params,cutoff]
+    if finding_status!='all':
+        query+=' AND n.review_status=?';queue_params.append(finding_status)
+    if category!='all':
+        query+=' AND n.finding_code=?';queue_params.append(category)
+    with db() as conn:
+        daily = conn.execute('SELECT substr(ev.created_at,1,10) AS day,COUNT(*) AS signins,COUNT(DISTINCT ev.employee_id) AS accounts'+joined+window+' GROUP BY substr(ev.created_at,1,10) ORDER BY day DESC',(*params,cutoff)).fetchall()
+        total=conn.execute('SELECT COUNT(*) FROM ('+query+') AS findings',queue_params).fetchone()[0]
+        findings=conn.execute(query+' ORDER BY n.created_at ASC,n.id ASC LIMIT ? OFFSET ?',(*queue_params,limit,offset)).fetchall()
+    return {'daily':[{'day':r['day'],'signins':int(r['signins']),'accounts':int(r['accounts'])} for r in daily],
+            'items':[dict(r) for r in findings],'total':int(total),'limit':limit,'offset':offset,
+            'window_days':days,'cutoff_utc':cutoff}

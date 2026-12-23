@@ -28,6 +28,11 @@ with tempfile.TemporaryDirectory() as folder:
                            '2026-01-01',main.hash_password('OnlySynthetic123!'),active))
         token=client.post('/api/auth/login',json={'email':'admin@example.test','password':'OnlySynthetic123!'}).json()['token']
         headers={'Authorization':'Bearer '+token}
+        employee=client.post('/api/auth/login',json={'email':'recovery@example.test','password':'OnlySynthetic123!'}).json()['token']
+        ordinary={'Authorization':'Bearer '+employee}
+        for method,route in [('GET','status'),('POST','test')]:
+            assert client.request(method,'/api/admin/email/'+route,headers=ordinary).status_code==403
+            assert client.request(method,'/api/admin/email/'+route).status_code in (401,403)
         def ready():
             r=client.get('/api/admin/setup/overview',headers=headers)
             assert r.status_code==200,r.text
@@ -55,6 +60,7 @@ with tempfile.TemporaryDirectory() as folder:
                 status=client.get('/api/admin/email/status',headers=headers)
                 assert status.status_code==200 and status.json()['configured'] is False
                 assert 'not-a-production-secret' not in status.text
+                assert status.json()['public_app_url'] is None
                 assert client.post('/api/admin/email/test',headers=headers).status_code==503
         with patch.dict(os.environ,{**good,'PUBLIC_APP_URL':'http://localhost:5173'}):
             assert ready()
@@ -82,12 +88,14 @@ with tempfile.TemporaryDirectory() as folder:
             body=status.json()
             assert body['configured'] is True and body['host']=='smtp.example.test' and body['transport']=='starttls'
             assert 'not-a-production-secret' not in status.text and 'SMTP_PASSWORD' not in status.text
-            probe=client.post('/api/admin/email/test',headers=headers)
+            assert status.headers['cache-control']=='no-store'
+            probe=client.post('/api/admin/email/test',headers=headers,json={'destination':'ignored@example.test'})
             assert probe.status_code==201 or probe.status_code==200,probe.text
             assert probe.json()['destination']=='admin@example.test'
+            assert probe.headers['cache-control']=='no-store'
             assert 'not-a-production-secret' not in probe.text
             assert str(smtp.send_message.call_args_list[-1].args[0]['To'])=='admin@example.test'
-        with (patch.dict(os.environ,{**good,'SMTP_PORT':'465','SMTP_USE_SSL':'1'}),
+        with (patch.dict(os.environ,{**good,'SMTP_PORT':'465','SMTP_USE_SSL':''}),
               patch.object(identity_mail.smtplib,'SMTP_SSL') as ssl_factory,
               patch.object(identity_mail.smtplib,'SMTP',side_effect=AssertionError('STARTTLS unexpected for SSL'))):
             ssl_smtp=ssl_factory.return_value.__enter__.return_value

@@ -50,7 +50,6 @@ expenses,Expenses & claims,"Payroll, compensation & benefits",/compensation/expe
 performance,Performance & goals,Performance & culture,/culture/performance-goals,,,0,role-filtered navigation and guided workflows,"Representative API/table mapping, not verified live CRUD"
 performancecycles,Performance review cycles,Performance & culture,/culture/review-cycles,,,0,role-filtered navigation and guided workflows,"Representative API/table mapping, not verified live CRUD"
 appraisals,Employee appraisals,Performance & culture,/culture/employee-appraisals,,,0,role-filtered navigation and guided workflows,"Representative API/table mapping, not verified live CRUD"
-checkins,1:1 check-ins,Performance & culture,/culture/one-on-one-checkins,,,0,role-filtered navigation and guided workflows,"Representative API/table mapping, not verified live CRUD"
 growthplans,Individual development plans,Performance & culture,/culture/development-plans,,,0,role-filtered navigation and guided workflows,"Representative API/table mapping, not verified live CRUD"
 feedbackrequests,Manager feedback requests,Performance & culture,/culture/manager-feedback,,,0,role-filtered navigation and guided workflows,"Representative API/table mapping, not verified live CRUD"
 followups,Performance action tracker,Performance & culture,/culture/performance-followups,,,0,role-filtered navigation and guided workflows,"Representative API/table mapping, not verified live CRUD"

@@ -1,0 +1,60 @@
+{
+  "isolated_focused_test_scripts": [
+    {
+      "name": "consolidated_catalog_crud_test.py",
+      "status": "PASS"
+    },
+    {
+      "name": "device_mapping_evidence_test.py",
+      "status": "PASS"
+    },
+    {
+      "name": "feature_consolidation_crud_test.py",
+      "status": "PASS"
+    },
+    {
+      "name": "feature_records_extended_test.py",
+      "status": "PASS"
+    },
+    {
+      "name": "management_phase46_test.py",
+      "status": "PASS"
+    },
+    {
+      "name": "mysql_connection_audit_test.py",
+      "status": "PASS"
+    },
+    {
+      "name": "organization_workspace_crud_test.py",
+      "status": "PASS"
+    },
+    {
+      "name": "shift_request_operations_test.py",
+      "status": "PASS"
+    }
+  ],
+  "static_route_check": {
+    "status": "PASS",
+    "urls": 76
+  },
+  "static_inventory": {
+    "status": "PASS",
+    "literal_method_path_declarations": 585
+  },
+  "live_mysql": {
+    "status": "BLOCKED",
+    "reason": "Docker and MySQL server unavailable"
+  },
+  "production_build": {
+    "status": "BLOCKED",
+    "reason": "npm cache miss for Vite 5.4.21; online install timed out"
+  },
+  "authenticated_browser": {
+    "status": "NOT_RUN",
+    "reason": "No built frontend or authorized live stack"
+  },
+  "full_module_crud": {
+    "status": "NOT_CERTIFIED",
+    "reason": "Focused tests only"
+  }
+}

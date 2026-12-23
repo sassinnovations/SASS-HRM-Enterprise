@@ -10,7 +10,7 @@ from mysql_backend import split_ddl
 
 ROOT=Path(__file__).resolve().parent.parent
 required=get_required_schema()
-assert len(required)==380, f'Expected 380 tables; got {len(required)}'
+assert len(required)==311, f'Expected 311 tables; got {len(required)}'
 assert len({c for cols in required.values() for c in cols})>30
 assert sum(map(len,required.values()))>=640
 assert not source_coverage(required), source_coverage(required)
@@ -51,7 +51,7 @@ assert {'issue_key','review_status','assigned_to','review_note'} <= required['hr
 assert {'task_grace_days','leave_review_days','helpdesk_review_days'} <= required['hr_data_quality_policies']
 
 assert {'cycle_id','employee_id','self_summary','manager_rating','acknowledged_at'} <= required['performance_appraisals']
-assert {'employee_id','facilitator_id','meeting_on'} <= required['performance_checkins']
+assert 'performance_checkins' not in required
 
 assert {"employee_id","target_date","success_outcome"} <= required["performance_development_plans"]
 assert {"plan_id","completed_at"} <= required["performance_development_milestones"]

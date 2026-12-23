@@ -66,5 +66,5 @@ with tempfile.TemporaryDirectory() as tmp:
    old=c.execute('INSERT INTO surveys(title,question,choices,created_at) VALUES(?,?,?,?)',('Old survey','Original question?',json.dumps(['Yes','No']),'2026-01-01')).lastrowid
   assert req('GET',sp+'/results')['results'][1]['choice']=='Needs attention'
   assert next(x for x in req('GET','/surveys',headers=staff) if x['id']==old)['choices']==['Yes','No']
-  report=req('GET','/admin/database/full-integration-audit');assert report['implemented_extension_count']==54 and report['foundation_count']==167
+  report=req('GET','/admin/database/full-integration-audit');assert report['implemented_extension_count']==77 and report['foundation_count']==76
   print('PASS phase 9:',engine,'template revisions, import, legacy baseline, permissions, retained history, normalized pulse options and privacy')

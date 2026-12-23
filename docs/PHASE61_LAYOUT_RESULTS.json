@@ -1,0 +1,2905 @@
+{
+  "release": "SASS HRM Main Phase 61",
+  "environment": "Chromium, production web bundle, local FastAPI, isolated synthetic SQLite records",
+  "status": "passed",
+  "measurements_count": 320,
+  "responsive_component_cases": 115,
+  "additional_signin_and_dialog_cases": 10,
+  "frontend_tests": 13,
+  "role_scoped_visits": 21,
+  "issues_count": 0,
+  "coverage": "Each route at four widths. Extra screens include sign-in, registration, employee dialog and calendar dialog. Counts are repeated observations, not unique controls.",
+  "actions": "Standard action buttons in the sampled area. Header buttons are checked separately.",
+  "routes": 76,
+  "widths": [
+    1440,
+    768,
+    390,
+    320
+  ],
+  "extra": [
+    "assistant"
+  ],
+  "measurements": [
+    {
+      "screen": "sign-in",
+      "width": 1440,
+      "buttons": 3,
+      "actions": 1,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "sign-in",
+      "width": 768,
+      "buttons": 3,
+      "actions": 1,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "sign-in",
+      "width": 390,
+      "buttons": 3,
+      "actions": 1,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "sign-in",
+      "width": 320,
+      "buttons": 3,
+      "actions": 1,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "registration",
+      "width": 1440,
+      "buttons": 5,
+      "actions": 1,
+      "fields": 10,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "registration",
+      "width": 768,
+      "buttons": 5,
+      "actions": 1,
+      "fields": 10,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "registration",
+      "width": 390,
+      "buttons": 5,
+      "actions": 1,
+      "fields": 10,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "registration",
+      "width": 320,
+      "buttons": 5,
+      "actions": 1,
+      "fields": 10,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "dashboard",
+      "width": 1440,
+      "buttons": 26,
+      "actions": 22,
+      "fields": 0,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "dashboard",
+      "width": 768,
+      "buttons": 26,
+      "actions": 22,
+      "fields": 0,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "dashboard",
+      "width": 390,
+      "buttons": 26,
+      "actions": 22,
+      "fields": 0,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "dashboard",
+      "width": 320,
+      "buttons": 26,
+      "actions": 22,
+      "fields": 0,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "workcenter",
+      "width": 1440,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "workcenter",
+      "width": 768,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "workcenter",
+      "width": 390,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "workcenter",
+      "width": 320,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "globalsearch",
+      "width": 1440,
+      "buttons": 2,
+      "actions": 2,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "globalsearch",
+      "width": 768,
+      "buttons": 2,
+      "actions": 2,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "globalsearch",
+      "width": 390,
+      "buttons": 2,
+      "actions": 2,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "globalsearch",
+      "width": 320,
+      "buttons": 2,
+      "actions": 2,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "dataquality",
+      "width": 1440,
+      "buttons": 54,
+      "actions": 54,
+      "fields": 50,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "dataquality",
+      "width": 768,
+      "buttons": 54,
+      "actions": 54,
+      "fields": 50,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "dataquality",
+      "width": 390,
+      "buttons": 54,
+      "actions": 54,
+      "fields": 50,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "dataquality",
+      "width": 320,
+      "buttons": 54,
+      "actions": 54,
+      "fields": 50,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "excelcenter",
+      "width": 1440,
+      "buttons": 220,
+      "actions": 220,
+      "fields": 15,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "excelcenter",
+      "width": 768,
+      "buttons": 220,
+      "actions": 220,
+      "fields": 15,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "excelcenter",
+      "width": 390,
+      "buttons": 220,
+      "actions": 220,
+      "fields": 15,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "excelcenter",
+      "width": 320,
+      "buttons": 220,
+      "actions": 220,
+      "fields": 15,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "reminders",
+      "width": 1440,
+      "buttons": 5,
+      "actions": 4,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "reminders",
+      "width": 768,
+      "buttons": 5,
+      "actions": 4,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "reminders",
+      "width": 390,
+      "buttons": 5,
+      "actions": 4,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "reminders",
+      "width": 320,
+      "buttons": 5,
+      "actions": 4,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "coverage",
+      "width": 1440,
+      "buttons": 44,
+      "actions": 13,
+      "fields": 8,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "coverage",
+      "width": 768,
+      "buttons": 44,
+      "actions": 13,
+      "fields": 8,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "coverage",
+      "width": 390,
+      "buttons": 44,
+      "actions": 13,
+      "fields": 8,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "coverage",
+      "width": 320,
+      "buttons": 44,
+      "actions": 13,
+      "fields": 8,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "selfservice",
+      "width": 1440,
+      "buttons": 14,
+      "actions": 14,
+      "fields": 8,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "selfservice",
+      "width": 768,
+      "buttons": 14,
+      "actions": 14,
+      "fields": 8,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "selfservice",
+      "width": 390,
+      "buttons": 14,
+      "actions": 14,
+      "fields": 8,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "selfservice",
+      "width": 320,
+      "buttons": 14,
+      "actions": 14,
+      "fields": 8,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "inbox",
+      "width": 1440,
+      "buttons": 15,
+      "actions": 15,
+      "fields": 5,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "inbox",
+      "width": 768,
+      "buttons": 15,
+      "actions": 15,
+      "fields": 5,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "inbox",
+      "width": 390,
+      "buttons": 15,
+      "actions": 15,
+      "fields": 5,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "inbox",
+      "width": 320,
+      "buttons": 15,
+      "actions": 15,
+      "fields": 5,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "calendar",
+      "width": 1440,
+      "buttons": 46,
+      "actions": 11,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "calendar",
+      "width": 768,
+      "buttons": 46,
+      "actions": 11,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "calendar",
+      "width": 390,
+      "buttons": 46,
+      "actions": 11,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "calendar",
+      "width": 320,
+      "buttons": 46,
+      "actions": 11,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "calendar dialog",
+      "width": 1440,
+      "buttons": 3,
+      "actions": 2,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "calendar dialog",
+      "width": 768,
+      "buttons": 3,
+      "actions": 2,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "calendar dialog",
+      "width": 390,
+      "buttons": 3,
+      "actions": 2,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "calendar dialog",
+      "width": 320,
+      "buttons": 3,
+      "actions": 2,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "profile",
+      "width": 1440,
+      "buttons": 16,
+      "actions": 16,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "profile",
+      "width": 768,
+      "buttons": 16,
+      "actions": 16,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "profile",
+      "width": 390,
+      "buttons": 16,
+      "actions": 16,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "profile",
+      "width": 320,
+      "buttons": 16,
+      "actions": 16,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "employees",
+      "width": 1440,
+      "buttons": 62,
+      "actions": 55,
+      "fields": 36,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "employees",
+      "width": 768,
+      "buttons": 62,
+      "actions": 55,
+      "fields": 36,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "employees",
+      "width": 390,
+      "buttons": 62,
+      "actions": 55,
+      "fields": 36,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "employees",
+      "width": 320,
+      "buttons": 62,
+      "actions": 55,
+      "fields": 36,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "employee dialog",
+      "width": 1440,
+      "buttons": 3,
+      "actions": 2,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "employee dialog",
+      "width": 768,
+      "buttons": 3,
+      "actions": 2,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "employee dialog",
+      "width": 390,
+      "buttons": 3,
+      "actions": 2,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "employee dialog",
+      "width": 320,
+      "buttons": 3,
+      "actions": 2,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "orgchart",
+      "width": 1440,
+      "buttons": 0,
+      "actions": 0,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "orgchart",
+      "width": 768,
+      "buttons": 0,
+      "actions": 0,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "orgchart",
+      "width": 390,
+      "buttons": 0,
+      "actions": 0,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "orgchart",
+      "width": 320,
+      "buttons": 0,
+      "actions": 0,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "privateprofile",
+      "width": 1440,
+      "buttons": 1,
+      "actions": 1,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "privateprofile",
+      "width": 768,
+      "buttons": 1,
+      "actions": 1,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "privateprofile",
+      "width": 390,
+      "buttons": 1,
+      "actions": 1,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "privateprofile",
+      "width": 320,
+      "buttons": 1,
+      "actions": 1,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "skills",
+      "width": 1440,
+      "buttons": 7,
+      "actions": 7,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "skills",
+      "width": 768,
+      "buttons": 7,
+      "actions": 7,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "skills",
+      "width": 390,
+      "buttons": 7,
+      "actions": 7,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "skills",
+      "width": 320,
+      "buttons": 7,
+      "actions": 7,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "profilemgmt",
+      "width": 1440,
+      "buttons": 6,
+      "actions": 3,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "profilemgmt",
+      "width": 768,
+      "buttons": 6,
+      "actions": 3,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "profilemgmt",
+      "width": 390,
+      "buttons": 6,
+      "actions": 3,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "profilemgmt",
+      "width": 320,
+      "buttons": 6,
+      "actions": 3,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "accounts",
+      "width": 1440,
+      "buttons": 34,
+      "actions": 27,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "accounts",
+      "width": 768,
+      "buttons": 34,
+      "actions": 27,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "accounts",
+      "width": 390,
+      "buttons": 34,
+      "actions": 27,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "accounts",
+      "width": 320,
+      "buttons": 34,
+      "actions": 27,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "companysetup",
+      "width": 1440,
+      "buttons": 31,
+      "actions": 10,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "companysetup",
+      "width": 768,
+      "buttons": 31,
+      "actions": 10,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "companysetup",
+      "width": 390,
+      "buttons": 31,
+      "actions": 10,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "companysetup",
+      "width": 320,
+      "buttons": 31,
+      "actions": 10,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "orgsettings",
+      "width": 1440,
+      "buttons": 13,
+      "actions": 7,
+      "fields": 15,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "orgsettings",
+      "width": 768,
+      "buttons": 13,
+      "actions": 7,
+      "fields": 15,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "orgsettings",
+      "width": 390,
+      "buttons": 13,
+      "actions": 7,
+      "fields": 15,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "orgsettings",
+      "width": 320,
+      "buttons": 13,
+      "actions": 7,
+      "fields": 15,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "settingscenter",
+      "width": 1440,
+      "buttons": 17,
+      "actions": 4,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "settingscenter",
+      "width": 768,
+      "buttons": 17,
+      "actions": 4,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "settingscenter",
+      "width": 390,
+      "buttons": 17,
+      "actions": 4,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "settingscenter",
+      "width": 320,
+      "buttons": 17,
+      "actions": 4,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "talentsettings",
+      "width": 1440,
+      "buttons": 3,
+      "actions": 3,
+      "fields": 21,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "talentsettings",
+      "width": 768,
+      "buttons": 3,
+      "actions": 3,
+      "fields": 21,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "talentsettings",
+      "width": 390,
+      "buttons": 3,
+      "actions": 3,
+      "fields": 21,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "talentsettings",
+      "width": 320,
+      "buttons": 3,
+      "actions": 3,
+      "fields": 21,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "workflowsettings",
+      "width": 1440,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 3,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "workflowsettings",
+      "width": 768,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 3,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "workflowsettings",
+      "width": 390,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 3,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "workflowsettings",
+      "width": 320,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 3,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "organization",
+      "width": 1440,
+      "buttons": 13,
+      "actions": 12,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "organization",
+      "width": 768,
+      "buttons": 13,
+      "actions": 12,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "organization",
+      "width": 390,
+      "buttons": 13,
+      "actions": 12,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "organization",
+      "width": 320,
+      "buttons": 13,
+      "actions": 12,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "policies",
+      "width": 1440,
+      "buttons": 7,
+      "actions": 7,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "policies",
+      "width": 768,
+      "buttons": 7,
+      "actions": 7,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "policies",
+      "width": 390,
+      "buttons": 7,
+      "actions": 7,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "policies",
+      "width": 320,
+      "buttons": 7,
+      "actions": 7,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "compliance",
+      "width": 1440,
+      "buttons": 6,
+      "actions": 6,
+      "fields": 9,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "compliance",
+      "width": 768,
+      "buttons": 6,
+      "actions": 6,
+      "fields": 9,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "compliance",
+      "width": 390,
+      "buttons": 6,
+      "actions": 6,
+      "fields": 9,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "compliance",
+      "width": 320,
+      "buttons": 6,
+      "actions": 6,
+      "fields": 9,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "reports",
+      "width": 1440,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 3,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "reports",
+      "width": 768,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 3,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "reports",
+      "width": 390,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 3,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "reports",
+      "width": 320,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 3,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "audit",
+      "width": 1440,
+      "buttons": 1,
+      "actions": 1,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "audit",
+      "width": 768,
+      "buttons": 1,
+      "actions": 1,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "audit",
+      "width": 390,
+      "buttons": 1,
+      "actions": 1,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "audit",
+      "width": 320,
+      "buttons": 1,
+      "actions": 1,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "readiness",
+      "width": 1440,
+      "buttons": 25,
+      "actions": 18,
+      "fields": 14,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "readiness",
+      "width": 768,
+      "buttons": 25,
+      "actions": 18,
+      "fields": 14,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "readiness",
+      "width": 390,
+      "buttons": 25,
+      "actions": 18,
+      "fields": 14,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "readiness",
+      "width": 320,
+      "buttons": 25,
+      "actions": 18,
+      "fields": 14,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "developer",
+      "width": 1440,
+      "buttons": 2,
+      "actions": 2,
+      "fields": 0,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "developer",
+      "width": 768,
+      "buttons": 2,
+      "actions": 2,
+      "fields": 0,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "developer",
+      "width": 390,
+      "buttons": 2,
+      "actions": 2,
+      "fields": 0,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "developer",
+      "width": 320,
+      "buttons": 2,
+      "actions": 2,
+      "fields": 0,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "recruitment",
+      "width": 1440,
+      "buttons": 58,
+      "actions": 51,
+      "fields": 30,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "recruitment",
+      "width": 768,
+      "buttons": 58,
+      "actions": 51,
+      "fields": 30,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "recruitment",
+      "width": 390,
+      "buttons": 58,
+      "actions": 51,
+      "fields": 30,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "recruitment",
+      "width": 320,
+      "buttons": 58,
+      "actions": 51,
+      "fields": 30,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "candidatesearch",
+      "width": 1440,
+      "buttons": 18,
+      "actions": 18,
+      "fields": 24,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "candidatesearch",
+      "width": 768,
+      "buttons": 18,
+      "actions": 18,
+      "fields": 24,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "candidatesearch",
+      "width": 390,
+      "buttons": 18,
+      "actions": 18,
+      "fields": 24,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "candidatesearch",
+      "width": 320,
+      "buttons": 18,
+      "actions": 18,
+      "fields": 24,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "interviews",
+      "width": 1440,
+      "buttons": 10,
+      "actions": 10,
+      "fields": 9,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "interviews",
+      "width": 768,
+      "buttons": 10,
+      "actions": 10,
+      "fields": 9,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "interviews",
+      "width": 390,
+      "buttons": 10,
+      "actions": 10,
+      "fields": 9,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "interviews",
+      "width": 320,
+      "buttons": 10,
+      "actions": 10,
+      "fields": 9,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "onboarding",
+      "width": 1440,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 5,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "onboarding",
+      "width": 768,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 5,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "onboarding",
+      "width": 390,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 5,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "onboarding",
+      "width": 320,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 5,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "requestdesk",
+      "width": 1440,
+      "buttons": 9,
+      "actions": 9,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "requestdesk",
+      "width": 768,
+      "buttons": 9,
+      "actions": 9,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "requestdesk",
+      "width": 390,
+      "buttons": 9,
+      "actions": 9,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "requestdesk",
+      "width": 320,
+      "buttons": 9,
+      "actions": 9,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "helpdesk",
+      "width": 1440,
+      "buttons": 9,
+      "actions": 9,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "helpdesk",
+      "width": 768,
+      "buttons": 9,
+      "actions": 9,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "helpdesk",
+      "width": 390,
+      "buttons": 9,
+      "actions": 9,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "helpdesk",
+      "width": 320,
+      "buttons": 9,
+      "actions": 9,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "tasks",
+      "width": 1440,
+      "buttons": 4,
+      "actions": 4,
+      "fields": 5,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "tasks",
+      "width": 768,
+      "buttons": 4,
+      "actions": 4,
+      "fields": 5,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "tasks",
+      "width": 390,
+      "buttons": 4,
+      "actions": 4,
+      "fields": 5,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "tasks",
+      "width": 320,
+      "buttons": 4,
+      "actions": 4,
+      "fields": 5,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "tasktemplates",
+      "width": 1440,
+      "buttons": 2,
+      "actions": 2,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "tasktemplates",
+      "width": 768,
+      "buttons": 2,
+      "actions": 2,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "tasktemplates",
+      "width": 390,
+      "buttons": 2,
+      "actions": 2,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "tasktemplates",
+      "width": 320,
+      "buttons": 2,
+      "actions": 2,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "offboarding",
+      "width": 1440,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 11,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "offboarding",
+      "width": 768,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 11,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "offboarding",
+      "width": 390,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 11,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "offboarding",
+      "width": 320,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 11,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "leave",
+      "width": 1440,
+      "buttons": 34,
+      "actions": 34,
+      "fields": 26,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "leave",
+      "width": 768,
+      "buttons": 34,
+      "actions": 34,
+      "fields": 26,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "leave",
+      "width": 390,
+      "buttons": 34,
+      "actions": 34,
+      "fields": 26,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "leave",
+      "width": 320,
+      "buttons": 34,
+      "actions": 34,
+      "fields": 26,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "attendance",
+      "width": 1440,
+      "buttons": 37,
+      "actions": 37,
+      "fields": 27,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "attendance",
+      "width": 768,
+      "buttons": 37,
+      "actions": 37,
+      "fields": 27,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "attendance",
+      "width": 390,
+      "buttons": 37,
+      "actions": 37,
+      "fields": 27,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "attendance",
+      "width": 320,
+      "buttons": 37,
+      "actions": 37,
+      "fields": 27,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "corrections",
+      "width": 1440,
+      "buttons": 7,
+      "actions": 7,
+      "fields": 5,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "corrections",
+      "width": 768,
+      "buttons": 7,
+      "actions": 7,
+      "fields": 5,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "corrections",
+      "width": 390,
+      "buttons": 7,
+      "actions": 7,
+      "fields": 5,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "corrections",
+      "width": 320,
+      "buttons": 7,
+      "actions": 7,
+      "fields": 5,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "shifts",
+      "width": 1440,
+      "buttons": 12,
+      "actions": 12,
+      "fields": 8,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "shifts",
+      "width": 768,
+      "buttons": 12,
+      "actions": 12,
+      "fields": 8,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "shifts",
+      "width": 390,
+      "buttons": 12,
+      "actions": 12,
+      "fields": 8,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "shifts",
+      "width": 320,
+      "buttons": 12,
+      "actions": 12,
+      "fields": 8,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "timesheets",
+      "width": 1440,
+      "buttons": 4,
+      "actions": 4,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "timesheets",
+      "width": 768,
+      "buttons": 4,
+      "actions": 4,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "timesheets",
+      "width": 390,
+      "buttons": 4,
+      "actions": 4,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "timesheets",
+      "width": 320,
+      "buttons": 4,
+      "actions": 4,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "payrollengine",
+      "width": 1440,
+      "buttons": 38,
+      "actions": 38,
+      "fields": 42,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "payrollengine",
+      "width": 768,
+      "buttons": 38,
+      "actions": 38,
+      "fields": 42,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "payrollengine",
+      "width": 390,
+      "buttons": 38,
+      "actions": 38,
+      "fields": 42,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "payrollengine",
+      "width": 320,
+      "buttons": 38,
+      "actions": 38,
+      "fields": 42,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "compensationsettings",
+      "width": 1440,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 16,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "compensationsettings",
+      "width": 768,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 16,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "compensationsettings",
+      "width": 390,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 16,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "compensationsettings",
+      "width": 320,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 16,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "payroll",
+      "width": 1440,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "payroll",
+      "width": 768,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "payroll",
+      "width": 390,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "payroll",
+      "width": 320,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "taxcalculator",
+      "width": 1440,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "taxcalculator",
+      "width": 768,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "taxcalculator",
+      "width": 390,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "taxcalculator",
+      "width": 320,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "benefits",
+      "width": 1440,
+      "buttons": 4,
+      "actions": 4,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "benefits",
+      "width": 768,
+      "buttons": 4,
+      "actions": 4,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "benefits",
+      "width": 390,
+      "buttons": 4,
+      "actions": 4,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "benefits",
+      "width": 320,
+      "buttons": 4,
+      "actions": 4,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "expenses",
+      "width": 1440,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "expenses",
+      "width": 768,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "expenses",
+      "width": 390,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "expenses",
+      "width": 320,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "performance",
+      "width": 1440,
+      "buttons": 4,
+      "actions": 4,
+      "fields": 3,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "performance",
+      "width": 768,
+      "buttons": 4,
+      "actions": 4,
+      "fields": 3,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "performance",
+      "width": 390,
+      "buttons": 4,
+      "actions": 4,
+      "fields": 3,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "performance",
+      "width": 320,
+      "buttons": 4,
+      "actions": 4,
+      "fields": 3,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "performancecycles",
+      "width": 1440,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "performancecycles",
+      "width": 768,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "performancecycles",
+      "width": 390,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "performancecycles",
+      "width": 320,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "appraisals",
+      "width": 1440,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "appraisals",
+      "width": 768,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "appraisals",
+      "width": 390,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "appraisals",
+      "width": 320,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "checkins",
+      "width": 1440,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "checkins",
+      "width": 768,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "checkins",
+      "width": 390,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "checkins",
+      "width": 320,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "growthplans",
+      "width": 1440,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "growthplans",
+      "width": 768,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "growthplans",
+      "width": 390,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "growthplans",
+      "width": 320,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "feedbackrequests",
+      "width": 1440,
+      "buttons": 7,
+      "actions": 7,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "feedbackrequests",
+      "width": 768,
+      "buttons": 7,
+      "actions": 7,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "feedbackrequests",
+      "width": 390,
+      "buttons": 7,
+      "actions": 7,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "feedbackrequests",
+      "width": 320,
+      "buttons": 7,
+      "actions": 7,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "followups",
+      "width": 1440,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "followups",
+      "width": 768,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "followups",
+      "width": 390,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "followups",
+      "width": 320,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "reviewprogress",
+      "width": 1440,
+      "buttons": 10,
+      "actions": 10,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "reviewprogress",
+      "width": 768,
+      "buttons": 10,
+      "actions": 10,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "reviewprogress",
+      "width": 390,
+      "buttons": 10,
+      "actions": 10,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "reviewprogress",
+      "width": 320,
+      "buttons": 10,
+      "actions": 10,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "evidence",
+      "width": 1440,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "evidence",
+      "width": 768,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "evidence",
+      "width": 390,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "evidence",
+      "width": 320,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "goaljournal",
+      "width": 1440,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "goaljournal",
+      "width": 768,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "goaljournal",
+      "width": 390,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "goaljournal",
+      "width": 320,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "career",
+      "width": 1440,
+      "buttons": 4,
+      "actions": 4,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "career",
+      "width": 768,
+      "buttons": 4,
+      "actions": 4,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "career",
+      "width": 390,
+      "buttons": 4,
+      "actions": 4,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "career",
+      "width": 320,
+      "buttons": 4,
+      "actions": 4,
+      "fields": 2,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "training",
+      "width": 1440,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 9,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "training",
+      "width": 768,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 9,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "training",
+      "width": 390,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 9,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "training",
+      "width": 320,
+      "buttons": 11,
+      "actions": 11,
+      "fields": 9,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "surveys",
+      "width": 1440,
+      "buttons": 1,
+      "actions": 1,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "surveys",
+      "width": 768,
+      "buttons": 1,
+      "actions": 1,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "surveys",
+      "width": 390,
+      "buttons": 1,
+      "actions": 1,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "surveys",
+      "width": 320,
+      "buttons": 1,
+      "actions": 1,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "voice",
+      "width": 1440,
+      "buttons": 2,
+      "actions": 2,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "voice",
+      "width": 768,
+      "buttons": 2,
+      "actions": 2,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "voice",
+      "width": 390,
+      "buttons": 2,
+      "actions": 2,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "voice",
+      "width": 320,
+      "buttons": 2,
+      "actions": 2,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "discipline",
+      "width": 1440,
+      "buttons": 1,
+      "actions": 1,
+      "fields": 0,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "discipline",
+      "width": 768,
+      "buttons": 1,
+      "actions": 1,
+      "fields": 0,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "discipline",
+      "width": 390,
+      "buttons": 1,
+      "actions": 1,
+      "fields": 0,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "discipline",
+      "width": 320,
+      "buttons": 1,
+      "actions": 1,
+      "fields": 0,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "recognition",
+      "width": 1440,
+      "buttons": 1,
+      "actions": 1,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "recognition",
+      "width": 768,
+      "buttons": 1,
+      "actions": 1,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "recognition",
+      "width": 390,
+      "buttons": 1,
+      "actions": 1,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "recognition",
+      "width": 320,
+      "buttons": 1,
+      "actions": 1,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "workmode",
+      "width": 1440,
+      "buttons": 2,
+      "actions": 2,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "workmode",
+      "width": 768,
+      "buttons": 2,
+      "actions": 2,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "workmode",
+      "width": 390,
+      "buttons": 2,
+      "actions": 2,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "workmode",
+      "width": 320,
+      "buttons": 2,
+      "actions": 2,
+      "fields": 1,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "approvals",
+      "width": 1440,
+      "buttons": 3,
+      "actions": 3,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "approvals",
+      "width": 768,
+      "buttons": 3,
+      "actions": 3,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "approvals",
+      "width": 390,
+      "buttons": 3,
+      "actions": 3,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "approvals",
+      "width": 320,
+      "buttons": 3,
+      "actions": 3,
+      "fields": 4,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "assets",
+      "width": 1440,
+      "buttons": 19,
+      "actions": 19,
+      "fields": 13,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "assets",
+      "width": 768,
+      "buttons": 19,
+      "actions": 19,
+      "fields": 13,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "assets",
+      "width": 390,
+      "buttons": 19,
+      "actions": 19,
+      "fields": 13,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "assets",
+      "width": 320,
+      "buttons": 19,
+      "actions": 19,
+      "fields": 13,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "products",
+      "width": 1440,
+      "buttons": 9,
+      "actions": 9,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "products",
+      "width": 768,
+      "buttons": 9,
+      "actions": 9,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "products",
+      "width": 390,
+      "buttons": 9,
+      "actions": 9,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "products",
+      "width": 320,
+      "buttons": 9,
+      "actions": 9,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "projects",
+      "width": 1440,
+      "buttons": 10,
+      "actions": 10,
+      "fields": 8,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "projects",
+      "width": 768,
+      "buttons": 10,
+      "actions": 10,
+      "fields": 8,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "projects",
+      "width": 390,
+      "buttons": 10,
+      "actions": 10,
+      "fields": 8,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "projects",
+      "width": 320,
+      "buttons": 10,
+      "actions": 10,
+      "fields": 8,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "documents",
+      "width": 1440,
+      "buttons": 6,
+      "actions": 6,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "documents",
+      "width": 768,
+      "buttons": 6,
+      "actions": 6,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "documents",
+      "width": 390,
+      "buttons": 6,
+      "actions": 6,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "documents",
+      "width": 320,
+      "buttons": 6,
+      "actions": 6,
+      "fields": 6,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "vault",
+      "width": 1440,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "vault",
+      "width": 768,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "vault",
+      "width": 390,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "vault",
+      "width": 320,
+      "buttons": 5,
+      "actions": 5,
+      "fields": 7,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "assistant",
+      "width": 1440,
+      "buttons": 26,
+      "actions": 22,
+      "fields": 0,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "assistant",
+      "width": 768,
+      "buttons": 26,
+      "actions": 22,
+      "fields": 0,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "assistant",
+      "width": 390,
+      "buttons": 26,
+      "actions": 22,
+      "fields": 0,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "assistant",
+      "width": 320,
+      "buttons": 26,
+      "actions": 22,
+      "fields": 0,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "settings",
+      "width": 1440,
+      "buttons": 12,
+      "actions": 12,
+      "fields": 5,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "settings",
+      "width": 768,
+      "buttons": 12,
+      "actions": 12,
+      "fields": 5,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "settings",
+      "width": 390,
+      "buttons": 12,
+      "actions": 12,
+      "fields": 5,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "settings",
+      "width": 320,
+      "buttons": 12,
+      "actions": 12,
+      "fields": 5,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "mysecurity",
+      "width": 1440,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 12,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "mysecurity",
+      "width": 768,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 12,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "mysecurity",
+      "width": 390,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 12,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "mysecurity",
+      "width": 320,
+      "buttons": 8,
+      "actions": 8,
+      "fields": 12,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "securityaudit",
+      "width": 1440,
+      "buttons": 14,
+      "actions": 14,
+      "fields": 9,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "securityaudit",
+      "width": 768,
+      "buttons": 14,
+      "actions": 14,
+      "fields": 9,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "securityaudit",
+      "width": 390,
+      "buttons": 14,
+      "actions": 14,
+      "fields": 9,
+      "issues": [],
+      "narrow": []
+    },
+    {
+      "screen": "securityaudit",
+      "width": 320,
+      "buttons": 14,
+      "actions": 14,
+      "fields": 9,
+      "issues": [],
+      "narrow": []
+    }
+  ]
+}

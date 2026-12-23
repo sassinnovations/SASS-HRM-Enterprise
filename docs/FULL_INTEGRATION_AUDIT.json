@@ -1,10 +1,10 @@
 {
-  "table_count": 380,
-  "column_count": 2968,
-  "feature_count": 75,
-  "direct_sql_reference_count": 214,
-  "foundation_count": 167,
-  "mapped_table_count": 210,
+  "table_count": 311,
+  "column_count": 2394,
+  "feature_count": 74,
+  "direct_sql_reference_count": 238,
+  "foundation_count": 76,
+  "mapped_table_count": 221,
   "live_verified": false,
   "schema_complete": null,
   "features": [
@@ -67,18 +67,32 @@
       "name": "HR data quality center",
       "domain": "People & organization",
       "tables": [
+        "audit_events",
+        "data_access_review_cases",
+        "data_retention_rules",
+        "employee_data_export_requests",
+        "employee_hr_case_consents",
+        "employee_service_view_settings",
         "employees",
-        "hr_data_quality_rule_executions"
+        "hr_data_quality_rule_executions",
+        "privacy_data_correction_requests",
+        "retention_hold_requests"
       ],
-      "columns": 25,
-      "foundation_tables": [
-        "hr_data_quality_rule_executions"
-      ],
+      "columns": 89,
+      "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/admin/data-quality/issues",
       "api_registered": true,
-      "implemented_extensions": []
+      "implemented_extensions": [
+        "data_access_review_cases",
+        "data_retention_rules",
+        "employee_data_export_requests",
+        "employee_hr_case_consents",
+        "hr_data_quality_rule_executions",
+        "privacy_data_correction_requests",
+        "retention_hold_requests"
+      ]
     },
     {
       "feature": "excelcenter",
@@ -86,13 +100,11 @@
       "domain": "People & organization",
       "tables": [
         "employees",
-        "module_data_export_jobs",
-        "module_import_column_mappings"
+        "module_data_export_jobs"
       ],
-      "columns": 32,
+      "columns": 25,
       "foundation_tables": [
-        "module_data_export_jobs",
-        "module_import_column_mappings"
+        "module_data_export_jobs"
       ],
       "problems": [],
       "state": "declared_offline",
@@ -128,6 +140,8 @@
       "name": "Team leave planner",
       "domain": "Attendance & workforce scheduling",
       "tables": [
+        "audit_events",
+        "employee_service_view_settings",
         "holidays",
         "leave_coverage_handover_tasks",
         "leave_coverage_manual_plans",
@@ -137,15 +151,15 @@
         "leave_requests",
         "organization_profile"
       ],
-      "columns": 51,
-      "foundation_tables": [
-        "leave_coverage_handover_tasks"
-      ],
+      "columns": 59,
+      "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/workforce/leave-coverage",
       "api_registered": true,
-      "implemented_extensions": []
+      "implemented_extensions": [
+        "leave_coverage_handover_tasks"
+      ]
     },
     {
       "feature": "selfservice",
@@ -250,24 +264,15 @@
       "name": "Employee HRIS",
       "domain": "People & organization",
       "tables": [
-        "employee_certifications",
-        "employee_education_records",
-        "employee_license_renewals",
-        "employee_position_history",
         "employees"
       ],
-      "columns": 55,
+      "columns": 17,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/employees",
       "api_registered": true,
-      "implemented_extensions": [
-        "employee_certifications",
-        "employee_education_records",
-        "employee_license_renewals",
-        "employee_position_history"
-      ]
+      "implemented_extensions": []
     },
     {
       "feature": "orgchart",
@@ -308,18 +313,15 @@
       "domain": "People & organization",
       "tables": [
         "employee_skills",
-        "skill_assessment_sessions",
         "skill_catalog"
       ],
-      "columns": 15,
+      "columns": 8,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/skills/catalog",
       "api_registered": true,
-      "implemented_extensions": [
-        "skill_assessment_sessions"
-      ]
+      "implemented_extensions": []
     },
     {
       "feature": "profilemgmt",
@@ -360,39 +362,31 @@
       "domain": "People & organization",
       "tables": [
         "departments",
-        "organization_cost_centers",
-        "organization_profile",
-        "organization_work_locations"
+        "organization_profile"
       ],
-      "columns": 26,
+      "columns": 13,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/admin/setup/overview",
       "api_registered": true,
-      "implemented_extensions": [
-        "organization_cost_centers",
-        "organization_work_locations"
-      ]
+      "implemented_extensions": []
     },
     {
       "feature": "orgsettings",
       "name": "Organization settings",
       "domain": "People & organization",
       "tables": [
-        "organization_business_calendar_rules",
         "organization_offices",
         "organization_preferences"
       ],
-      "columns": 24,
+      "columns": 18,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/admin/organization/settings",
       "api_registered": true,
-      "implemented_extensions": [
-        "organization_business_calendar_rules"
-      ]
+      "implemented_extensions": []
     },
     {
       "feature": "settingscenter",
@@ -449,49 +443,53 @@
       "name": "Organization",
       "domain": "People & organization",
       "tables": [
-        "departments"
+        "announcements",
+        "departments",
+        "notifications",
+        "workforce_headcount_plans"
       ],
-      "columns": 4,
+      "columns": 25,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/organization/departments",
       "api_registered": true,
-      "implemented_extensions": []
+      "implemented_extensions": [
+        "workforce_headcount_plans"
+      ]
     },
     {
       "feature": "policies",
       "name": "Policies & handbook",
       "domain": "Compliance, security & reporting",
       "tables": [
-        "policies",
-        "policy_revision_versions"
+        "policies"
       ],
-      "columns": 13,
+      "columns": 6,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/policies",
       "api_registered": true,
-      "implemented_extensions": [
-        "policy_revision_versions"
-      ]
+      "implemented_extensions": []
     },
     {
       "feature": "compliance",
       "name": "Policy acknowledgements",
       "domain": "Compliance, security & reporting",
       "tables": [
+        "compliance_evidence_register",
         "policy_acknowledgement_campaigns",
         "policy_acknowledgements"
       ],
-      "columns": 13,
+      "columns": 23,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/policy-compliance/me",
       "api_registered": true,
       "implemented_extensions": [
+        "compliance_evidence_register",
         "policy_acknowledgement_campaigns"
       ]
     },
@@ -500,17 +498,10 @@
       "name": "Reports & analytics",
       "domain": "Compliance, security & reporting",
       "tables": [
-        "employees",
-        "hr_report_delivery_schedules",
-        "hr_report_execution_runs",
-        "hr_saved_report_definitions"
+        "employees"
       ],
-      "columns": 39,
-      "foundation_tables": [
-        "hr_report_delivery_schedules",
-        "hr_report_execution_runs",
-        "hr_saved_report_definitions"
-      ],
+      "columns": 17,
+      "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/reports/overview",
@@ -538,17 +529,23 @@
       "domain": "Compliance, security & reporting",
       "tables": [
         "database_finding_remediation_actions",
-        "employees"
+        "employees",
+        "integration_connector_health_results",
+        "integration_sync_errors",
+        "integration_sync_runs"
       ],
-      "columns": 25,
-      "foundation_tables": [
-        "database_finding_remediation_actions"
-      ],
+      "columns": 51,
+      "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/admin/readiness",
       "api_registered": true,
-      "implemented_extensions": []
+      "implemented_extensions": [
+        "database_finding_remediation_actions",
+        "integration_connector_health_results",
+        "integration_sync_errors",
+        "integration_sync_runs"
+      ]
     },
     {
       "feature": "developer",
@@ -574,11 +571,17 @@
       "domain": "Hiring & talent operations",
       "tables": [
         "candidate_activity",
+        "candidate_assessment_results",
+        "candidate_duplicate_review_cases",
+        "candidate_offer_approvals",
+        "candidate_reference_check_reviews",
         "candidate_shortlist_decisions",
+        "candidate_stage_sla_cases",
         "candidates",
         "hiring_stage_settings",
         "jd_import_batches",
         "jobs",
+        "recruitment_candidate_talent_tags",
         "recruitment_jd_match_weight_profiles",
         "recruitment_job_descriptions",
         "recruitment_job_publication_channels",
@@ -586,9 +589,12 @@
         "recruitment_match_results",
         "recruitment_match_review_notes",
         "recruitment_match_runs",
-        "recruitment_match_score_components"
+        "recruitment_match_score_components",
+        "recruitment_offer_acceptance_events",
+        "recruitment_requisition_requests",
+        "recruitment_screening_templates"
       ],
-      "columns": 113,
+      "columns": 192,
       "foundation_tables": [
         "recruitment_jd_match_weight_profiles"
       ],
@@ -597,9 +603,18 @@
       "representative_route": "/api/recruitment/jobs",
       "api_registered": true,
       "implemented_extensions": [
+        "candidate_assessment_results",
+        "candidate_duplicate_review_cases",
+        "candidate_offer_approvals",
+        "candidate_reference_check_reviews",
+        "candidate_stage_sla_cases",
+        "recruitment_candidate_talent_tags",
         "recruitment_job_publication_channels",
         "recruitment_job_skill_requirements",
-        "recruitment_match_score_components"
+        "recruitment_match_score_components",
+        "recruitment_offer_acceptance_events",
+        "recruitment_requisition_requests",
+        "recruitment_screening_templates"
       ]
     },
     {
@@ -637,11 +652,14 @@
       "name": "Interview scheduling",
       "domain": "Hiring & talent operations",
       "tables": [
+        "candidate_interview_feedback",
         "interview_availability_slots",
         "interview_reschedule_proposals",
-        "interviews"
+        "interviews",
+        "recruitment_interview_panel_members",
+        "recruitment_interview_scorecards"
       ],
-      "columns": 25,
+      "columns": 51,
       "foundation_tables": [
         "interview_availability_slots"
       ],
@@ -650,7 +668,10 @@
       "representative_route": "/api/recruitment/interviews",
       "api_registered": true,
       "implemented_extensions": [
-        "interview_reschedule_proposals"
+        "candidate_interview_feedback",
+        "interview_reschedule_proposals",
+        "recruitment_interview_panel_members",
+        "recruitment_interview_scorecards"
       ]
     },
     {
@@ -659,40 +680,33 @@
       "domain": "Hiring & talent operations",
       "tables": [
         "onboarding",
-        "onboarding_equipment_requests",
-        "onboarding_orientation_sessions",
         "onboarding_templates"
       ],
-      "columns": 23,
+      "columns": 9,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/onboarding",
       "api_registered": true,
-      "implemented_extensions": [
-        "onboarding_equipment_requests",
-        "onboarding_orientation_sessions"
-      ]
+      "implemented_extensions": []
     },
     {
       "feature": "requestdesk",
       "name": "HR Service Center",
       "domain": "Hiring & talent operations",
       "tables": [
-        "service_request_satisfaction_ratings",
-        "service_request_sla_pauses",
+        "hr_ticket_escalation_records",
         "service_requests",
         "tickets"
       ],
-      "columns": 29,
+      "columns": 27,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/service-center/cases",
       "api_registered": true,
       "implemented_extensions": [
-        "service_request_satisfaction_ratings",
-        "service_request_sla_pauses"
+        "hr_ticket_escalation_records"
       ]
     },
     {
@@ -700,18 +714,15 @@
       "name": "HR tasks",
       "domain": "Hiring & talent operations",
       "tables": [
-        "hr_task_dependency_links",
         "hr_tasks"
       ],
-      "columns": 13,
+      "columns": 8,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/tasks",
       "api_registered": true,
-      "implemented_extensions": [
-        "hr_task_dependency_links"
-      ]
+      "implemented_extensions": []
     },
     {
       "feature": "tasktemplates",
@@ -737,19 +748,17 @@
       "name": "Offboarding",
       "domain": "Hiring & talent operations",
       "tables": [
-        "offboarding",
-        "offboarding_access_revocation_tasks",
-        "offboarding_knowledge_transfer_items"
+        "employee_exit_clearance_signoffs",
+        "offboarding"
       ],
-      "columns": 22,
+      "columns": 15,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/offboarding",
       "api_registered": true,
       "implemented_extensions": [
-        "offboarding_access_revocation_tasks",
-        "offboarding_knowledge_transfer_items"
+        "employee_exit_clearance_signoffs"
       ]
     },
     {
@@ -757,20 +766,29 @@
       "name": "Leave management",
       "domain": "Attendance & workforce scheduling",
       "tables": [
+        "leave_balance_reconciliations",
+        "leave_blackout_periods",
+        "leave_encashment_requests",
         "leave_entitlement_adjustment_requests",
         "leave_request_handover_items",
-        "leave_requests"
+        "leave_requests",
+        "leave_return_to_work_confirmations",
+        "leave_supporting_document_reviews"
       ],
-      "columns": 25,
-      "foundation_tables": [
-        "leave_entitlement_adjustment_requests"
-      ],
+      "columns": 73,
+      "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/leave",
       "api_registered": true,
       "implemented_extensions": [
-        "leave_request_handover_items"
+        "leave_balance_reconciliations",
+        "leave_blackout_periods",
+        "leave_encashment_requests",
+        "leave_entitlement_adjustment_requests",
+        "leave_request_handover_items",
+        "leave_return_to_work_confirmations",
+        "leave_supporting_document_reviews"
       ]
     },
     {
@@ -779,22 +797,40 @@
       "domain": "Attendance & workforce scheduling",
       "tables": [
         "attendance",
+        "attendance_break_logs",
         "attendance_capture_events",
+        "attendance_device_clock_drift_logs",
+        "attendance_device_employee_links",
         "attendance_device_ingestion_batches",
+        "attendance_device_maintenance_cases",
         "attendance_device_nonces",
+        "attendance_device_registry",
         "attendance_device_sync_checkpoints",
-        "attendance_photo_evidence"
+        "attendance_exception_reviews",
+        "attendance_location_exception_reviews",
+        "attendance_overtime_requests",
+        "attendance_photo_evidence",
+        "attendance_remote_work_reviews"
       ],
-      "columns": 37,
-      "foundation_tables": [
-        "attendance_device_ingestion_batches",
-        "attendance_device_sync_checkpoints"
-      ],
+      "columns": 121,
+      "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/attendance",
       "api_registered": true,
-      "implemented_extensions": []
+      "implemented_extensions": [
+        "attendance_break_logs",
+        "attendance_device_clock_drift_logs",
+        "attendance_device_employee_links",
+        "attendance_device_ingestion_batches",
+        "attendance_device_maintenance_cases",
+        "attendance_device_registry",
+        "attendance_device_sync_checkpoints",
+        "attendance_exception_reviews",
+        "attendance_location_exception_reviews",
+        "attendance_overtime_requests",
+        "attendance_remote_work_reviews"
+      ]
     },
     {
       "feature": "corrections",
@@ -819,20 +855,22 @@
       "name": "Shifts & schedules",
       "domain": "Attendance & workforce scheduling",
       "tables": [
+        "attendance_roster_publications",
+        "attendance_shift_change_requests",
         "shift_assignments",
         "shift_coverage_requirements",
-        "shift_employee_availability_windows",
         "shifts"
       ],
-      "columns": 23,
+      "columns": 35,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/shifts",
       "api_registered": true,
       "implemented_extensions": [
-        "shift_coverage_requirements",
-        "shift_employee_availability_windows"
+        "attendance_roster_publications",
+        "attendance_shift_change_requests",
+        "shift_coverage_requirements"
       ]
     },
     {
@@ -840,18 +878,16 @@
       "name": "Project timesheets",
       "domain": "Attendance & workforce scheduling",
       "tables": [
-        "project_timesheet_billing_codes",
         "timesheet_entries",
         "timesheet_entry_revision_history"
       ],
-      "columns": 24,
+      "columns": 17,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/timesheets",
       "api_registered": true,
       "implemented_extensions": [
-        "project_timesheet_billing_codes",
         "timesheet_entry_revision_history"
       ]
     },
@@ -885,15 +921,20 @@
       "name": "Compensation settings",
       "domain": "Payroll, compensation & benefits",
       "tables": [
-        "compensation_workflow_settings"
+        "compensation_workflow_settings",
+        "payroll_component_catalog",
+        "payroll_employee_components"
       ],
-      "columns": 4,
+      "columns": 21,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/compensation/settings",
       "api_registered": true,
-      "implemented_extensions": []
+      "implemented_extensions": [
+        "payroll_component_catalog",
+        "payroll_employee_components"
+      ]
     },
     {
       "feature": "payroll",
@@ -901,13 +942,10 @@
       "domain": "Payroll, compensation & benefits",
       "tables": [
         "pay_items_v2",
-        "pay_runs_v2",
-        "payslip_employee_dispute_requests"
+        "pay_runs_v2"
       ],
-      "columns": 22,
-      "foundation_tables": [
-        "payslip_employee_dispute_requests"
-      ],
+      "columns": 15,
+      "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/payroll-v2/my-statements",
@@ -922,35 +960,30 @@
         "tax_rule_set_revisions"
       ],
       "columns": 9,
-      "foundation_tables": [
-        "tax_rule_set_revisions"
-      ],
+      "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/payroll-v2/rules",
       "api_registered": true,
-      "implemented_extensions": []
+      "implemented_extensions": [
+        "tax_rule_set_revisions"
+      ]
     },
     {
       "feature": "benefits",
       "name": "Benefits & programs",
       "domain": "Payroll, compensation & benefits",
       "tables": [
-        "benefit_enrollment_change_events",
         "benefit_enrollments",
-        "benefit_plan_eligibility_rules",
         "benefit_plans"
       ],
-      "columns": 24,
+      "columns": 10,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/benefits/plans",
       "api_registered": true,
-      "implemented_extensions": [
-        "benefit_enrollment_change_events",
-        "benefit_plan_eligibility_rules"
-      ]
+      "implemented_extensions": []
     },
     {
       "feature": "expenses",
@@ -962,11 +995,12 @@
         "expense_claim_line_items",
         "expense_line_receipt_links",
         "expense_policy_settings",
+        "expense_receipt_verification_cases",
         "expense_reimbursement_records",
         "expense_review_events",
         "expenses"
       ],
-      "columns": 53,
+      "columns": 61,
       "foundation_tables": [
         "expense_line_receipt_links"
       ],
@@ -975,7 +1009,8 @@
       "representative_route": "/api/expenses",
       "api_registered": true,
       "implemented_extensions": [
-        "expense_claim_line_items"
+        "expense_claim_line_items",
+        "expense_receipt_verification_cases"
       ]
     },
     {
@@ -983,72 +1018,45 @@
       "name": "Performance & goals",
       "domain": "Performance & culture",
       "tables": [
-        "goal_dependency_links",
         "goals"
       ],
-      "columns": 12,
+      "columns": 7,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/performance/goals",
       "api_registered": true,
-      "implemented_extensions": [
-        "goal_dependency_links"
-      ]
+      "implemented_extensions": []
     },
     {
       "feature": "performancecycles",
       "name": "Performance review cycles",
       "domain": "Performance & culture",
       "tables": [
-        "performance_cycle_rating_scales",
         "performance_review_cycles"
       ],
-      "columns": 15,
+      "columns": 9,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/performance-v2/cycles",
       "api_registered": true,
-      "implemented_extensions": [
-        "performance_cycle_rating_scales"
-      ]
+      "implemented_extensions": []
     },
     {
       "feature": "appraisals",
       "name": "Employee appraisals",
       "domain": "Performance & culture",
       "tables": [
-        "performance_appraisal_rating_breakdown",
         "performance_appraisals"
       ],
-      "columns": 21,
+      "columns": 14,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/performance-v2/appraisals",
       "api_registered": true,
-      "implemented_extensions": [
-        "performance_appraisal_rating_breakdown"
-      ]
-    },
-    {
-      "feature": "checkins",
-      "name": "1:1 check-ins",
-      "domain": "Performance & culture",
-      "tables": [
-        "performance_checkin_agenda_items",
-        "performance_checkins"
-      ],
-      "columns": 13,
-      "foundation_tables": [],
-      "problems": [],
-      "state": "declared_offline",
-      "representative_route": "/api/performance-v2/checkins",
-      "api_registered": true,
-      "implemented_extensions": [
-        "performance_checkin_agenda_items"
-      ]
+      "implemented_extensions": []
     },
     {
       "feature": "growthplans",
@@ -1163,22 +1171,15 @@
       "name": "Learning & training",
       "domain": "Performance & culture",
       "tables": [
-        "courses",
-        "training_course_learning_units",
-        "training_course_prerequisites",
-        "training_enrollment_unit_progress"
+        "courses"
       ],
-      "columns": 24,
+      "columns": 5,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/training/courses",
       "api_registered": true,
-      "implemented_extensions": [
-        "training_course_learning_units",
-        "training_course_prerequisites",
-        "training_enrollment_unit_progress"
-      ]
+      "implemented_extensions": []
     },
     {
       "feature": "surveys",
@@ -1205,18 +1206,15 @@
       "name": "Employee Voice",
       "domain": "Performance & culture",
       "tables": [
-        "employee_voice_cases",
-        "employee_voice_resolution_milestones"
+        "employee_voice_cases"
       ],
-      "columns": 16,
+      "columns": 9,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/voice/cases",
       "api_registered": true,
-      "implemented_extensions": [
-        "employee_voice_resolution_milestones"
-      ]
+      "implemented_extensions": []
     },
     {
       "feature": "discipline",
@@ -1291,15 +1289,20 @@
       "name": "Asset management",
       "domain": "Employee services & approvals",
       "tables": [
+        "asset_custody_acknowledgements",
+        "asset_disposal_approvals",
         "asset_inspections",
         "asset_maintenance_requests",
         "asset_profiles",
         "asset_reservation_requests",
+        "asset_return_confirmations",
+        "asset_stocktake_items",
+        "asset_stocktake_sessions",
         "asset_warranty_contracts",
         "assets",
         "employee_service_view_settings"
       ],
-      "columns": 60,
+      "columns": 101,
       "foundation_tables": [
         "asset_maintenance_requests"
       ],
@@ -1308,7 +1311,12 @@
       "representative_route": "/api/assets/registry",
       "api_registered": true,
       "implemented_extensions": [
+        "asset_custody_acknowledgements",
+        "asset_disposal_approvals",
         "asset_reservation_requests",
+        "asset_return_confirmations",
+        "asset_stocktake_items",
+        "asset_stocktake_sessions",
         "asset_warranty_contracts"
       ]
     },
@@ -1319,20 +1327,15 @@
       "tables": [
         "employee_service_view_settings",
         "hrm_work_catalog",
-        "hrm_work_catalog_settings",
-        "product_catalog_versions",
-        "product_version_release_checklists"
+        "hrm_work_catalog_settings"
       ],
-      "columns": 33,
+      "columns": 19,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/catalog/{kind}",
       "api_registered": true,
-      "implemented_extensions": [
-        "product_catalog_versions",
-        "product_version_release_checklists"
-      ]
+      "implemented_extensions": []
     },
     {
       "feature": "projects",
@@ -1341,22 +1344,15 @@
       "tables": [
         "employee_service_view_settings",
         "hrm_work_catalog",
-        "hrm_work_catalog_settings",
-        "project_catalog_milestones",
-        "project_catalog_team_allocations",
-        "project_milestone_dependency_links"
+        "hrm_work_catalog_settings"
       ],
-      "columns": 40,
+      "columns": 19,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline",
       "representative_route": "/api/catalog/{kind}",
       "api_registered": true,
-      "implemented_extensions": [
-        "project_catalog_milestones",
-        "project_catalog_team_allocations",
-        "project_milestone_dependency_links"
-      ]
+      "implemented_extensions": []
     },
     {
       "feature": "documents",
@@ -1664,7 +1660,9 @@
       "source_modules": [
         "enterprise.py"
       ],
-      "mapped_features": [],
+      "mapped_features": [
+        "organization"
+      ],
       "state": "existing_schema_needs_workflow_review",
       "source_reference_detected": true,
       "live_state": "not_live_verified",
@@ -1686,19 +1684,27 @@
     },
     {
       "table": "asset_custody_acknowledgements",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "operational_evidence.py"
+      ],
+      "mapped_features": [
+        "assets"
+      ],
+      "state": "asset_custody_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "asset_disposal_approvals",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "asset_inventory_controls.py"
+      ],
+      "mapped_features": [
+        "assets"
+      ],
+      "state": "manual_disposal_decision_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -1768,28 +1774,40 @@
     },
     {
       "table": "asset_return_confirmations",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "operational_evidence.py"
+      ],
+      "mapped_features": [
+        "assets"
+      ],
+      "state": "asset_return_confirmations_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "asset_stocktake_items",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "asset_inventory_controls.py"
+      ],
+      "mapped_features": [
+        "assets"
+      ],
+      "state": "physical_inventory_observations_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "asset_stocktake_sessions",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "asset_inventory_controls.py"
+      ],
+      "mapped_features": [
+        "assets"
+      ],
+      "state": "physical_inventory_session_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -1810,11 +1828,13 @@
       "table": "assets",
       "source_modules": [
         "ai_copilot.py",
+        "asset_inventory_controls.py",
         "asset_management.py",
         "employee_services_v20.py",
         "enterprise.py",
         "feature_records.py",
-        "main.py"
+        "main.py",
+        "operational_evidence.py"
       ],
       "mapped_features": [
         "assets"
@@ -1828,11 +1848,13 @@
       "table": "attendance",
       "source_modules": [
         "ai_copilot.py",
+        "attendance_evidence_reviews.py",
         "biometric_attendance.py",
         "exports_v24.py",
         "main.py",
         "operations_v09.py",
         "payroll_plus.py",
+        "roster_break_reviews.py",
         "workflows_v07.py"
       ],
       "mapped_features": [
@@ -1845,10 +1867,14 @@
     },
     {
       "table": "attendance_break_logs",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "roster_break_reviews.py"
+      ],
+      "mapped_features": [
+        "attendance"
+      ],
+      "state": "manual_break_evidence_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -1898,39 +1924,53 @@
     },
     {
       "table": "attendance_device_clock_drift_logs",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "attendance_device_operations.py"
+      ],
+      "mapped_features": [
+        "attendance"
+      ],
+      "state": "manual_clock_observation_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "attendance_device_employee_links",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "device_mapping_evidence.py"
+      ],
+      "mapped_features": [
+        "attendance"
+      ],
+      "state": "administrative_opaque_device_mapping_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "attendance_device_ingestion_batches",
-      "source_modules": [],
+      "source_modules": [
+        "device_mapping_evidence.py"
+      ],
       "mapped_features": [
         "attendance"
       ],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "state": "external_batch_evidence_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "attendance_device_maintenance_cases",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "attendance_device_operations.py"
+      ],
+      "mapped_features": [
+        "attendance"
+      ],
+      "state": "manual_device_maintenance_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -1949,21 +1989,28 @@
     },
     {
       "table": "attendance_device_registry",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "attendance_device_operations.py",
+        "device_mapping_evidence.py"
+      ],
+      "mapped_features": [
+        "attendance"
+      ],
+      "state": "administrative_device_inventory_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "attendance_device_sync_checkpoints",
-      "source_modules": [],
+      "source_modules": [
+        "device_mapping_evidence.py"
+      ],
       "mapped_features": [
         "attendance"
       ],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "state": "manual_external_report_checkpoint_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -1978,46 +2025,40 @@
     },
     {
       "table": "attendance_exception_reviews",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "attendance_evidence_reviews.py"
+      ],
+      "mapped_features": [
+        "attendance"
+      ],
+      "state": "manual_attendance_exception_review_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "attendance_location_exception_reviews",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "attendance_manual_punch_approvals",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "attendance_missing_punch_cases",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "attendance_evidence_reviews.py"
+      ],
+      "mapped_features": [
+        "attendance"
+      ],
+      "state": "manual_location_exception_review_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "attendance_overtime_requests",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "payroll_attendance_reviews.py"
+      ],
+      "mapped_features": [
+        "attendance"
+      ],
+      "state": "manual_overtime_review_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -2036,37 +2077,42 @@
     },
     {
       "table": "attendance_remote_work_reviews",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "attendance_roster_change_reviews",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "operational_lifecycle.py"
+      ],
+      "mapped_features": [
+        "attendance"
+      ],
+      "state": "manual_remote_work_review_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "attendance_roster_publications",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "enterprise.py",
+        "shift_request_operations.py"
+      ],
+      "mapped_features": [
+        "shifts"
+      ],
+      "state": "manual_roster_publication_marker_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "attendance_shift_change_requests",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "enterprise.py",
+        "shift_request_operations.py"
+      ],
+      "mapped_features": [
+        "shifts"
+      ],
+      "state": "employee_requested_shift_execution_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -2082,27 +2128,19 @@
     {
       "table": "audit_events",
       "source_modules": [
+        "career_privacy_reviews.py",
+        "coverage_service_controls.py",
         "exports_v24.py",
+        "governance_controls.py",
+        "import_privacy_controls.py",
         "main.py"
       ],
       "mapped_features": [
+        "dataquality",
+        "coverage",
         "audit"
       ],
       "state": "existing_schema_needs_workflow_review",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "benefit_enrollment_change_events",
-      "source_modules": [
-        "advanced.py",
-        "compensation_ops.py"
-      ],
-      "mapped_features": [
-        "benefits"
-      ],
-      "state": "benefit_enrollment_history_implemented",
       "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
@@ -2125,25 +2163,11 @@
       "live_problems": []
     },
     {
-      "table": "benefit_plan_eligibility_rules",
-      "source_modules": [
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "benefits"
-      ],
-      "state": "extension_crud_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
       "table": "benefit_plans",
       "source_modules": [
         "advanced.py",
         "ai_copilot.py",
         "compensation_ops.py",
-        "feature_records.py",
         "main.py",
         "phase12_concurrency_probe.py"
       ],
@@ -2221,10 +2245,14 @@
     },
     {
       "table": "candidate_assessment_results",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "followup_review_workflows.py"
+      ],
+      "mapped_features": [
+        "recruitment"
+      ],
+      "state": "manual_candidate_assessment_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -2239,10 +2267,15 @@
     },
     {
       "table": "candidate_duplicate_review_cases",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "candidate_library.py",
+        "recruitment_quality_controls.py"
+      ],
+      "mapped_features": [
+        "recruitment"
+      ],
+      "state": "manual_duplicate_review_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -2286,10 +2319,14 @@
     },
     {
       "table": "candidate_interview_feedback",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "personnel_review_workflows.py"
+      ],
+      "mapped_features": [
+        "interviews"
+      ],
+      "state": "hr_interview_feedback_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -2304,10 +2341,14 @@
     },
     {
       "table": "candidate_offer_approvals",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "offer_management.py"
+      ],
+      "mapped_features": [
+        "recruitment"
+      ],
+      "state": "manual_offer_approval_draft_crud_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -2336,10 +2377,14 @@
     },
     {
       "table": "candidate_reference_check_reviews",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "followup_review_workflows.py"
+      ],
+      "mapped_features": [
+        "recruitment"
+      ],
+      "state": "manual_candidate_reference_review_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -2369,10 +2414,14 @@
     },
     {
       "table": "candidate_stage_sla_cases",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "recruitment_quality_controls.py"
+      ],
+      "mapped_features": [
+        "recruitment"
+      ],
+      "state": "manual_stage_deadline_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -2383,10 +2432,18 @@
         "candidate_library.py",
         "enterprise.py",
         "feature_records.py",
+        "followup_review_workflows.py",
         "hiring_pipeline.py",
+        "import_privacy_controls.py",
+        "interview_management.py",
         "job_descriptions.py",
         "main.py",
+        "offer_management.py",
+        "personnel_review_workflows.py",
         "recruitment_match_history.py",
+        "recruitment_quality_controls.py",
+        "report_quality_workflows.py",
+        "screening_template_management.py",
         "talent_ops.py",
         "verify_zero_candidates.py"
       ],
@@ -2450,10 +2507,14 @@
     },
     {
       "table": "compliance_evidence_register",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "governance_controls.py"
+      ],
+      "mapped_features": [
+        "compliance"
+      ],
+      "state": "manual_compliance_evidence_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -2464,8 +2525,7 @@
         "culture_ops.py",
         "enterprise.py",
         "feature_records.py",
-        "main.py",
-        "training_unit_progress.py"
+        "main.py"
       ],
       "mapped_features": [
         "training"
@@ -2489,30 +2549,40 @@
     },
     {
       "table": "data_access_review_cases",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "governance_controls.py"
+      ],
+      "mapped_features": [
+        "dataquality"
+      ],
+      "state": "manual_access_review_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "data_retention_rules",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "governance_controls.py"
+      ],
+      "mapped_features": [
+        "dataquality"
+      ],
+      "state": "advisory_retention_configuration_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "database_finding_remediation_actions",
-      "source_modules": [],
+      "source_modules": [
+        "report_schedule_remediation.py"
+      ],
       "mapped_features": [
         "readiness"
       ],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "state": "manual_schema_finding_remediation_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -2530,7 +2600,8 @@
     {
       "table": "database_verification_findings",
       "source_modules": [
-        "database_verification.py"
+        "database_verification.py",
+        "report_schedule_remediation.py"
       ],
       "mapped_features": [],
       "state": "existing_schema_needs_workflow_review",
@@ -2552,9 +2623,12 @@
     {
       "table": "departments",
       "source_modules": [
+        "coverage_service_controls.py",
+        "data_quality_import.py",
         "enterprise.py",
         "feature_records.py",
-        "organization_setup.py"
+        "organization_setup.py",
+        "workforce_hiring_management.py"
       ],
       "mapped_features": [
         "companysetup",
@@ -2693,15 +2767,6 @@
       "live_problems": []
     },
     {
-      "table": "employee_assignment_handover_checklists",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
       "table": "employee_calendar_agenda_preferences",
       "source_modules": [
         "calendar_v27.py"
@@ -2741,37 +2806,6 @@
       "live_problems": []
     },
     {
-      "table": "employee_certifications",
-      "source_modules": [
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "employees"
-      ],
-      "state": "extension_crud_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "employee_contact_change_reviews",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "employee_contract_renewal_requests",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
       "table": "employee_dashboard_widgets",
       "source_modules": [
         "workspace_v30.py"
@@ -2786,10 +2820,14 @@
     },
     {
       "table": "employee_data_export_requests",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "import_privacy_controls.py"
+      ],
+      "mapped_features": [
+        "dataquality"
+      ],
+      "state": "manual_data_export_review_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -2825,69 +2863,28 @@
       "live_problems": []
     },
     {
-      "table": "employee_education_records",
+      "table": "employee_exit_clearance_signoffs",
       "source_modules": [
-        "feature_records.py"
+        "operational_evidence.py"
       ],
       "mapped_features": [
-        "employees"
+        "offboarding"
       ],
-      "state": "extension_crud_implemented",
+      "state": "exit_clearance_implemented",
       "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
-      "table": "employee_emergency_contacts",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "employee_employment_letter_register",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "employee_employment_verification_requests",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "employee_exit_clearance_signoffs",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "employee_exit_interviews",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
       "table": "employee_hr_case_consents",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "document_payroll_reviews.py"
+      ],
+      "mapped_features": [
+        "dataquality"
+      ],
+      "state": "manual_consent_event_register_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -2931,37 +2928,6 @@
       "live_problems": []
     },
     {
-      "table": "employee_internal_mobility_applications",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "employee_job_history",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "employee_license_renewals",
-      "source_modules": [
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "employees"
-      ],
-      "state": "extension_crud_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
       "table": "employee_manager_assignments",
       "source_modules": [],
       "mapped_features": [],
@@ -2991,24 +2957,6 @@
       "live_problems": []
     },
     {
-      "table": "employee_personnel_actions",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "employee_policy_exception_requests",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
       "table": "employee_policy_version_acceptances",
       "source_modules": [],
       "mapped_features": [],
@@ -3027,19 +2975,6 @@
       "live_problems": []
     },
     {
-      "table": "employee_position_history",
-      "source_modules": [
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "employees"
-      ],
-      "state": "extension_crud_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
       "table": "employee_preferences",
       "source_modules": [
         "ai_copilot.py",
@@ -3050,24 +2985,6 @@
       ],
       "state": "existing_schema_needs_workflow_review",
       "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "employee_probation_action_items",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "employee_probation_reviews",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -3178,9 +3095,17 @@
     {
       "table": "employee_service_view_settings",
       "source_modules": [
+        "career_privacy_reviews.py",
+        "coverage_service_controls.py",
+        "document_payroll_reviews.py",
+        "governance_controls.py",
+        "import_privacy_controls.py",
+        "report_quality_workflows.py",
         "service_view_settings.py"
       ],
       "mapped_features": [
+        "dataquality",
+        "coverage",
         "approvals",
         "assets",
         "products",
@@ -3190,15 +3115,6 @@
       ],
       "state": "existing_schema_needs_workflow_review",
       "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "employee_skill_gap_reviews",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -3218,28 +3134,9 @@
       "live_problems": []
     },
     {
-      "table": "employee_training_compliance_cases",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "employee_transfer_requests",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
       "table": "employee_voice_cases",
       "source_modules": [
-        "culture_suite.py",
-        "feature_records.py"
+        "culture_suite.py"
       ],
       "mapped_features": [
         "voice"
@@ -3257,38 +3154,6 @@
       "mapped_features": [],
       "state": "existing_schema_needs_workflow_review",
       "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "employee_voice_resolution_milestones",
-      "source_modules": [
-        "culture_suite.py",
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "voice"
-      ],
-      "state": "extension_crud_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "employee_work_authorization_documents",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "employee_work_authorization_reviews",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -3312,51 +3177,79 @@
         "admin_settings_v34.py",
         "advanced.py",
         "ai_copilot.py",
+        "asset_inventory_controls.py",
         "asset_management.py",
+        "attendance_device_operations.py",
+        "attendance_evidence_reviews.py",
         "biometric_attendance.py",
         "calendar_v27.py",
+        "career_privacy_reviews.py",
         "compensation_ops.py",
         "compensation_settings_v32.py",
+        "coverage_service_controls.py",
         "create_admin.py",
         "culture_ops.py",
         "culture_suite.py",
         "data_quality_import.py",
         "data_quality_v38.py",
         "database_verification.py",
+        "device_mapping_evidence.py",
+        "document_payroll_reviews.py",
         "employee_services_v20.py",
         "enterprise.py",
         "expense_management.py",
         "feature_records.py",
+        "financial_exit_reviews.py",
+        "followup_review_workflows.py",
         "generate_monthly_payroll.py",
         "global_search_v37.py",
+        "governance_controls.py",
         "hiring_pipeline.py",
+        "import_privacy_controls.py",
+        "integration_operations.py",
+        "interview_management.py",
         "jd_bulk_import_cli.py",
         "job_descriptions.py",
+        "leave_reporting.py",
         "leave_rules.py",
+        "lifecycle_compliance_reviews.py",
         "main.py",
         "mysql_backend.py",
+        "offer_management.py",
+        "operational_evidence.py",
+        "operational_lifecycle.py",
         "operations_v09.py",
         "organization_settings_v26.py",
         "organization_setup.py",
+        "payroll_attendance_reviews.py",
+        "payroll_component_management.py",
         "payroll_plus.py",
         "payslip_documents.py",
         "performance_actions_v41.py",
         "performance_growth_v40.py",
         "performance_journal_v42.py",
         "performance_v39.py",
+        "personnel_review_workflows.py",
         "phase12_concurrency_probe.py",
         "platform_plus.py",
         "profile_v29.py",
         "recruitment_match_history.py",
+        "recruitment_quality_controls.py",
+        "report_quality_workflows.py",
+        "report_schedule_remediation.py",
+        "roster_break_reviews.py",
+        "screening_template_management.py",
         "security_center_v45.py",
         "self_service_v31.py",
         "service_center.py",
         "service_view_settings.py",
+        "shift_request_operations.py",
         "signup_v46.py",
         "talent_ops.py",
         "work_catalog.py",
         "workflow_reminders_v35.py",
         "workflows_v07.py",
+        "workforce_hiring_management.py",
         "workforce_planning_v36.py",
         "workspace_v30.py"
       ],
@@ -3378,23 +3271,12 @@
       "live_problems": []
     },
     {
-      "table": "employment_contract_versions",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
       "table": "enrollments",
       "source_modules": [
         "ai_copilot.py",
         "culture_ops.py",
         "enterprise.py",
-        "feature_records.py",
-        "main.py",
-        "training_unit_progress.py"
+        "main.py"
       ],
       "mapped_features": [],
       "state": "existing_schema_needs_workflow_review",
@@ -3472,10 +3354,14 @@
     },
     {
       "table": "expense_receipt_verification_cases",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "operational_evidence.py"
+      ],
+      "mapped_features": [
+        "expenses"
+      ],
+      "state": "expense_receipts_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -3517,6 +3403,7 @@
         "expense_management.py",
         "feature_records.py",
         "main.py",
+        "operational_evidence.py",
         "operations_v09.py",
         "payroll_plus.py",
         "platform_plus.py"
@@ -3527,20 +3414,6 @@
         "approvals"
       ],
       "state": "existing_schema_needs_workflow_review",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "goal_dependency_links",
-      "source_modules": [
-        "enterprise.py",
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "performance"
-      ],
-      "state": "extension_crud_implemented",
       "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
@@ -3563,7 +3436,6 @@
         "ai_copilot.py",
         "culture_ops.py",
         "enterprise.py",
-        "feature_records.py",
         "main.py",
         "performance_journal_v42.py"
       ],
@@ -3714,7 +3586,8 @@
     {
       "table": "hr_data_quality_policies",
       "source_modules": [
-        "data_quality_v38.py"
+        "data_quality_v38.py",
+        "report_quality_workflows.py"
       ],
       "mapped_features": [],
       "state": "existing_schema_needs_workflow_review",
@@ -3735,58 +3608,13 @@
     },
     {
       "table": "hr_data_quality_rule_executions",
-      "source_modules": [],
+      "source_modules": [
+        "report_quality_workflows.py"
+      ],
       "mapped_features": [
         "dataquality"
       ],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "hr_report_delivery_schedules",
-      "source_modules": [],
-      "mapped_features": [
-        "reports"
-      ],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "hr_report_execution_runs",
-      "source_modules": [],
-      "mapped_features": [
-        "reports"
-      ],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "hr_saved_report_definitions",
-      "source_modules": [],
-      "mapped_features": [
-        "reports"
-      ],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "hr_task_dependency_links",
-      "source_modules": [
-        "advanced.py",
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "tasks"
-      ],
-      "state": "extension_crud_implemented",
+      "state": "actual_data_quality_checks_implemented",
       "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
@@ -3838,7 +3666,6 @@
         "advanced.py",
         "ai_copilot.py",
         "data_quality_v38.py",
-        "feature_records.py",
         "main.py",
         "talent_ops.py",
         "workflow_reminders_v35.py",
@@ -3856,10 +3683,14 @@
     },
     {
       "table": "hr_ticket_escalation_records",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "coverage_service_controls.py"
+      ],
+      "mapped_features": [
+        "requestdesk"
+      ],
+      "state": "hr_ticket_escalations_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -3895,10 +3726,14 @@
     },
     {
       "table": "integration_connector_health_results",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "integration_operations.py"
+      ],
+      "mapped_features": [
+        "readiness"
+      ],
+      "state": "manual_connector_health_review_crud_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -3931,19 +3766,27 @@
     },
     {
       "table": "integration_sync_errors",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "integration_operations.py"
+      ],
+      "mapped_features": [
+        "readiness"
+      ],
+      "state": "manual_sync_error_crud_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "integration_sync_runs",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "integration_operations.py"
+      ],
+      "mapped_features": [
+        "readiness"
+      ],
+      "state": "manual_sync_batch_crud_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -3986,7 +3829,9 @@
         "advanced.py",
         "candidate_library.py",
         "feature_records.py",
-        "main.py"
+        "interview_management.py",
+        "main.py",
+        "personnel_review_workflows.py"
       ],
       "mapped_features": [
         "calendar",
@@ -4015,8 +3860,14 @@
       "source_modules": [
         "enterprise.py",
         "feature_records.py",
+        "followup_review_workflows.py",
         "hiring_pipeline.py",
-        "job_descriptions.py"
+        "interview_management.py",
+        "job_descriptions.py",
+        "offer_management.py",
+        "recruitment_quality_controls.py",
+        "screening_template_management.py",
+        "workforce_hiring_management.py"
       ],
       "mapped_features": [
         "recruitment"
@@ -4037,19 +3888,27 @@
     },
     {
       "table": "leave_balance_reconciliations",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "financial_exit_reviews.py"
+      ],
+      "mapped_features": [
+        "leave"
+      ],
+      "state": "manual_leave_reconciliations_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "leave_blackout_periods",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "coverage_service_controls.py"
+      ],
+      "mapped_features": [
+        "leave"
+      ],
+      "state": "advisory_leave_blackout_planning_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -4064,18 +3923,21 @@
     },
     {
       "table": "leave_coverage_handover_tasks",
-      "source_modules": [],
+      "source_modules": [
+        "coverage_service_controls.py"
+      ],
       "mapped_features": [
         "coverage"
       ],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "state": "coverage_handover_tasks_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "leave_coverage_manual_plans",
       "source_modules": [
+        "coverage_service_controls.py",
         "workforce_planning_v36.py"
       ],
       "mapped_features": [
@@ -4127,21 +3989,27 @@
     },
     {
       "table": "leave_encashment_requests",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "lifecycle_compliance_reviews.py"
+      ],
+      "mapped_features": [
+        "leave"
+      ],
+      "state": "manual_leave_encashment_review_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "leave_entitlement_adjustment_requests",
-      "source_modules": [],
+      "source_modules": [
+        "lifecycle_compliance_reviews.py"
+      ],
       "mapped_features": [
         "leave"
       ],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "state": "manual_leave_adjustments_review_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -4149,6 +4017,7 @@
       "table": "leave_entitlements",
       "source_modules": [
         "ai_copilot.py",
+        "leave_reporting.py",
         "leave_rules.py",
         "main.py",
         "mysql_backend.py",
@@ -4191,10 +4060,14 @@
         "data_quality_v38.py",
         "enterprise.py",
         "feature_records.py",
+        "followup_review_workflows.py",
+        "leave_reporting.py",
         "leave_rules.py",
         "main.py",
+        "operational_lifecycle.py",
         "payroll_plus.py",
         "platform_plus.py",
+        "report_quality_workflows.py",
         "workflows_v07.py",
         "workforce_planning_v36.py"
       ],
@@ -4212,19 +4085,28 @@
     },
     {
       "table": "leave_return_to_work_confirmations",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "followup_review_workflows.py"
+      ],
+      "mapped_features": [
+        "leave"
+      ],
+      "state": "manual_return_to_work_confirmation_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "leave_supporting_document_reviews",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "main.py",
+        "operational_lifecycle.py"
+      ],
+      "mapped_features": [
+        "leave"
+      ],
+      "state": "manual_leave_document_review_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -4243,17 +4125,6 @@
     },
     {
       "table": "module_data_export_jobs",
-      "source_modules": [],
-      "mapped_features": [
-        "excelcenter"
-      ],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "module_import_column_mappings",
       "source_modules": [],
       "mapped_features": [
         "excelcenter"
@@ -4297,7 +4168,8 @@
       "mapped_features": [
         "workcenter",
         "reminders",
-        "inbox"
+        "inbox",
+        "organization"
       ],
       "state": "existing_schema_needs_workflow_review",
       "source_reference_detected": true,
@@ -4309,7 +4181,8 @@
       "source_modules": [
         "advanced.py",
         "enterprise.py",
-        "feature_records.py",
+        "financial_exit_reviews.py",
+        "operational_evidence.py",
         "talent_ops.py"
       ],
       "mapped_features": [
@@ -4323,20 +4196,6 @@
       "live_problems": []
     },
     {
-      "table": "offboarding_access_revocation_tasks",
-      "source_modules": [
-        "enterprise.py",
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "offboarding"
-      ],
-      "state": "extension_crud_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
       "table": "offboarding_clearance",
       "source_modules": [
         "enterprise.py",
@@ -4344,20 +4203,6 @@
       ],
       "mapped_features": [],
       "state": "existing_schema_needs_workflow_review",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "offboarding_knowledge_transfer_items",
-      "source_modules": [
-        "enterprise.py",
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "offboarding"
-      ],
-      "state": "extension_crud_implemented",
       "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
@@ -4379,7 +4224,6 @@
         "ai_copilot.py",
         "data_quality_v38.py",
         "enterprise.py",
-        "feature_records.py",
         "main.py",
         "operations_v09.py",
         "talent_ops.py",
@@ -4395,35 +4239,6 @@
       "live_problems": []
     },
     {
-      "table": "onboarding_equipment_requests",
-      "source_modules": [
-        "employee_services_v20.py",
-        "enterprise.py",
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "onboarding"
-      ],
-      "state": "extension_crud_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "onboarding_orientation_sessions",
-      "source_modules": [
-        "enterprise.py",
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "onboarding"
-      ],
-      "state": "extension_crud_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
       "table": "onboarding_templates",
       "source_modules": [
         "talent_ops.py"
@@ -4432,33 +4247,6 @@
         "onboarding"
       ],
       "state": "existing_schema_needs_workflow_review",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "organization_business_calendar_rules",
-      "source_modules": [
-        "feature_records.py",
-        "organization_settings_v26.py"
-      ],
-      "mapped_features": [
-        "orgsettings"
-      ],
-      "state": "extension_crud_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "organization_cost_centers",
-      "source_modules": [
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "companysetup"
-      ],
-      "state": "extension_crud_implemented",
       "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
@@ -4528,20 +4316,6 @@
       "live_problems": []
     },
     {
-      "table": "organization_work_locations",
-      "source_modules": [
-        "feature_records.py",
-        "organization_settings_v26.py"
-      ],
-      "mapped_features": [
-        "companysetup"
-      ],
-      "state": "extension_crud_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
       "table": "password_reset_tokens",
       "source_modules": [
         "accounts_v25.py"
@@ -4584,6 +4358,7 @@
       "source_modules": [
         "generate_monthly_payroll.py",
         "main.py",
+        "payroll_component_management.py",
         "payroll_plus.py",
         "payslip_documents.py"
       ],
@@ -4618,24 +4393,19 @@
     },
     {
       "table": "payroll_component_catalog",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "payroll_component_management.py"
+      ],
+      "mapped_features": [
+        "compensationsettings"
+      ],
+      "state": "planning_component_catalog_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "payroll_cost_center_allocations",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "payroll_deduction_review_cases",
       "source_modules": [],
       "mapped_features": [],
       "state": "foundation_needs_workflow_review",
@@ -4663,24 +4433,19 @@
     },
     {
       "table": "payroll_employee_components",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "payroll_component_management.py"
+      ],
+      "mapped_features": [
+        "compensationsettings"
+      ],
+      "state": "future_component_planning_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "payroll_employee_payment_holds",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "payroll_esi_eligibility_reviews",
       "source_modules": [],
       "mapped_features": [],
       "state": "foundation_needs_workflow_review",
@@ -4725,15 +4490,6 @@
       "live_problems": []
     },
     {
-      "table": "payroll_payment_exception_cases",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
       "table": "payroll_payslip_delivery_receipts",
       "source_modules": [],
       "mapped_features": [],
@@ -4743,25 +4499,7 @@
       "live_problems": []
     },
     {
-      "table": "payroll_pf_eligibility_reviews",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
       "table": "payroll_preflight_validation_results",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "payroll_reconciliation_issues",
       "source_modules": [],
       "mapped_features": [],
       "state": "foundation_needs_workflow_review",
@@ -4789,12 +4527,14 @@
     },
     {
       "table": "payroll_run_component_totals",
-      "source_modules": [],
+      "source_modules": [
+        "payroll_component_management.py"
+      ],
       "mapped_features": [
         "payrollengine"
       ],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "state": "component_deletion_protection_only",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -4839,38 +4579,9 @@
       "live_problems": []
     },
     {
-      "table": "payroll_tax_document_checks",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "payroll_tax_residency_declarations",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
       "table": "payroll_variance_review_cases",
       "source_modules": [],
       "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "payslip_employee_dispute_requests",
-      "source_modules": [],
-      "mapped_features": [
-        "payroll"
-      ],
       "state": "foundation_needs_workflow_review",
       "source_reference_detected": false,
       "live_state": "not_live_verified",
@@ -4889,22 +4600,8 @@
       "live_problems": []
     },
     {
-      "table": "performance_appraisal_rating_breakdown",
-      "source_modules": [
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "appraisals"
-      ],
-      "state": "extension_crud_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
       "table": "performance_appraisals",
       "source_modules": [
-        "feature_records.py",
         "performance_actions_v41.py",
         "performance_v39.py"
       ],
@@ -4912,46 +4609,6 @@
         "appraisals"
       ],
       "state": "existing_schema_needs_workflow_review",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "performance_checkin_agenda_items",
-      "source_modules": [
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "checkins"
-      ],
-      "state": "extension_crud_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "performance_checkins",
-      "source_modules": [
-        "feature_records.py",
-        "performance_v39.py"
-      ],
-      "mapped_features": [
-        "checkins"
-      ],
-      "state": "existing_schema_needs_workflow_review",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "performance_cycle_rating_scales",
-      "source_modules": [
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "performancecycles"
-      ],
-      "state": "extension_crud_implemented",
       "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
@@ -5038,7 +4695,6 @@
     {
       "table": "performance_review_cycles",
       "source_modules": [
-        "feature_records.py",
         "performance_actions_v41.py",
         "performance_v39.py"
       ],
@@ -5127,24 +4783,15 @@
       "live_problems": []
     },
     {
-      "table": "policy_revision_versions",
+      "table": "privacy_data_correction_requests",
       "source_modules": [
-        "enterprise.py"
+        "career_privacy_reviews.py"
       ],
       "mapped_features": [
-        "policies"
+        "dataquality"
       ],
-      "state": "policy_revision_fingerprints_implemented",
+      "state": "manual_privacy_correction_review_implemented",
       "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "privacy_data_correction_requests",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -5158,32 +4805,6 @@
         "privateprofile"
       ],
       "state": "existing_schema_needs_workflow_review",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "product_catalog_versions",
-      "source_modules": [
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "products"
-      ],
-      "state": "extension_crud_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "product_version_release_checklists",
-      "source_modules": [
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "products"
-      ],
-      "state": "extension_crud_implemented",
       "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
@@ -5221,58 +4842,6 @@
       ],
       "mapped_features": [],
       "state": "existing_schema_needs_workflow_review",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "project_catalog_milestones",
-      "source_modules": [
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "projects"
-      ],
-      "state": "extension_crud_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "project_catalog_team_allocations",
-      "source_modules": [
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "projects"
-      ],
-      "state": "extension_crud_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "project_milestone_dependency_links",
-      "source_modules": [
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "projects"
-      ],
-      "state": "extension_crud_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "project_timesheet_billing_codes",
-      "source_modules": [
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "timesheets"
-      ],
-      "state": "extension_crud_implemented",
       "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
@@ -5323,28 +4892,40 @@
     },
     {
       "table": "recruitment_candidate_talent_tags",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "recruitment_quality_controls.py"
+      ],
+      "mapped_features": [
+        "recruitment"
+      ],
+      "state": "manual_candidate_tags_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "recruitment_interview_panel_members",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "interview_management.py"
+      ],
+      "mapped_features": [
+        "interviews"
+      ],
+      "state": "manual_panel_assignment_crud_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "recruitment_interview_scorecards",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "interview_management.py"
+      ],
+      "mapped_features": [
+        "interviews"
+      ],
+      "state": "candidate_competency_scorecard_crud_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -5487,10 +5068,14 @@
     },
     {
       "table": "recruitment_offer_acceptance_events",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "offer_management.py"
+      ],
+      "mapped_features": [
+        "recruitment"
+      ],
+      "state": "manual_offer_response_evidence_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -5505,28 +5090,38 @@
     },
     {
       "table": "recruitment_requisition_requests",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "workforce_hiring_management.py"
+      ],
+      "mapped_features": [
+        "recruitment"
+      ],
+      "state": "manual_requisition_crud_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "recruitment_screening_responses",
-      "source_modules": [],
+      "source_modules": [
+        "screening_template_management.py"
+      ],
       "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "state": "template_deletion_protection_only",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
     {
       "table": "recruitment_screening_templates",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "screening_template_management.py"
+      ],
+      "mapped_features": [
+        "recruitment"
+      ],
+      "state": "versioned_screening_settings_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -5541,10 +5136,14 @@
     },
     {
       "table": "retention_hold_requests",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "import_privacy_controls.py"
+      ],
+      "mapped_features": [
+        "dataquality"
+      ],
+      "state": "advisory_hold_review_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -5698,38 +5297,10 @@
       "live_problems": []
     },
     {
-      "table": "service_request_satisfaction_ratings",
-      "source_modules": [
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "requestdesk"
-      ],
-      "state": "owner_feedback_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "service_request_sla_pauses",
-      "source_modules": [
-        "culture_suite.py",
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "requestdesk"
-      ],
-      "state": "extension_crud_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
       "table": "service_requests",
       "source_modules": [
         "ai_copilot.py",
         "culture_suite.py",
-        "feature_records.py",
         "main.py",
         "service_center.py",
         "talent_ops.py"
@@ -5748,7 +5319,8 @@
       "source_modules": [
         "advanced.py",
         "enterprise.py",
-        "feature_records.py"
+        "feature_records.py",
+        "shift_request_operations.py"
       ],
       "mapped_features": [
         "calendar",
@@ -5774,43 +5346,18 @@
       "live_problems": []
     },
     {
-      "table": "shift_employee_availability_windows",
-      "source_modules": [
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "shifts"
-      ],
-      "state": "extension_crud_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
       "table": "shifts",
       "source_modules": [
         "advanced.py",
         "enterprise.py",
-        "feature_records.py"
+        "feature_records.py",
+        "shift_request_operations.py"
       ],
       "mapped_features": [
         "calendar",
         "shifts"
       ],
       "state": "existing_schema_needs_workflow_review",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "skill_assessment_sessions",
-      "source_modules": [
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "skills"
-      ],
-      "state": "extension_crud_implemented",
       "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
@@ -5882,12 +5429,14 @@
     },
     {
       "table": "tax_rule_set_revisions",
-      "source_modules": [],
+      "source_modules": [
+        "payroll_plus.py"
+      ],
       "mapped_features": [
         "taxcalculator"
       ],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "state": "tax_reference_history_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -5920,6 +5469,7 @@
       "table": "tickets",
       "source_modules": [
         "ai_copilot.py",
+        "coverage_service_controls.py",
         "data_quality_v38.py",
         "enterprise.py",
         "main.py",
@@ -5975,57 +5525,6 @@
         "timesheets"
       ],
       "state": "timesheet_revision_history_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "training_certificate_renewals",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "training_course_learning_units",
-      "source_modules": [
-        "feature_records.py",
-        "training_unit_progress.py"
-      ],
-      "mapped_features": [
-        "training"
-      ],
-      "state": "extension_crud_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "training_course_prerequisites",
-      "source_modules": [
-        "enterprise.py",
-        "feature_records.py"
-      ],
-      "mapped_features": [
-        "training"
-      ],
-      "state": "extension_crud_implemented",
-      "source_reference_detected": true,
-      "live_state": "not_live_verified",
-      "live_problems": []
-    },
-    {
-      "table": "training_enrollment_unit_progress",
-      "source_modules": [
-        "feature_records.py",
-        "training_unit_progress.py"
-      ],
-      "mapped_features": [
-        "training"
-      ],
-      "state": "enrollment_progress_implemented",
       "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
@@ -6097,10 +5596,15 @@
     },
     {
       "table": "workforce_headcount_plans",
-      "source_modules": [],
-      "mapped_features": [],
-      "state": "foundation_needs_workflow_review",
-      "source_reference_detected": false,
+      "source_modules": [
+        "enterprise.py",
+        "workforce_hiring_management.py"
+      ],
+      "mapped_features": [
+        "organization"
+      ],
+      "state": "manual_headcount_plan_crud_implemented",
+      "source_reference_detected": true,
       "live_state": "not_live_verified",
       "live_problems": []
     },
@@ -6199,6 +5703,18 @@
       "source_module": "data_quality_import"
     },
     {
+      "method": "GET",
+      "path": "/api/admin/data-quality/import/history/export.csv",
+      "handler": "import_history_export",
+      "source_module": "data_quality_import"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/data-quality/import/history/summary",
+      "handler": "import_history_summary",
+      "source_module": "data_quality_import"
+    },
+    {
       "method": "POST",
       "path": "/api/admin/data-quality/import/preview",
       "handler": "preview_import",
@@ -6220,6 +5736,18 @@
       "method": "GET",
       "path": "/api/admin/data-quality/import/template.csv",
       "handler": "import_template",
+      "source_module": "data_quality_import"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/data-quality/import/template.xlsx",
+      "handler": "import_excel_template",
+      "source_module": "data_quality_import"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/data-quality/import/worksheets",
+      "handler": "inspect_worksheets",
       "source_module": "data_quality_import"
     },
     {
@@ -6284,6 +5812,18 @@
     },
     {
       "method": "GET",
+      "path": "/api/admin/email/status",
+      "handler": "email_server_status",
+      "source_module": "organization_setup"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/email/test",
+      "handler": "email_server_test",
+      "source_module": "organization_setup"
+    },
+    {
+      "method": "GET",
       "path": "/api/admin/employee-services/summary",
       "handler": "employee_services_summary",
       "source_module": "employee_services_v20"
@@ -6310,12 +5850,6 @@
       "method": "GET",
       "path": "/api/admin/excel/database.xlsx",
       "handler": "excel_database_workbook",
-      "source_module": "module_excel_center"
-    },
-    {
-      "method": "GET",
-      "path": "/api/admin/excel/export/{key}.xlsx",
-      "handler": "excel_export",
       "source_module": "module_excel_center"
     },
     {
@@ -6626,6 +6160,66 @@
     },
     {
       "method": "GET",
+      "path": "/api/asset-inventory/assets",
+      "handler": "lookup",
+      "source_module": "asset_inventory_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/asset-inventory/disposals",
+      "handler": "disposals",
+      "source_module": "asset_inventory_controls"
+    },
+    {
+      "method": "POST",
+      "path": "/api/asset-inventory/disposals",
+      "handler": "request_disposal",
+      "source_module": "asset_inventory_controls"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/asset-inventory/disposals/{rid}",
+      "handler": "decide_disposal",
+      "source_module": "asset_inventory_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/asset-inventory/sessions",
+      "handler": "sessions",
+      "source_module": "asset_inventory_controls"
+    },
+    {
+      "method": "POST",
+      "path": "/api/asset-inventory/sessions",
+      "handler": "add_session",
+      "source_module": "asset_inventory_controls"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/asset-inventory/sessions/{sid}",
+      "handler": "close_session",
+      "source_module": "asset_inventory_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/asset-inventory/sessions/{sid}/items",
+      "handler": "items",
+      "source_module": "asset_inventory_controls"
+    },
+    {
+      "method": "POST",
+      "path": "/api/asset-inventory/sessions/{sid}/items",
+      "handler": "observe",
+      "source_module": "asset_inventory_controls"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/asset-inventory/sessions/{sid}/items/{rid}",
+      "handler": "edit_observation",
+      "source_module": "asset_inventory_controls"
+    },
+    {
+      "method": "GET",
       "path": "/api/assets",
       "handler": "get_assets",
       "source_module": "enterprise"
@@ -6701,6 +6295,66 @@
       "path": "/api/attendance",
       "handler": "attendance",
       "source_module": "main"
+    },
+    {
+      "method": "GET",
+      "path": "/api/attendance-device-operations/devices",
+      "handler": "devices",
+      "source_module": "attendance_device_operations"
+    },
+    {
+      "method": "POST",
+      "path": "/api/attendance-device-operations/devices",
+      "handler": "register",
+      "source_module": "attendance_device_operations"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/attendance-device-operations/devices/{rid}",
+      "handler": "delete_unused_device",
+      "source_module": "attendance_device_operations"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/attendance-device-operations/devices/{rid}",
+      "handler": "update",
+      "source_module": "attendance_device_operations"
+    },
+    {
+      "method": "GET",
+      "path": "/api/attendance-device-operations/drift",
+      "handler": "drift_logs",
+      "source_module": "attendance_device_operations"
+    },
+    {
+      "method": "POST",
+      "path": "/api/attendance-device-operations/drift",
+      "handler": "create_drift",
+      "source_module": "attendance_device_operations"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/attendance-device-operations/drift/{rid}",
+      "handler": "review_drift",
+      "source_module": "attendance_device_operations"
+    },
+    {
+      "method": "GET",
+      "path": "/api/attendance-device-operations/maintenance",
+      "handler": "maintenance",
+      "source_module": "attendance_device_operations"
+    },
+    {
+      "method": "POST",
+      "path": "/api/attendance-device-operations/maintenance",
+      "handler": "create_case",
+      "source_module": "attendance_device_operations"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/attendance-device-operations/maintenance/{rid}",
+      "handler": "case_action",
+      "source_module": "attendance_device_operations"
     },
     {
       "method": "POST",
@@ -6874,12 +6528,6 @@
       "method": "POST",
       "path": "/api/benefits/enrollments/{enrollment_id}/cancel",
       "handler": "cancel_benefit",
-      "source_module": "advanced"
-    },
-    {
-      "method": "GET",
-      "path": "/api/benefits/enrollments/{enrollment_id}/history",
-      "handler": "benefit_change_history",
       "source_module": "advanced"
     },
     {
@@ -7136,6 +6784,60 @@
     },
     {
       "method": "GET",
+      "path": "/api/compensation/components",
+      "handler": "list_components",
+      "source_module": "payroll_component_management"
+    },
+    {
+      "method": "POST",
+      "path": "/api/compensation/components",
+      "handler": "add_component",
+      "source_module": "payroll_component_management"
+    },
+    {
+      "method": "GET",
+      "path": "/api/compensation/components/employees",
+      "handler": "list_employees",
+      "source_module": "payroll_component_management"
+    },
+    {
+      "method": "GET",
+      "path": "/api/compensation/components/employees/{eid}/assignments",
+      "handler": "list_assignments",
+      "source_module": "payroll_component_management"
+    },
+    {
+      "method": "POST",
+      "path": "/api/compensation/components/employees/{eid}/assignments",
+      "handler": "add_assignment",
+      "source_module": "payroll_component_management"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/compensation/components/employees/{eid}/assignments/{rid}",
+      "handler": "delete_assignment",
+      "source_module": "payroll_component_management"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/compensation/components/employees/{eid}/assignments/{rid}",
+      "handler": "edit_assignment",
+      "source_module": "payroll_component_management"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/compensation/components/{cid}",
+      "handler": "delete_component",
+      "source_module": "payroll_component_management"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/compensation/components/{cid}",
+      "handler": "edit_component",
+      "source_module": "payroll_component_management"
+    },
+    {
+      "method": "GET",
       "path": "/api/compensation/expenses/{expense_id}/history",
       "handler": "expense_history",
       "source_module": "compensation_ops"
@@ -7175,6 +6877,102 @@
       "path": "/api/compensation/timesheets/weekly",
       "handler": "weekly_timesheets",
       "source_module": "compensation_ops"
+    },
+    {
+      "method": "GET",
+      "path": "/api/coverage-service-controls/blackouts",
+      "handler": "blackouts",
+      "source_module": "coverage_service_controls"
+    },
+    {
+      "method": "POST",
+      "path": "/api/coverage-service-controls/blackouts",
+      "handler": "add_blackout",
+      "source_module": "coverage_service_controls"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/coverage-service-controls/blackouts/{rid}",
+      "handler": "decide_blackout",
+      "source_module": "coverage_service_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/coverage-service-controls/coverage/{pid}",
+      "handler": "handovers",
+      "source_module": "coverage_service_controls"
+    },
+    {
+      "method": "POST",
+      "path": "/api/coverage-service-controls/coverage/{pid}",
+      "handler": "add_handover",
+      "source_module": "coverage_service_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/coverage-service-controls/coverage/{pid}/assignees",
+      "handler": "assignees",
+      "source_module": "coverage_service_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/coverage-service-controls/coverage/{pid}/overview",
+      "handler": "handover_overview",
+      "source_module": "coverage_service_controls"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/coverage-service-controls/coverage/{pid}/{rid}",
+      "handler": "edit_handover",
+      "source_module": "coverage_service_controls"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/coverage-service-controls/coverage/{pid}/{rid}",
+      "handler": "finish_handover",
+      "source_module": "coverage_service_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/coverage-service-controls/coverage/{pid}/{rid}/history",
+      "handler": "handover_history",
+      "source_module": "coverage_service_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/coverage-service-controls/handover-view",
+      "handler": "get_handover_view",
+      "source_module": "coverage_service_controls"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/coverage-service-controls/handover-view",
+      "handler": "save_handover_view",
+      "source_module": "coverage_service_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/coverage-service-controls/parents/{kind}",
+      "handler": "parents",
+      "source_module": "coverage_service_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/coverage-service-controls/tickets/{tid}",
+      "handler": "escalations",
+      "source_module": "coverage_service_controls"
+    },
+    {
+      "method": "POST",
+      "path": "/api/coverage-service-controls/tickets/{tid}",
+      "handler": "add_escalation",
+      "source_module": "coverage_service_controls"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/coverage-service-controls/tickets/{tid}/{rid}",
+      "handler": "finish_escalation",
+      "source_module": "coverage_service_controls"
     },
     {
       "method": "GET",
@@ -7232,9 +7030,75 @@
     },
     {
       "method": "GET",
+      "path": "/api/database-remediation/actions",
+      "handler": "actions",
+      "source_module": "report_schedule_remediation"
+    },
+    {
+      "method": "POST",
+      "path": "/api/database-remediation/actions",
+      "handler": "create_action",
+      "source_module": "report_schedule_remediation"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/database-remediation/actions/{aid}",
+      "handler": "decide_action",
+      "source_module": "report_schedule_remediation"
+    },
+    {
+      "method": "GET",
+      "path": "/api/database-remediation/findings",
+      "handler": "findings",
+      "source_module": "report_schedule_remediation"
+    },
+    {
+      "method": "GET",
       "path": "/api/developer/status",
       "handler": "developer_status",
       "source_module": "developer_access"
+    },
+    {
+      "method": "GET",
+      "path": "/api/device-mapping-evidence/batches",
+      "handler": "list_batches",
+      "source_module": "device_mapping_evidence"
+    },
+    {
+      "method": "POST",
+      "path": "/api/device-mapping-evidence/batches",
+      "handler": "record_batch",
+      "source_module": "device_mapping_evidence"
+    },
+    {
+      "method": "GET",
+      "path": "/api/device-mapping-evidence/checkpoints",
+      "handler": "list_checkpoints",
+      "source_module": "device_mapping_evidence"
+    },
+    {
+      "method": "GET",
+      "path": "/api/device-mapping-evidence/eligible-employees",
+      "handler": "eligible_employees",
+      "source_module": "device_mapping_evidence"
+    },
+    {
+      "method": "GET",
+      "path": "/api/device-mapping-evidence/mappings",
+      "handler": "list_mappings",
+      "source_module": "device_mapping_evidence"
+    },
+    {
+      "method": "POST",
+      "path": "/api/device-mapping-evidence/mappings",
+      "handler": "create_mapping",
+      "source_module": "device_mapping_evidence"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/device-mapping-evidence/mappings/{rid}/revoke",
+      "handler": "revoke_mapping",
+      "source_module": "device_mapping_evidence"
     },
     {
       "method": "GET",
@@ -7418,6 +7282,120 @@
     },
     {
       "method": "GET",
+      "path": "/api/governance-controls/access",
+      "handler": "access",
+      "source_module": "governance_controls"
+    },
+    {
+      "method": "POST",
+      "path": "/api/governance-controls/access",
+      "handler": "create_access",
+      "source_module": "governance_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/governance-controls/access-overview",
+      "handler": "access_overview",
+      "source_module": "governance_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/governance-controls/access-view",
+      "handler": "get_access_view",
+      "source_module": "governance_controls"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/governance-controls/access-view",
+      "handler": "save_access_view",
+      "source_module": "governance_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/governance-controls/access/{rid}",
+      "handler": "access_detail",
+      "source_module": "governance_controls"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/governance-controls/access/{rid}",
+      "handler": "review_access",
+      "source_module": "governance_controls"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/governance-controls/access/{rid}",
+      "handler": "edit_access",
+      "source_module": "governance_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/governance-controls/access/{rid}/history",
+      "handler": "access_history",
+      "source_module": "governance_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/governance-controls/evidence",
+      "handler": "evidence",
+      "source_module": "governance_controls"
+    },
+    {
+      "method": "POST",
+      "path": "/api/governance-controls/evidence",
+      "handler": "create_evidence",
+      "source_module": "governance_controls"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/governance-controls/evidence/{rid}",
+      "handler": "review_evidence",
+      "source_module": "governance_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/governance-controls/retention",
+      "handler": "retention",
+      "source_module": "governance_controls"
+    },
+    {
+      "method": "POST",
+      "path": "/api/governance-controls/retention",
+      "handler": "create_retention",
+      "source_module": "governance_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/governance-controls/retention-overview",
+      "handler": "retention_overview",
+      "source_module": "governance_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/governance-controls/retention-view",
+      "handler": "get_retention_view",
+      "source_module": "governance_controls"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/governance-controls/retention-view",
+      "handler": "set_retention_view",
+      "source_module": "governance_controls"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/governance-controls/retention/{rid}",
+      "handler": "update_retention",
+      "source_module": "governance_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/governance-controls/retention/{rid}/history",
+      "handler": "retention_history",
+      "source_module": "governance_controls"
+    },
+    {
+      "method": "GET",
       "path": "/api/health",
       "handler": "health",
       "source_module": "main"
@@ -7451,6 +7429,270 @@
       "path": "/api/helpdesk/tickets/{ticket_id}/messages",
       "handler": "add_ticket_message",
       "source_module": "platform_plus"
+    },
+    {
+      "method": "GET",
+      "path": "/api/import-privacy-controls/exports",
+      "handler": "exports",
+      "source_module": "import_privacy_controls"
+    },
+    {
+      "method": "POST",
+      "path": "/api/import-privacy-controls/exports",
+      "handler": "create_export",
+      "source_module": "import_privacy_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/import-privacy-controls/exports-overview",
+      "handler": "exports_overview",
+      "source_module": "import_privacy_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/import-privacy-controls/exports-view",
+      "handler": "get_export_view",
+      "source_module": "import_privacy_controls"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/import-privacy-controls/exports-view",
+      "handler": "save_export_view",
+      "source_module": "import_privacy_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/import-privacy-controls/exports/{rid}",
+      "handler": "export_detail",
+      "source_module": "import_privacy_controls"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/import-privacy-controls/exports/{rid}",
+      "handler": "review_export",
+      "source_module": "import_privacy_controls"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/import-privacy-controls/exports/{rid}",
+      "handler": "edit_export",
+      "source_module": "import_privacy_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/import-privacy-controls/exports/{rid}/history",
+      "handler": "export_history",
+      "source_module": "import_privacy_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/import-privacy-controls/holds",
+      "handler": "holds",
+      "source_module": "import_privacy_controls"
+    },
+    {
+      "method": "POST",
+      "path": "/api/import-privacy-controls/holds",
+      "handler": "create_hold",
+      "source_module": "import_privacy_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/import-privacy-controls/holds-overview",
+      "handler": "holds_overview",
+      "source_module": "import_privacy_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/import-privacy-controls/holds-view",
+      "handler": "get_hold_view",
+      "source_module": "import_privacy_controls"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/import-privacy-controls/holds-view",
+      "handler": "save_hold_view",
+      "source_module": "import_privacy_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/import-privacy-controls/holds/{rid}",
+      "handler": "hold_detail",
+      "source_module": "import_privacy_controls"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/import-privacy-controls/holds/{rid}",
+      "handler": "review_hold",
+      "source_module": "import_privacy_controls"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/import-privacy-controls/holds/{rid}",
+      "handler": "edit_hold",
+      "source_module": "import_privacy_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/import-privacy-controls/holds/{rid}/history",
+      "handler": "hold_history",
+      "source_module": "import_privacy_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/integration-operations/health",
+      "handler": "health_list",
+      "source_module": "integration_operations"
+    },
+    {
+      "method": "POST",
+      "path": "/api/integration-operations/health",
+      "handler": "health_add",
+      "source_module": "integration_operations"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/integration-operations/health/{rid}",
+      "handler": "health_delete",
+      "source_module": "integration_operations"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/integration-operations/health/{rid}",
+      "handler": "health_edit",
+      "source_module": "integration_operations"
+    },
+    {
+      "method": "POST",
+      "path": "/api/integration-operations/health/{rid}/review",
+      "handler": "health_review",
+      "source_module": "integration_operations"
+    },
+    {
+      "method": "GET",
+      "path": "/api/integration-operations/runs",
+      "handler": "run_list",
+      "source_module": "integration_operations"
+    },
+    {
+      "method": "POST",
+      "path": "/api/integration-operations/runs",
+      "handler": "run_add",
+      "source_module": "integration_operations"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/integration-operations/runs/{rid}",
+      "handler": "run_delete",
+      "source_module": "integration_operations"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/integration-operations/runs/{rid}",
+      "handler": "run_edit",
+      "source_module": "integration_operations"
+    },
+    {
+      "method": "GET",
+      "path": "/api/integration-operations/runs/{rid}/errors",
+      "handler": "errors_list",
+      "source_module": "integration_operations"
+    },
+    {
+      "method": "POST",
+      "path": "/api/integration-operations/runs/{rid}/errors",
+      "handler": "error_add",
+      "source_module": "integration_operations"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/integration-operations/runs/{rid}/errors/{eid}",
+      "handler": "error_delete",
+      "source_module": "integration_operations"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/integration-operations/runs/{rid}/errors/{eid}",
+      "handler": "error_edit",
+      "source_module": "integration_operations"
+    },
+    {
+      "method": "POST",
+      "path": "/api/integration-operations/runs/{rid}/finish",
+      "handler": "run_finish",
+      "source_module": "integration_operations"
+    },
+    {
+      "method": "GET",
+      "path": "/api/interview-management/lookups/{kind}",
+      "handler": "lookups",
+      "source_module": "interview_management"
+    },
+    {
+      "method": "GET",
+      "path": "/api/interview-management/{iid}/jobs",
+      "handler": "jobs",
+      "source_module": "interview_management"
+    },
+    {
+      "method": "GET",
+      "path": "/api/interview-management/{iid}/panel",
+      "handler": "panel_list",
+      "source_module": "interview_management"
+    },
+    {
+      "method": "POST",
+      "path": "/api/interview-management/{iid}/panel",
+      "handler": "panel_add",
+      "source_module": "interview_management"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/interview-management/{iid}/panel/{rid}",
+      "handler": "panel_delete",
+      "source_module": "interview_management"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/interview-management/{iid}/panel/{rid}",
+      "handler": "panel_edit",
+      "source_module": "interview_management"
+    },
+    {
+      "method": "POST",
+      "path": "/api/interview-management/{iid}/panel/{rid}/response",
+      "handler": "panel_response",
+      "source_module": "interview_management"
+    },
+    {
+      "method": "GET",
+      "path": "/api/interview-management/{iid}/scorecards",
+      "handler": "score_list",
+      "source_module": "interview_management"
+    },
+    {
+      "method": "POST",
+      "path": "/api/interview-management/{iid}/scorecards",
+      "handler": "score_add",
+      "source_module": "interview_management"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/interview-management/{iid}/scorecards/{rid}",
+      "handler": "score_delete",
+      "source_module": "interview_management"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/interview-management/{iid}/scorecards/{rid}",
+      "handler": "score_edit",
+      "source_module": "interview_management"
+    },
+    {
+      "method": "POST",
+      "path": "/api/interview-management/{iid}/scorecards/{rid}/finalize",
+      "handler": "score_finalize",
+      "source_module": "interview_management"
     },
     {
       "method": "GET",
@@ -7627,6 +7869,24 @@
       "source_module": "platform_plus"
     },
     {
+      "method": "GET",
+      "path": "/api/leave/reports/balances",
+      "handler": "report_balances",
+      "source_module": "leave_reporting"
+    },
+    {
+      "method": "GET",
+      "path": "/api/leave/reports/balances/export.csv",
+      "handler": "export_balances",
+      "source_module": "leave_reporting"
+    },
+    {
+      "method": "GET",
+      "path": "/api/leave/reports/requests/export.csv",
+      "handler": "export_requests",
+      "source_module": "leave_reporting"
+    },
+    {
       "method": "DELETE",
       "path": "/api/leave/{leave_id}",
       "handler": "delete_leave",
@@ -7697,6 +7957,60 @@
       "path": "/api/offboarding/{item_id}",
       "handler": "offboarding_state",
       "source_module": "enterprise"
+    },
+    {
+      "method": "GET",
+      "path": "/api/offer-management/approvals",
+      "handler": "approvals",
+      "source_module": "offer_management"
+    },
+    {
+      "method": "POST",
+      "path": "/api/offer-management/approvals",
+      "handler": "add",
+      "source_module": "offer_management"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/offer-management/approvals/{rid}",
+      "handler": "delete",
+      "source_module": "offer_management"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/offer-management/approvals/{rid}",
+      "handler": "edit",
+      "source_module": "offer_management"
+    },
+    {
+      "method": "POST",
+      "path": "/api/offer-management/approvals/{rid}/decision",
+      "handler": "decision",
+      "source_module": "offer_management"
+    },
+    {
+      "method": "GET",
+      "path": "/api/offer-management/candidates",
+      "handler": "candidates",
+      "source_module": "offer_management"
+    },
+    {
+      "method": "GET",
+      "path": "/api/offer-management/candidates/{cid}/jobs",
+      "handler": "jobs",
+      "source_module": "offer_management"
+    },
+    {
+      "method": "GET",
+      "path": "/api/offer-management/responses",
+      "handler": "responses",
+      "source_module": "offer_management"
+    },
+    {
+      "method": "POST",
+      "path": "/api/offer-management/responses",
+      "handler": "response",
+      "source_module": "offer_management"
     },
     {
       "method": "GET",
@@ -8030,8 +8344,26 @@
     },
     {
       "method": "POST",
+      "path": "/api/payroll-v2/tax-compare",
+      "handler": "tax_compare",
+      "source_module": "payroll_plus"
+    },
+    {
+      "method": "POST",
       "path": "/api/payroll-v2/tax-estimate",
       "handler": "tax_preview",
+      "source_module": "payroll_plus"
+    },
+    {
+      "method": "GET",
+      "path": "/api/payroll-v2/tax-rule-history",
+      "handler": "tax_rule_history",
+      "source_module": "payroll_plus"
+    },
+    {
+      "method": "POST",
+      "path": "/api/payroll-v2/tax-rule-history",
+      "handler": "record_tax_reference",
       "source_module": "payroll_plus"
     },
     {
@@ -8180,18 +8512,6 @@
     },
     {
       "method": "GET",
-      "path": "/api/performance-v2/checkins",
-      "handler": "checkins",
-      "source_module": "performance_v39"
-    },
-    {
-      "method": "POST",
-      "path": "/api/performance-v2/checkins",
-      "handler": "add_checkin",
-      "source_module": "performance_v39"
-    },
-    {
-      "method": "GET",
       "path": "/api/performance-v2/cycles",
       "handler": "cycles",
       "source_module": "performance_v39"
@@ -8240,6 +8560,414 @@
     },
     {
       "method": "GET",
+      "path": "/api/personnel-reviews/assessments/{p}",
+      "handler": "assessments",
+      "source_module": "followup_review_workflows"
+    },
+    {
+      "method": "POST",
+      "path": "/api/personnel-reviews/assessments/{p}",
+      "handler": "create_assessment",
+      "source_module": "followup_review_workflows"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/personnel-reviews/assessments/{p}/{rid}",
+      "handler": "decide_assessment",
+      "source_module": "followup_review_workflows"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/asset-custody/{eid}",
+      "handler": "list_asset_custody",
+      "source_module": "operational_evidence"
+    },
+    {
+      "method": "POST",
+      "path": "/api/personnel-reviews/asset-custody/{eid}",
+      "handler": "create_asset_custody",
+      "source_module": "operational_evidence"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/personnel-reviews/asset-custody/{eid}/{rid}",
+      "handler": "decide_asset_custody",
+      "source_module": "operational_evidence"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/asset-return-confirmations/{eid}",
+      "handler": "list_asset_return_confirmations",
+      "source_module": "operational_evidence"
+    },
+    {
+      "method": "POST",
+      "path": "/api/personnel-reviews/asset-return-confirmations/{eid}",
+      "handler": "create_asset_return_confirmations",
+      "source_module": "operational_evidence"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/personnel-reviews/asset-return-confirmations/{eid}/{rid}",
+      "handler": "decide_asset_return_confirmations",
+      "source_module": "operational_evidence"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/asset-review-parents/{eid}",
+      "handler": "asset_review_parents",
+      "source_module": "operational_evidence"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/attendance-evidence-parents/{eid}",
+      "handler": "attendance_parents",
+      "source_module": "attendance_evidence_reviews"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/attendance-exceptions/{eid}",
+      "handler": "list_exceptions",
+      "source_module": "attendance_evidence_reviews"
+    },
+    {
+      "method": "POST",
+      "path": "/api/personnel-reviews/attendance-exceptions/{eid}",
+      "handler": "create_exception",
+      "source_module": "attendance_evidence_reviews"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/personnel-reviews/attendance-exceptions/{eid}/{rid}",
+      "handler": "decide_exception",
+      "source_module": "attendance_evidence_reviews"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/break-reviews/{eid}",
+      "handler": "breaks",
+      "source_module": "roster_break_reviews"
+    },
+    {
+      "method": "POST",
+      "path": "/api/personnel-reviews/break-reviews/{eid}",
+      "handler": "create_break",
+      "source_module": "roster_break_reviews"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/personnel-reviews/break-reviews/{eid}/{rid}",
+      "handler": "decide_break",
+      "source_module": "roster_break_reviews"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/consent-evidence/{eid}",
+      "handler": "list_consent",
+      "source_module": "document_payroll_reviews"
+    },
+    {
+      "method": "POST",
+      "path": "/api/personnel-reviews/consent-evidence/{eid}",
+      "handler": "create_consent",
+      "source_module": "document_payroll_reviews"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/consent-view",
+      "handler": "get_consent_view",
+      "source_module": "document_payroll_reviews"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/personnel-reviews/consent-view",
+      "handler": "put_consent_view",
+      "source_module": "document_payroll_reviews"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/correction-view",
+      "handler": "get_correction_view",
+      "source_module": "career_privacy_reviews"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/personnel-reviews/correction-view",
+      "handler": "put_correction_view",
+      "source_module": "career_privacy_reviews"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/exit-clearance/{eid}",
+      "handler": "list_exit_clearance",
+      "source_module": "operational_evidence"
+    },
+    {
+      "method": "POST",
+      "path": "/api/personnel-reviews/exit-clearance/{eid}",
+      "handler": "create_exit_clearance",
+      "source_module": "operational_evidence"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/personnel-reviews/exit-clearance/{eid}/{rid}",
+      "handler": "decide_exit_clearance",
+      "source_module": "operational_evidence"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/exit-review-parents/{eid}",
+      "handler": "exit_review_parents",
+      "source_module": "financial_exit_reviews"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/expense-receipts/{eid}",
+      "handler": "list_expense_receipts",
+      "source_module": "operational_evidence"
+    },
+    {
+      "method": "POST",
+      "path": "/api/personnel-reviews/expense-receipts/{eid}",
+      "handler": "create_expense_receipts",
+      "source_module": "operational_evidence"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/personnel-reviews/expense-receipts/{eid}/{rid}",
+      "handler": "decide_expense_receipts",
+      "source_module": "operational_evidence"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/expense-review-parents/{eid}",
+      "handler": "expense_review_parents",
+      "source_module": "operational_evidence"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/feedback/{iid}",
+      "handler": "feedback",
+      "source_module": "personnel_review_workflows"
+    },
+    {
+      "method": "POST",
+      "path": "/api/personnel-reviews/feedback/{iid}",
+      "handler": "create_feedback",
+      "source_module": "personnel_review_workflows"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/followup-parents/{kind}",
+      "handler": "parents",
+      "source_module": "followup_review_workflows"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/leave-adjustments/{eid}",
+      "handler": "list_leave_adjustments",
+      "source_module": "lifecycle_compliance_reviews"
+    },
+    {
+      "method": "POST",
+      "path": "/api/personnel-reviews/leave-adjustments/{eid}",
+      "handler": "create_leave_adjustments",
+      "source_module": "lifecycle_compliance_reviews"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/personnel-reviews/leave-adjustments/{eid}/{rid}",
+      "handler": "decide_leave_adjustments",
+      "source_module": "lifecycle_compliance_reviews"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/leave-document-parents",
+      "handler": "leave_document_parents",
+      "source_module": "operational_lifecycle"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/leave-documents/{p}",
+      "handler": "leave_documents",
+      "source_module": "operational_lifecycle"
+    },
+    {
+      "method": "POST",
+      "path": "/api/personnel-reviews/leave-documents/{p}",
+      "handler": "create_leave_document",
+      "source_module": "operational_lifecycle"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/personnel-reviews/leave-documents/{p}/{rid}",
+      "handler": "decide_leave_document",
+      "source_module": "operational_lifecycle"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/leave-encashment/{eid}",
+      "handler": "list_leave_encashment",
+      "source_module": "lifecycle_compliance_reviews"
+    },
+    {
+      "method": "POST",
+      "path": "/api/personnel-reviews/leave-encashment/{eid}",
+      "handler": "create_leave_encashment",
+      "source_module": "lifecycle_compliance_reviews"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/personnel-reviews/leave-encashment/{eid}/{rid}",
+      "handler": "decide_leave_encashment",
+      "source_module": "lifecycle_compliance_reviews"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/leave-reconciliations/{eid}",
+      "handler": "list_leave_reconciliations",
+      "source_module": "financial_exit_reviews"
+    },
+    {
+      "method": "POST",
+      "path": "/api/personnel-reviews/leave-reconciliations/{eid}",
+      "handler": "create_leave_reconciliations",
+      "source_module": "financial_exit_reviews"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/personnel-reviews/leave-reconciliations/{eid}/{rid}",
+      "handler": "decide_leave_reconciliations",
+      "source_module": "financial_exit_reviews"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/location-exceptions/{eid}",
+      "handler": "list_locations",
+      "source_module": "attendance_evidence_reviews"
+    },
+    {
+      "method": "POST",
+      "path": "/api/personnel-reviews/location-exceptions/{eid}",
+      "handler": "create_location",
+      "source_module": "attendance_evidence_reviews"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/personnel-reviews/location-exceptions/{eid}/{rid}",
+      "handler": "decide_location",
+      "source_module": "attendance_evidence_reviews"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/overtime/{eid}",
+      "handler": "list_overtime",
+      "source_module": "payroll_attendance_reviews"
+    },
+    {
+      "method": "POST",
+      "path": "/api/personnel-reviews/overtime/{eid}",
+      "handler": "create_overtime",
+      "source_module": "payroll_attendance_reviews"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/personnel-reviews/overtime/{eid}/{rid}",
+      "handler": "decide_overtime",
+      "source_module": "payroll_attendance_reviews"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/parents/{kind}",
+      "handler": "parents",
+      "source_module": "personnel_review_workflows"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/privacy-corrections/{eid}",
+      "handler": "list_corrections",
+      "source_module": "career_privacy_reviews"
+    },
+    {
+      "method": "POST",
+      "path": "/api/personnel-reviews/privacy-corrections/{eid}",
+      "handler": "create_correction",
+      "source_module": "career_privacy_reviews"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/personnel-reviews/privacy-corrections/{eid}/{rid}",
+      "handler": "edit_correction",
+      "source_module": "career_privacy_reviews"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/personnel-reviews/privacy-corrections/{eid}/{rid}",
+      "handler": "decide_correction",
+      "source_module": "career_privacy_reviews"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/privacy-corrections/{eid}/{rid}/history",
+      "handler": "correction_history",
+      "source_module": "career_privacy_reviews"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/references/{p}",
+      "handler": "references",
+      "source_module": "followup_review_workflows"
+    },
+    {
+      "method": "POST",
+      "path": "/api/personnel-reviews/references/{p}",
+      "handler": "create_reference",
+      "source_module": "followup_review_workflows"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/personnel-reviews/references/{p}/{rid}",
+      "handler": "decide_reference",
+      "source_module": "followup_review_workflows"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/remote-work/{eid}",
+      "handler": "remote_work",
+      "source_module": "operational_lifecycle"
+    },
+    {
+      "method": "POST",
+      "path": "/api/personnel-reviews/remote-work/{eid}",
+      "handler": "create_remote",
+      "source_module": "operational_lifecycle"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/personnel-reviews/remote-work/{eid}/{rid}",
+      "handler": "decide_remote",
+      "source_module": "operational_lifecycle"
+    },
+    {
+      "method": "GET",
+      "path": "/api/personnel-reviews/return-to-work/{p}",
+      "handler": "returns",
+      "source_module": "followup_review_workflows"
+    },
+    {
+      "method": "POST",
+      "path": "/api/personnel-reviews/return-to-work/{p}",
+      "handler": "create_return",
+      "source_module": "followup_review_workflows"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/personnel-reviews/return-to-work/{p}/{rid}",
+      "handler": "decide_return",
+      "source_module": "followup_review_workflows"
+    },
+    {
+      "method": "GET",
       "path": "/api/policies",
       "handler": "policies",
       "source_module": "main"
@@ -8254,12 +8982,6 @@
       "method": "PATCH",
       "path": "/api/policies/{policy_id}",
       "handler": "edit_policy",
-      "source_module": "enterprise"
-    },
-    {
-      "method": "GET",
-      "path": "/api/policies/{policy_id}/revisions",
-      "handler": "policy_revisions",
       "source_module": "enterprise"
     },
     {
@@ -8344,6 +9066,12 @@
       "method": "GET",
       "path": "/api/profile/admin/official-change-requests",
       "handler": "review_official_changes_list",
+      "source_module": "profile_v29"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/profile/admin/official-change-requests/{request_id}",
+      "handler": "delete_official_change",
       "source_module": "profile_v29"
     },
     {
@@ -8462,6 +9190,66 @@
     },
     {
       "method": "GET",
+      "path": "/api/recruitment-quality/candidates",
+      "handler": "lookup",
+      "source_module": "recruitment_quality_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/recruitment-quality/deadlines/{cid}",
+      "handler": "deadlines",
+      "source_module": "recruitment_quality_controls"
+    },
+    {
+      "method": "POST",
+      "path": "/api/recruitment-quality/deadlines/{cid}",
+      "handler": "add_deadline",
+      "source_module": "recruitment_quality_controls"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/recruitment-quality/deadlines/{cid}/{rid}",
+      "handler": "decide_deadline",
+      "source_module": "recruitment_quality_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/recruitment-quality/duplicates/{cid}",
+      "handler": "duplicates",
+      "source_module": "recruitment_quality_controls"
+    },
+    {
+      "method": "POST",
+      "path": "/api/recruitment-quality/duplicates/{cid}",
+      "handler": "add_duplicate",
+      "source_module": "recruitment_quality_controls"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/recruitment-quality/duplicates/{cid}/{rid}",
+      "handler": "decide_duplicate",
+      "source_module": "recruitment_quality_controls"
+    },
+    {
+      "method": "GET",
+      "path": "/api/recruitment-quality/tags/{cid}",
+      "handler": "tags",
+      "source_module": "recruitment_quality_controls"
+    },
+    {
+      "method": "POST",
+      "path": "/api/recruitment-quality/tags/{cid}",
+      "handler": "add_tag",
+      "source_module": "recruitment_quality_controls"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/recruitment-quality/tags/{cid}/{rid}",
+      "handler": "remove_tag",
+      "source_module": "recruitment_quality_controls"
+    },
+    {
+      "method": "GET",
       "path": "/api/recruitment/interviews",
       "handler": "interviews",
       "source_module": "advanced"
@@ -8495,6 +9283,36 @@
       "path": "/api/recruitment/jobs/{job_id}",
       "handler": "update_job",
       "source_module": "enterprise"
+    },
+    {
+      "method": "GET",
+      "path": "/api/report-quality/check-view",
+      "handler": "get_check_view",
+      "source_module": "report_quality_workflows"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/report-quality/check-view",
+      "handler": "put_check_view",
+      "source_module": "report_quality_workflows"
+    },
+    {
+      "method": "GET",
+      "path": "/api/report-quality/checks",
+      "handler": "checks",
+      "source_module": "report_quality_workflows"
+    },
+    {
+      "method": "POST",
+      "path": "/api/report-quality/checks",
+      "handler": "run_check",
+      "source_module": "report_quality_workflows"
+    },
+    {
+      "method": "POST",
+      "path": "/api/report-quality/checks-batch",
+      "handler": "run_all_checks",
+      "source_module": "report_quality_workflows"
     },
     {
       "method": "GET",
@@ -8564,18 +9382,6 @@
     },
     {
       "method": "GET",
-      "path": "/api/request-desk/requests/{request_id}/satisfaction",
-      "handler": "request_satisfaction",
-      "source_module": "feature_records"
-    },
-    {
-      "method": "POST",
-      "path": "/api/request-desk/requests/{request_id}/satisfaction",
-      "handler": "submit_satisfaction",
-      "source_module": "feature_records"
-    },
-    {
-      "method": "GET",
       "path": "/api/schedule",
       "handler": "schedule",
       "source_module": "enterprise"
@@ -8597,6 +9403,36 @@
       "path": "/api/schedule/{assignment_id}",
       "handler": "update_shift_assignment",
       "source_module": "enterprise"
+    },
+    {
+      "method": "GET",
+      "path": "/api/screening-template-management/{jid}",
+      "handler": "list_templates",
+      "source_module": "screening_template_management"
+    },
+    {
+      "method": "POST",
+      "path": "/api/screening-template-management/{jid}",
+      "handler": "create_template",
+      "source_module": "screening_template_management"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/screening-template-management/{jid}/{rid}",
+      "handler": "delete_template",
+      "source_module": "screening_template_management"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/screening-template-management/{jid}/{rid}",
+      "handler": "edit_template",
+      "source_module": "screening_template_management"
+    },
+    {
+      "method": "POST",
+      "path": "/api/screening-template-management/{jid}/{rid}/decision",
+      "handler": "decision",
+      "source_module": "screening_template_management"
     },
     {
       "method": "GET",
@@ -8647,6 +9483,12 @@
       "source_module": "security_center_v45"
     },
     {
+      "method": "GET",
+      "path": "/api/security/admin/accounts/{employee_id}/login-review/export.csv",
+      "handler": "export_login_review",
+      "source_module": "security_center_v45"
+    },
+    {
       "method": "PATCH",
       "path": "/api/security/admin/accounts/{employee_id}/login-review/{event_id}",
       "handler": "close_login_finding",
@@ -8662,6 +9504,18 @@
       "method": "GET",
       "path": "/api/security/admin/activity",
       "handler": "review_account_activity",
+      "source_module": "security_center_v45"
+    },
+    {
+      "method": "GET",
+      "path": "/api/security/admin/activity/export.csv",
+      "handler": "export_admin_activity",
+      "source_module": "security_center_v45"
+    },
+    {
+      "method": "GET",
+      "path": "/api/security/admin/activity/insights",
+      "handler": "admin_activity_insights",
       "source_module": "security_center_v45"
     },
     {
@@ -8855,6 +9709,42 @@
       "path": "/api/services/view-settings/{module}",
       "handler": "put_view_settings",
       "source_module": "service_view_settings"
+    },
+    {
+      "method": "GET",
+      "path": "/api/shift-operations/changes",
+      "handler": "changes",
+      "source_module": "shift_request_operations"
+    },
+    {
+      "method": "POST",
+      "path": "/api/shift-operations/changes",
+      "handler": "create_change",
+      "source_module": "shift_request_operations"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/shift-operations/changes/{rid}",
+      "handler": "decide_change",
+      "source_module": "shift_request_operations"
+    },
+    {
+      "method": "GET",
+      "path": "/api/shift-operations/publications",
+      "handler": "publications",
+      "source_module": "shift_request_operations"
+    },
+    {
+      "method": "POST",
+      "path": "/api/shift-operations/publications",
+      "handler": "create_publication",
+      "source_module": "shift_request_operations"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/shift-operations/publications/{rid}",
+      "handler": "decide_publication",
+      "source_module": "shift_request_operations"
     },
     {
       "method": "GET",
@@ -9170,18 +10060,6 @@
     },
     {
       "method": "GET",
-      "path": "/api/training/enrollments/{enrollment_id}/units",
-      "handler": "get_unit_progress",
-      "source_module": "training_unit_progress"
-    },
-    {
-      "method": "PUT",
-      "path": "/api/training/enrollments/{enrollment_id}/units/{unit_id}",
-      "handler": "set_unit_progress",
-      "source_module": "training_unit_progress"
-    },
-    {
-      "method": "GET",
       "path": "/api/vault/files",
       "handler": "vault_files",
       "source_module": "operations_v09"
@@ -9287,6 +10165,78 @@
       "path": "/api/workflow/reminders/my-deliveries",
       "handler": "my_reminder_deliveries",
       "source_module": "workflow_reminders_v35"
+    },
+    {
+      "method": "GET",
+      "path": "/api/workforce-planning/departments",
+      "handler": "departments",
+      "source_module": "workforce_hiring_management"
+    },
+    {
+      "method": "GET",
+      "path": "/api/workforce-planning/headcount",
+      "handler": "plans",
+      "source_module": "workforce_hiring_management"
+    },
+    {
+      "method": "POST",
+      "path": "/api/workforce-planning/headcount",
+      "handler": "create_plan",
+      "source_module": "workforce_hiring_management"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/workforce-planning/headcount/{rid}",
+      "handler": "delete_plan",
+      "source_module": "workforce_hiring_management"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/workforce-planning/headcount/{rid}",
+      "handler": "edit_plan",
+      "source_module": "workforce_hiring_management"
+    },
+    {
+      "method": "POST",
+      "path": "/api/workforce-planning/headcount/{rid}/decision",
+      "handler": "plan_decision",
+      "source_module": "workforce_hiring_management"
+    },
+    {
+      "method": "GET",
+      "path": "/api/workforce-planning/jobs",
+      "handler": "jobs",
+      "source_module": "workforce_hiring_management"
+    },
+    {
+      "method": "GET",
+      "path": "/api/workforce-planning/requisitions",
+      "handler": "requisitions",
+      "source_module": "workforce_hiring_management"
+    },
+    {
+      "method": "POST",
+      "path": "/api/workforce-planning/requisitions",
+      "handler": "create_req",
+      "source_module": "workforce_hiring_management"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/workforce-planning/requisitions/{rid}",
+      "handler": "delete_req",
+      "source_module": "workforce_hiring_management"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/workforce-planning/requisitions/{rid}",
+      "handler": "edit_req",
+      "source_module": "workforce_hiring_management"
+    },
+    {
+      "method": "POST",
+      "path": "/api/workforce-planning/requisitions/{rid}/decision",
+      "handler": "req_decision",
+      "source_module": "workforce_hiring_management"
     },
     {
       "method": "GET",
@@ -9547,8 +10497,8 @@
       "source_module": "workspace_v30"
     }
   ],
-  "implemented_extension_count": 54,
-  "representative_routes_registered": 75,
-  "tables_without_detected_reference": 166,
+  "implemented_extension_count": 77,
+  "representative_routes_registered": 74,
+  "tables_without_detected_reference": 73,
   "full_workflow_verified_count": 0
 }

@@ -5,7 +5,7 @@ import './organization-workspace.css';
 
 type RecordData=Record<string,any>;
 type Kind='department'|'holiday'|'announcement';
-type EditState={kind:Kind;id?:number;values:Record<string,string>};
+type EditState={kind:Kind;id?:number;values:Record<string,string>;notifyInApp?:boolean};
 type DeleteState={kind:Kind;id:number;name:string};
 const API=(import.meta.env.VITE_API_URL||'').replace(/\/$/,'')+'/api';
 const urls:Record<Kind,string>={department:'/organization/departments',holiday:'/organization/holidays',announcement:'/organization/announcements'};
@@ -47,8 +47,13 @@ export function OrganizationWorkspace({isAdmin,departments,holidays,announcement
   try{
    const payload:any={...edit.values};
    if(edit.kind==='department')payload.head_id=payload.head_id?Number(payload.head_id):null;
-   await request(`${urls[edit.kind]}${edit.id?`/${edit.id}`:''}`,edit.id?'PUT':'POST',payload);
-   await onChanged();setEdit(null);setNotice({message:`${edit.kind[0].toUpperCase()+edit.kind.slice(1)} ${edit.id?'updated':'created'} successfully`,error:false});
+   const notify=edit.kind==='announcement'&&!edit.id&&!!edit.notifyInApp;
+   if(notify)payload.notify_in_app=true;
+   const result=await request<{notified_count?:number}>(`${urls[edit.kind]}${edit.id?`/${edit.id}`:''}`,edit.id?'PUT':'POST',payload);
+   setEdit(null);
+   const saved=notify?`Announcement published. ${result.notified_count??0} active accounts notified in-app.`:`${edit.kind[0].toUpperCase()+edit.kind.slice(1)} ${edit.id?'updated':'created'} successfully`;
+   setNotice({message:saved,error:false});
+   try{await onChanged()}catch{setNotice({message:saved+' Reload to see the latest list.',error:false});}
   }catch(e){setNotice({message:(e as Error).message,error:true})}finally{setBusy(false)}
  };
  const executeDeletion=async(e:FormEvent)=>{
@@ -91,8 +96,8 @@ export function OrganizationWorkspace({isAdmin,departments,holidays,announcement
     <div className="org-modal-heading"><h3>{edit.id?'Edit':'Add'} {edit.kind}</h3><button type="button" aria-label="Close editor" onClick={()=>setEdit(null)}><X size={19}/></button></div>
     {edit.kind==='department'&&<><label>Department name<input required minLength={2} maxLength={80} value={edit.values.name} onChange={e=>update('name',e.target.value)}/></label><label>Primary location<input required minLength={2} maxLength={80} value={edit.values.location} onChange={e=>update('location',e.target.value)}/></label><label>Department head<select value={edit.values.head_id} onChange={e=>update('head_id',e.target.value)}><option value="">Not assigned</option>{employees.filter(e=>['manager','admin'].includes(e.role)&&String(e.department).toLowerCase()===String(edit.values.name).toLowerCase()).map(e=><option key={e.id} value={e.id}>{e.name}</option>)}</select></label><small>Reassign staff, job postings and JDs before renaming a department currently in use.</small></>}
     {edit.kind==='holiday'&&<><label>Holiday name<input required minLength={2} maxLength={100} value={edit.values.name} onChange={e=>update('name',e.target.value)}/></label><label>Holiday date<input required type="date" value={edit.values.day} onChange={e=>update('day',e.target.value)}/></label><label>Location<input required minLength={2} maxLength={80} value={edit.values.location} onChange={e=>update('location',e.target.value)}/></label><small>The current calendar allows one holiday record per date.</small></>}
-    {edit.kind==='announcement'&&<><label>Title<input required minLength={3} maxLength={150} value={edit.values.title} onChange={e=>update('title',e.target.value)}/></label><label>Announcement<textarea required minLength={5} maxLength={3000} rows={6} value={edit.values.body} onChange={e=>update('body',e.target.value)}/></label><small>Publishing makes this notice visible across the organization.</small></>}
-    <div className="org-modal-actions"><button className="org-action" type="button" onClick={()=>setEdit(null)}>Cancel</button><button className="org-primary" disabled={busy} type="submit">{busy?'Saving...':'Save changes'}</button></div>
+    {edit.kind==='announcement'&&<><label>Title<input required minLength={3} maxLength={150} value={edit.values.title} onChange={e=>update('title',e.target.value)}/></label><label>Announcement<textarea required minLength={5} maxLength={3000} rows={6} value={edit.values.body} onChange={e=>update('body',e.target.value)}/></label><small>Publishing makes this notice visible across the organization.</small>{!edit.id&&<label className="org-toggle"><input type="checkbox" checked={!!edit.notifyInApp} disabled={busy} onChange={e=>{const checked=e.target.checked;setEdit(old=>old?{...old,notifyInApp:checked}:null)}}/> Also notify all active accounts in the HR notification inbox</label>}</>}
+    <div className="org-modal-actions"><button className="org-action" type="button" onClick={()=>setEdit(null)}>Cancel</button><button className="org-primary" disabled={busy} type="submit">{busy?'Saving...':edit.kind==='announcement'&&!edit.id?(edit.notifyInApp?'Publish and notify':'Publish announcement'):'Save changes'}</button></div>
   </form></div>}
   {removal&&<div className="org-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)setRemoval(null)}}><form className="org-modal" role="alertdialog" aria-modal="true" aria-label={`Delete ${removal.kind}`} onSubmit={executeDeletion}>
     <div className="org-modal-heading"><h3>Delete {removal.kind} permanently?</h3><button type="button" aria-label="Cancel deletion" onClick={()=>setRemoval(null)}><X size={19}/></button></div>

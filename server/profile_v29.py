@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from fastapi import Depends, HTTPException, Request, Response
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from main import app, db, rows, current_user, require_hr, audit
+from main import app, db, rows, current_user, require_hr, audit, DB_ENGINE
 from enterprise import inform
 
 # Uploaded portraits are decoded, normalized, resized, and stripped of EXIF metadata.
@@ -240,7 +240,7 @@ def directory_profile_photo(employee_id:int,user=Depends(current_user)):
     with db() as conn:
         visible=conn.execute("""SELECT 1 FROM employees e
           LEFT JOIN professional_profiles p ON p.employee_id=e.id
-          WHERE e.id=? AND e.account_active=1 AND COALESCE(p.directory_visible,1)=1""",(employee_id,)).fetchone()
+          WHERE e.id=? AND e.account_active=1 AND e.account_deleted_at IS NULL AND COALESCE(p.directory_visible,1)=1""",(employee_id,)).fetchone()
         if not visible:
             raise HTTPException(404,'Photo not available in directory')
         return _photo_response(conn,employee_id)
@@ -314,7 +314,7 @@ def profile_directory(user=Depends(current_user)):
            COALESCE(p.avatar_color,e.avatar_color) AS avatar_color,
            EXISTS(SELECT 1 FROM profile_photos ph WHERE ph.employee_id=e.id) AS has_photo
            FROM employees e LEFT JOIN professional_profiles p ON p.employee_id=e.id
-           WHERE e.account_active=1 AND COALESCE(p.directory_visible,1)=1 ORDER BY e.name LIMIT 500'''))
+           WHERE e.account_active=1 AND e.account_deleted_at IS NULL AND COALESCE(p.directory_visible,1)=1 ORDER BY e.name LIMIT 500'''))
         return entries
 
 
@@ -464,17 +464,53 @@ def review_official_changes_list(user=Depends(require_hr)):
         results=rows(conn.execute('''SELECT r.id,r.employee_id,e.name AS employee_name,e.email AS employee_email,
            r.payload_json,r.change_reason,r.status,r.requested_at,r.reviewed_at,r.review_note
            FROM official_work_detail_requests r JOIN employees e ON e.id=r.employee_id
-           ORDER BY r.id DESC LIMIT 200'''))
+           WHERE r.status<>'Deleted' ORDER BY r.id DESC LIMIT 200'''))
     for item in results:
         item['requested_fields']=json.loads(item.pop('payload_json'))
     return results
+
+
+class OfficialRequestDeleteIn(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    reason: str = Field(min_length=5, max_length=450)
+    expected_status: Literal['Pending','Rejected']
+
+
+def _lock_official_request(conn, request_id):
+    # Serialize delete and review on the same request, without locking unrelated rows on MySQL.
+    if DB_ENGINE == 'sqlite':
+        conn.execute('BEGIN IMMEDIATE')
+    return conn.execute('SELECT * FROM official_work_detail_requests WHERE id=?' +
+                        (' FOR UPDATE' if DB_ENGINE == 'mysql' else ''), (request_id,)).fetchone()
+
+
+@app.delete('/api/profile/admin/official-change-requests/{request_id}')
+def delete_official_change(request_id:int,body:OfficialRequestDeleteIn,user=Depends(require_hr)):
+    reason=body.reason.strip()
+    if len(reason)<5:
+        raise HTTPException(422,'Enter a deletion reason of at least 5 characters')
+    with db() as conn:
+        request=_lock_official_request(conn,request_id)
+        if request is None:
+            raise HTTPException(404,'Official-details request not found')
+        if request['status']!='Pending' and request['status']!='Rejected':
+            raise HTTPException(409,'Only pending or rejected requests can be deleted')
+        if request['status']!=body.expected_status:
+            raise HTTPException(409,'Request status changed; refresh before deleting')
+        change=conn.execute("UPDATE official_work_detail_requests SET status='Deleted' WHERE id=? AND status=?",
+                            (request_id,body.expected_status))
+        if change.rowcount!=1:
+            raise HTTPException(409,'Request changed; refresh before deleting')
+        audit(conn,user['id'],'profile.official_change.deleted',f'official_work_detail_request:{request_id}',
+              f"Employee {request['employee_id']}; previous status: {body.expected_status}; reason: {reason}")
+        return {'status':'Deleted','request_id':request_id}
 
 
 @app.post('/api/profile/admin/official-change-requests/{request_id}/decision')
 def decide_official_changes(request_id:int,body:CorrectionDecision,user=Depends(require_hr)):
     from accounts_v25 import AccountProfileEdit, apply_official_profile_change
     with db() as conn:
-        request=conn.execute('SELECT * FROM official_work_detail_requests WHERE id=?',(request_id,)).fetchone()
+        request=_lock_official_request(conn,request_id)
         if request is None:raise HTTPException(404,'Official-details request not found')
         if request['status']!='Pending':raise HTTPException(409,'Request has already been reviewed')
         if int(request['employee_id'])==int(user['id']):raise HTTPException(403,'You cannot approve your own official-details request')
@@ -509,6 +545,6 @@ def profile_admin_overview(user=Depends(require_hr)):
           COALESCE(p.directory_visible,1) AS directory_visible,
           COALESCE(p.updated_at,'') AS profile_updated_at
           FROM employees e LEFT JOIN professional_profiles p ON p.employee_id=e.id
-          ORDER BY e.name LIMIT 500'''))
+          WHERE e.account_deleted_at IS NULL ORDER BY e.name LIMIT 500'''))
         # Overview intentionally omits private contact fields, bio, passwords and preferences.
         return members

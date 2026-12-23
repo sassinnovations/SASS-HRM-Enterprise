@@ -1,0 +1,1149 @@
+[
+  {
+    "test": "account_identity_v43_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 37.6
+    }
+  },
+  {
+    "test": "account_password_v33_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 27.8
+    }
+  },
+  {
+    "test": "account_permanent_deletion_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 28.9
+    }
+  },
+  {
+    "test": "accounts_v25_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 30.1
+    }
+  },
+  {
+    "test": "admin_developer_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 24.5
+    }
+  },
+  {
+    "test": "admin_settings_v34_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 23.6
+    }
+  },
+  {
+    "test": "admin_signin_pagination_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 23.9
+    }
+  },
+  {
+    "test": "admin_signin_reporting_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 25.1
+    }
+  },
+  {
+    "test": "advisory_retention_phase57_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 51.4
+    }
+  },
+  {
+    "test": "ai_assistant_v4_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 55.8
+    }
+  },
+  {
+    "test": "ai_conversation_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 44.3
+    }
+  },
+  {
+    "test": "ai_copilot_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS after fixture correction",
+      "elapsed_seconds": 58.5,
+      "initial_status": "FAIL: date fixture crossed calendar-year boundary"
+    }
+  },
+  {
+    "test": "ai_copilot_v5_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 47.2
+    }
+  },
+  {
+    "test": "ai_copilot_v6_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 44.9
+    }
+  },
+  {
+    "test": "ai_copilot_v7_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 54.8
+    }
+  },
+  {
+    "test": "ai_copilot_v8_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 58.4
+    }
+  },
+  {
+    "test": "ai_copilot_v9_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 48.8
+    }
+  },
+  {
+    "test": "approval_inbox_controls_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 30.8
+    }
+  },
+  {
+    "test": "asset_inventory_controls_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 41.4
+    }
+  },
+  {
+    "test": "asset_management_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 44.1
+    }
+  },
+  {
+    "test": "attendance_device_operations_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 39.0
+    }
+  },
+  {
+    "test": "attendance_evidence_reviews_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 33.8
+    }
+  },
+  {
+    "test": "biometric_attendance_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 32.9
+    }
+  },
+  {
+    "test": "calendar_official_range_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 26.1
+    }
+  },
+  {
+    "test": "calendar_v27_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 34.5
+    }
+  },
+  {
+    "test": "candidate_library_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 30.4
+    }
+  },
+  {
+    "test": "career_privacy_reviews_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 27.0
+    }
+  },
+  {
+    "test": "compensation_ops_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS after fixture correction",
+      "elapsed_seconds": 28.9,
+      "initial_status": "FAIL: date fixture crossed calendar-year boundary"
+    }
+  },
+  {
+    "test": "compensation_settings_v32_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 27.4
+    }
+  },
+  {
+    "test": "consolidated_catalog_crud_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 26.2
+    }
+  },
+  {
+    "test": "country_tax_calculator_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 24.6
+    }
+  },
+  {
+    "test": "coverage_handover_phase55_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 26.7
+    }
+  },
+  {
+    "test": "coverage_service_controls_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 23.7
+    }
+  },
+  {
+    "test": "create_admin_launcher_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 0.3
+    }
+  },
+  {
+    "test": "culture_ops_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 19.1
+    }
+  },
+  {
+    "test": "culture_suite_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 19.2
+    }
+  },
+  {
+    "test": "current_release_migrations_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 0.9
+    }
+  },
+  {
+    "test": "data_quality_consent_corrections_phase59_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 21.3
+    }
+  },
+  {
+    "test": "data_quality_import_schema_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 0.5
+    }
+  },
+  {
+    "test": "data_quality_import_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 23.1
+    }
+  },
+  {
+    "test": "data_quality_v38_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 19.6
+    }
+  },
+  {
+    "test": "database_workflow_integration_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 22.3
+    }
+  },
+  {
+    "test": "device_mapping_evidence_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 26.4
+    }
+  },
+  {
+    "test": "document_attachments_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 20.7
+    }
+  },
+  {
+    "test": "document_payroll_reviews_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 16.6
+    }
+  },
+  {
+    "test": "employee_directory_code_edit_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 19.3
+    }
+  },
+  {
+    "test": "employee_services_v20_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "enterprise_feature_data_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 8.5
+    }
+  },
+  {
+    "test": "enterprise_workflow_data_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "elapsed_seconds": 9.1
+    }
+  },
+  {
+    "test": "expense_management_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "export_review_phase58_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "exports_v24_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "feature_consolidation_crud_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "feature_records_phase3_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "feature_records_phase4_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "feature_records_phase5_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "feature_records_phase7_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "feature_records_phase8_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "feature_records_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "feature_screen_integrations_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "file_upload_settings_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "financial_exit_reviews_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "followup_review_workflows_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "full_mysql_schema_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "global_search_v37_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "governance_controls_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "hiring_pipeline_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "hiring_stage_settings_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "hris_import_management_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "hris_import_safety_upgrade_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "http_500_health_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "identity_mail_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "evidence": "fresh priority recheck"
+    }
+  },
+  {
+    "test": "import_privacy_controls_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "inbox_unified_settings_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "independent_access_phase56_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "job_descriptions_million_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "job_descriptions_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "leave_categories_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "leave_management_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "evidence": "fresh priority recheck"
+    }
+  },
+  {
+    "test": "leave_policy_controls_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "leave_signin_insights_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "lifecycle_compliance_reviews_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "management_phase46_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "management_phase48_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "management_phase49_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "management_phase50_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "management_phase51_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "management_phase52_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "merged_release_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "module_excel_center_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "module_mysql_provisioning_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "mysql_connection_audit_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "mysql_feature_schema_integrity_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "mysql_install_bundle_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "mysql_readiness_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "mysql_schema_status_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "mysql_sql_compat_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "notification_delivery_phase60_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "evidence": "fresh priority recheck"
+    }
+  },
+  {
+    "test": "official_work_detail_delete_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "official_work_details_all_roles_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "official_work_details_edit_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "operational_evidence_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "organization_settings_v26_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "organization_setup_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "organization_workspace_crud_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "payroll_attendance_reviews_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "payroll_delete_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "payroll_documents_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "payroll_esi_review_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "payroll_package_version_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "payroll_recalculation_safety_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "payroll_roster_rounding_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "payroll_workbench_controls_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "evidence": "fresh priority recheck"
+    }
+  },
+  {
+    "test": "performance_actions_v41_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "performance_growth_v40_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "performance_journal_v42_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "performance_v39_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "phase10_workflow_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "phase11_workflow_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "phase13_policy_revision_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "phase14_policy_campaign_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "phase15_workflow_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "phase16_preferences_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "phase17_session_revocation_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "phase18_login_review_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "phase19_reminder_delivery_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "phase9_workflow_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "profile_photo_v44_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "profile_v29_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "railway_mysql_env_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "real_baseline_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "recruitment_quality_controls_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "PASS",
+      "evidence": "fresh priority recheck"
+    }
+  },
+  {
+    "test": "report_quality_workflows_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "report_schedule_remediation_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "roster_break_reviews_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "route_audit_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "runtime_diagnostics_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "schema_repair_v441_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "security_center_v45_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "self_service_v31_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "service_center_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "service_view_settings_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "shift_request_operations_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "signup_v46_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "talent_ops_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "talent_v281_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "tax_reference_history_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "upload_audit_regression_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "work_catalog_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "workflow_reminders_v35_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "workforce_planning_v36_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "workspace_database_readiness_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "workspace_journey_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "workspace_sources_contract_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "workspace_v30_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  },
+  {
+    "test": "world_timezone_catalog_test.py",
+    "previous_phase67_status": "PASS",
+    "fresh_phase68": {
+      "status": "Not rerun; unchanged source, prior PASS evidence"
+    }
+  }
+]

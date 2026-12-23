@@ -5,7 +5,7 @@ export const menuGroups:{title:string;keys:string[]}[]=[
  {title:'People Management',keys:['dataquality','excelcenter','workflowsettings','employees','orgchart','skills','privateprofile','profilemgmt','compliance','accounts','companysetup','orgsettings','settingscenter','talentsettings','organization','policies','reports','audit','readiness','developer','securityaudit']},
  {title:'Talent Management',keys:['recruitment','onboarding','requestdesk','offboarding','tasks','tasktemplates']},
  {title:'Compensation',keys:['attendance','corrections','shifts','timesheets','leave','payrollengine','compensationsettings','payroll','taxcalculator','expenses','benefits']},
- {title:'Culture',keys:['workmode','performance','performancecycles','appraisals','checkins','growthplans','feedbackrequests','followups','reviewprogress','evidence','goaljournal','training','career','voice','discipline','recognition','surveys']},
+ {title:'Culture',keys:['workmode','performance','performancecycles','appraisals','growthplans','feedbackrequests','followups','reviewprogress','evidence','goaljournal','training','career','voice','discipline','recognition','surveys']},
  {title:'Employee Services',keys:['assets','products','projects','documents','vault','approvals']}
 ];
 
@@ -62,7 +62,6 @@ export const sidebarSettingsNotes:Record<string,string>={
  performance:'Track goals and performance reviews within your reporting scope.',
  performancecycles:'Manage authorized review cycles and their dates.',
  appraisals:'Complete or review appraisals in the permitted workflow.',
- checkins:'Record and review one-to-one check-ins in your scope.',
  growthplans:'Manage development plans and milestones where permitted.',
  feedbackrequests:'Request, respond to or track permitted feedback.',
  followups:'Assign and track performance follow-up actions where authorized.',

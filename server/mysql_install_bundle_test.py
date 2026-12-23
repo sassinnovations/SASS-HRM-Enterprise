@@ -9,7 +9,7 @@ from mysql_backend import split_ddl
 root=Path(__file__).resolve().parents[1]
 mod=runpy.run_path(str(root/'scripts/prepare-mysql-install.py'))
 schema, tables=mod['verify_bundle']()
-assert len(tables)==380 and sum(map(len,tables.values()))==2968
+assert len(tables)==311 and sum(map(len,tables.values()))==2394
 with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
     path=Path(d)/'fresh.sql'
     for invalid in ('mysql','INFORMATION_SCHEMA','9bad','a`b','has space'):

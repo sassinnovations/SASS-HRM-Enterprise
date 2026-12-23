@@ -1,0 +1,782 @@
+[
+  {
+    "name": "account_identity_v43_test.py",
+    "code": 0,
+    "seconds": 35.2
+  },
+  {
+    "name": "account_password_v33_test.py",
+    "code": 0,
+    "seconds": 33.6
+  },
+  {
+    "name": "account_permanent_deletion_test.py",
+    "code": 0,
+    "seconds": 30.1
+  },
+  {
+    "name": "accounts_v25_test.py",
+    "code": 0,
+    "seconds": 27.4
+  },
+  {
+    "name": "admin_developer_test.py",
+    "code": 0,
+    "seconds": 21.3
+  },
+  {
+    "name": "admin_settings_v34_test.py",
+    "code": 0,
+    "seconds": 23.2
+  },
+  {
+    "name": "admin_signin_pagination_test.py",
+    "code": 0,
+    "seconds": 29.0
+  },
+  {
+    "name": "admin_signin_reporting_test.py",
+    "code": 0,
+    "seconds": 20.2
+  },
+  {
+    "name": "advisory_retention_phase57_test.py",
+    "code": 0,
+    "seconds": 47.9
+  },
+  {
+    "name": "ai_assistant_v4_test.py",
+    "code": 0,
+    "seconds": 43.0
+  },
+  {
+    "name": "ai_conversation_test.py",
+    "code": 0,
+    "seconds": 42.5
+  },
+  {
+    "name": "ai_copilot_test.py",
+    "code": 0,
+    "seconds": 83.5
+  },
+  {
+    "name": "ai_copilot_v5_test.py",
+    "code": 0,
+    "seconds": 44.0
+  },
+  {
+    "name": "ai_copilot_v6_test.py",
+    "code": 0,
+    "seconds": 33.6
+  },
+  {
+    "name": "ai_copilot_v7_test.py",
+    "code": 0,
+    "seconds": 39.3
+  },
+  {
+    "name": "ai_copilot_v8_test.py",
+    "code": 0,
+    "seconds": 58.3
+  },
+  {
+    "name": "ai_copilot_v9_test.py",
+    "code": 0,
+    "seconds": 43.4
+  },
+  {
+    "name": "approval_inbox_controls_test.py",
+    "code": 0,
+    "seconds": 34.1
+  },
+  {
+    "name": "asset_inventory_controls_test.py",
+    "code": 0,
+    "seconds": 32.8
+  },
+  {
+    "name": "asset_management_test.py",
+    "code": 0,
+    "seconds": 28.2
+  },
+  {
+    "name": "attendance_device_operations_test.py",
+    "code": 0,
+    "seconds": 39.4
+  },
+  {
+    "name": "attendance_evidence_reviews_test.py",
+    "code": 0,
+    "seconds": 34.0
+  },
+  {
+    "name": "biometric_attendance_test.py",
+    "code": 0,
+    "seconds": 28.5
+  },
+  {
+    "name": "calendar_official_range_test.py",
+    "code": 0,
+    "seconds": 18.1
+  },
+  {
+    "name": "calendar_v27_test.py",
+    "code": 0,
+    "seconds": 26.2
+  },
+  {
+    "name": "candidate_library_test.py",
+    "code": 0,
+    "seconds": 23.7
+  },
+  {
+    "name": "career_privacy_reviews_test.py",
+    "code": 0,
+    "seconds": 19.3
+  },
+  {
+    "name": "compensation_ops_test.py",
+    "code": 0,
+    "seconds": 23.2
+  },
+  {
+    "name": "compensation_settings_v32_test.py",
+    "code": 0,
+    "seconds": 14.9
+  },
+  {
+    "name": "consolidated_catalog_crud_test.py",
+    "code": 0,
+    "seconds": 32.4
+  },
+  {
+    "name": "country_tax_calculator_test.py",
+    "code": 0,
+    "seconds": 24.5
+  },
+  {
+    "name": "coverage_handover_phase55_test.py",
+    "code": 0,
+    "seconds": 43.3
+  },
+  {
+    "name": "coverage_service_controls_test.py",
+    "code": 0,
+    "seconds": 48.1
+  },
+  {
+    "name": "create_admin_launcher_test.py",
+    "code": 0,
+    "seconds": 1.4
+  },
+  {
+    "name": "culture_ops_test.py",
+    "code": 0,
+    "seconds": 42.7
+  },
+  {
+    "name": "culture_suite_test.py",
+    "code": 0,
+    "seconds": 44.6
+  },
+  {
+    "name": "current_release_migrations_test.py",
+    "code": 0,
+    "seconds": 3.8
+  },
+  {
+    "name": "data_quality_consent_corrections_phase59_test.py",
+    "code": 0,
+    "seconds": 41.7
+  },
+  {
+    "name": "data_quality_import_schema_test.py",
+    "code": 0,
+    "seconds": 0.9
+  },
+  {
+    "name": "data_quality_import_test.py",
+    "code": 0,
+    "seconds": 40.3
+  },
+  {
+    "name": "data_quality_v38_test.py",
+    "code": 0,
+    "seconds": 34.9
+  },
+  {
+    "name": "database_workflow_integration_test.py",
+    "code": 0,
+    "seconds": 32.1
+  },
+  {
+    "name": "device_mapping_evidence_test.py",
+    "code": 0,
+    "seconds": 24.2
+  },
+  {
+    "name": "document_attachments_test.py",
+    "code": 0,
+    "seconds": 24.8
+  },
+  {
+    "name": "document_payroll_reviews_test.py",
+    "code": 0,
+    "seconds": 21.1
+  },
+  {
+    "name": "employee_directory_code_edit_test.py",
+    "code": 0,
+    "seconds": 26.5
+  },
+  {
+    "name": "employee_services_v20_test.py",
+    "code": 0,
+    "seconds": 26.1
+  },
+  {
+    "name": "enterprise_feature_data_test.py",
+    "code": 0,
+    "seconds": 6.4
+  },
+  {
+    "name": "enterprise_workflow_data_test.py",
+    "code": 0,
+    "seconds": 7.9
+  },
+  {
+    "name": "expense_management_test.py",
+    "code": 0,
+    "seconds": 22.0
+  },
+  {
+    "name": "export_review_phase58_test.py",
+    "code": 0,
+    "seconds": 26.1
+  },
+  {
+    "name": "exports_v24_test.py",
+    "code": 0,
+    "seconds": 17.7
+  },
+  {
+    "name": "feature_consolidation_crud_test.py",
+    "code": 0,
+    "seconds": 25.4
+  },
+  {
+    "name": "feature_records_phase3_test.py",
+    "code": 0,
+    "seconds": 31.4
+  },
+  {
+    "name": "feature_records_phase4_test.py",
+    "code": 0,
+    "seconds": 28.0
+  },
+  {
+    "name": "feature_records_phase5_test.py",
+    "code": 0,
+    "seconds": 31.5
+  },
+  {
+    "name": "feature_records_phase7_test.py",
+    "code": 0,
+    "seconds": 32.6
+  },
+  {
+    "name": "feature_records_phase8_test.py",
+    "code": 0,
+    "seconds": 28.1
+  },
+  {
+    "name": "feature_records_test.py",
+    "code": 0,
+    "seconds": 29.0
+  },
+  {
+    "name": "feature_screen_integrations_test.py",
+    "code": 0,
+    "seconds": 21.8
+  },
+  {
+    "name": "file_upload_settings_test.py",
+    "code": 0,
+    "seconds": 14.1
+  },
+  {
+    "name": "financial_exit_reviews_test.py",
+    "code": 0,
+    "seconds": 13.2
+  },
+  {
+    "name": "followup_review_workflows_test.py",
+    "code": 0,
+    "seconds": 14.4
+  },
+  {
+    "name": "full_mysql_schema_test.py",
+    "code": 0,
+    "seconds": 0.3
+  },
+  {
+    "name": "global_search_v37_test.py",
+    "code": 0,
+    "seconds": 14.7
+  },
+  {
+    "name": "governance_controls_test.py",
+    "code": 0,
+    "seconds": 16.3
+  },
+  {
+    "name": "hiring_pipeline_test.py",
+    "code": 0,
+    "seconds": 16.8
+  },
+  {
+    "name": "hiring_stage_settings_test.py",
+    "code": 0,
+    "seconds": 14.4
+  },
+  {
+    "name": "hris_import_management_test.py",
+    "code": 0,
+    "seconds": 13.7
+  },
+  {
+    "name": "hris_import_safety_upgrade_test.py",
+    "code": 0,
+    "seconds": 16.5
+  },
+  {
+    "name": "http_500_health_test.py",
+    "code": 0,
+    "seconds": 12.3
+  },
+  {
+    "name": "identity_mail_test.py",
+    "code": 0,
+    "seconds": 15.7
+  },
+  {
+    "name": "import_privacy_controls_test.py",
+    "code": 0,
+    "seconds": 14.3
+  },
+  {
+    "name": "inbox_unified_settings_test.py",
+    "code": 0,
+    "seconds": 14.6
+  },
+  {
+    "name": "independent_access_phase56_test.py",
+    "code": 0,
+    "seconds": 14.9
+  },
+  {
+    "name": "job_descriptions_million_test.py",
+    "code": 0,
+    "seconds": 20.6
+  },
+  {
+    "name": "job_descriptions_test.py",
+    "code": 0,
+    "seconds": 18.4
+  },
+  {
+    "name": "leave_categories_test.py",
+    "code": 0,
+    "seconds": 13.4
+  },
+  {
+    "name": "leave_management_test.py",
+    "code": 0,
+    "seconds": 16.5
+  },
+  {
+    "name": "leave_policy_controls_test.py",
+    "code": 0,
+    "seconds": 17.9
+  },
+  {
+    "name": "leave_signin_insights_test.py",
+    "code": 0,
+    "seconds": 14.9
+  },
+  {
+    "name": "lifecycle_compliance_reviews_test.py",
+    "code": 0,
+    "seconds": 18.7
+  },
+  {
+    "name": "management_phase46_test.py",
+    "code": 0,
+    "seconds": 19.0
+  },
+  {
+    "name": "management_phase48_test.py",
+    "code": 0,
+    "seconds": 18.3
+  },
+  {
+    "name": "management_phase49_test.py",
+    "code": 0,
+    "seconds": 15.7
+  },
+  {
+    "name": "management_phase50_test.py",
+    "code": 0,
+    "seconds": 21.5
+  },
+  {
+    "name": "management_phase51_test.py",
+    "code": 0,
+    "seconds": 15.7
+  },
+  {
+    "name": "management_phase52_test.py",
+    "code": 0,
+    "seconds": 18.0
+  },
+  {
+    "name": "merged_release_test.py",
+    "code": 0,
+    "seconds": 14.5
+  },
+  {
+    "name": "module_excel_center_test.py",
+    "code": 0,
+    "seconds": 17.3
+  },
+  {
+    "name": "module_mysql_provisioning_test.py",
+    "code": 0,
+    "seconds": 5.9
+  },
+  {
+    "name": "mysql_connection_audit_test.py",
+    "code": 0,
+    "seconds": 3.4
+  },
+  {
+    "name": "mysql_feature_schema_integrity_test.py",
+    "code": 0,
+    "seconds": 1.2
+  },
+  {
+    "name": "mysql_install_bundle_test.py",
+    "code": 0,
+    "seconds": 3.2
+  },
+  {
+    "name": "mysql_readiness_test.py",
+    "code": 0,
+    "seconds": 12.5
+  },
+  {
+    "name": "mysql_schema_status_test.py",
+    "code": 0,
+    "seconds": 13.5
+  },
+  {
+    "name": "mysql_sql_compat_test.py",
+    "code": 0,
+    "seconds": 13.2
+  },
+  {
+    "name": "notification_delivery_phase60_test.py",
+    "code": 0,
+    "seconds": 12.8
+  },
+  {
+    "name": "official_work_detail_delete_test.py",
+    "code": 0,
+    "seconds": 15.0
+  },
+  {
+    "name": "official_work_details_all_roles_test.py",
+    "code": 0,
+    "seconds": 16.2
+  },
+  {
+    "name": "official_work_details_edit_test.py",
+    "code": 0,
+    "seconds": 11.0
+  },
+  {
+    "name": "operational_evidence_test.py",
+    "code": 0,
+    "seconds": 13.7
+  },
+  {
+    "name": "organization_settings_v26_test.py",
+    "code": 0,
+    "seconds": 11.6
+  },
+  {
+    "name": "organization_setup_test.py",
+    "code": 0,
+    "seconds": 13.3
+  },
+  {
+    "name": "organization_workspace_crud_test.py",
+    "code": 0,
+    "seconds": 11.3
+  },
+  {
+    "name": "payroll_attendance_reviews_test.py",
+    "code": 0,
+    "seconds": 13.4
+  },
+  {
+    "name": "payroll_delete_test.py",
+    "code": 0,
+    "seconds": 11.1
+  },
+  {
+    "name": "payroll_documents_test.py",
+    "code": 0,
+    "seconds": 67.9
+  },
+  {
+    "name": "payroll_esi_review_test.py",
+    "code": 0,
+    "seconds": 11.0
+  },
+  {
+    "name": "payroll_package_version_test.py",
+    "code": 0,
+    "seconds": 12.7
+  },
+  {
+    "name": "payroll_recalculation_safety_test.py",
+    "code": 0,
+    "seconds": 13.4
+  },
+  {
+    "name": "payroll_roster_rounding_test.py",
+    "code": 0,
+    "seconds": 12.4
+  },
+  {
+    "name": "payroll_workbench_controls_test.py",
+    "code": 0,
+    "seconds": 20.8
+  },
+  {
+    "name": "performance_actions_v41_test.py",
+    "code": 0,
+    "seconds": 18.7
+  },
+  {
+    "name": "performance_growth_v40_test.py",
+    "code": 0,
+    "seconds": 15.6
+  },
+  {
+    "name": "performance_journal_v42_test.py",
+    "code": 0,
+    "seconds": 19.2
+  },
+  {
+    "name": "performance_v39_test.py",
+    "code": 0,
+    "seconds": 21.7
+  },
+  {
+    "name": "phase10_workflow_test.py",
+    "code": 0,
+    "seconds": 29.3
+  },
+  {
+    "name": "phase11_workflow_test.py",
+    "code": 0,
+    "seconds": 25.8
+  },
+  {
+    "name": "phase13_policy_revision_test.py",
+    "code": 0,
+    "seconds": 19.7
+  },
+  {
+    "name": "phase14_policy_campaign_test.py",
+    "code": 0,
+    "seconds": 24.1
+  },
+  {
+    "name": "phase15_workflow_test.py",
+    "code": 0,
+    "seconds": 25.0
+  },
+  {
+    "name": "phase16_preferences_test.py",
+    "code": 0,
+    "seconds": 23.4
+  },
+  {
+    "name": "phase17_session_revocation_test.py",
+    "code": 0,
+    "seconds": 18.7
+  },
+  {
+    "name": "phase18_login_review_test.py",
+    "code": 0,
+    "seconds": 13.2
+  },
+  {
+    "name": "phase19_reminder_delivery_test.py",
+    "code": 0,
+    "seconds": 12.9
+  },
+  {
+    "name": "phase9_workflow_test.py",
+    "code": 0,
+    "seconds": 14.9
+  },
+  {
+    "name": "profile_photo_v44_test.py",
+    "code": 0,
+    "seconds": 9.4
+  },
+  {
+    "name": "profile_v29_test.py",
+    "code": 0,
+    "seconds": 8.4
+  },
+  {
+    "name": "railway_mysql_env_test.py",
+    "code": 0,
+    "seconds": 0.4
+  },
+  {
+    "name": "real_baseline_test.py",
+    "code": 0,
+    "seconds": 7.9
+  },
+  {
+    "name": "recruitment_quality_controls_test.py",
+    "code": 0,
+    "seconds": 9.2
+  },
+  {
+    "name": "report_quality_workflows_test.py",
+    "code": 0,
+    "seconds": 7.9
+  },
+  {
+    "name": "report_schedule_remediation_test.py",
+    "code": 0,
+    "seconds": 8.5
+  },
+  {
+    "name": "roster_break_reviews_test.py",
+    "code": 0,
+    "seconds": 7.6
+  },
+  {
+    "name": "route_audit_test.py",
+    "code": 0,
+    "seconds": 35.3
+  },
+  {
+    "name": "runtime_diagnostics_test.py",
+    "code": 0,
+    "seconds": 6.6
+  },
+  {
+    "name": "schema_repair_v441_test.py",
+    "code": 0,
+    "seconds": 2.1
+  },
+  {
+    "name": "security_center_v45_test.py",
+    "code": 0,
+    "seconds": 9.9
+  },
+  {
+    "name": "self_service_v31_test.py",
+    "code": 0,
+    "seconds": 11.4
+  },
+  {
+    "name": "service_center_test.py",
+    "code": 0,
+    "seconds": 7.9
+  },
+  {
+    "name": "service_view_settings_test.py",
+    "code": 0,
+    "seconds": 12.9
+  },
+  {
+    "name": "shift_request_operations_test.py",
+    "code": 0,
+    "seconds": 8.9
+  },
+  {
+    "name": "signup_v46_test.py",
+    "code": 0,
+    "seconds": 12.7
+  },
+  {
+    "name": "talent_ops_test.py",
+    "code": 0,
+    "seconds": 12.3
+  },
+  {
+    "name": "talent_v281_test.py",
+    "code": 0,
+    "seconds": 11.8
+  },
+  {
+    "name": "tax_reference_history_test.py",
+    "code": 0,
+    "seconds": 14.3
+  },
+  {
+    "name": "upload_audit_regression_test.py",
+    "code": 0,
+    "seconds": 14.5
+  },
+  {
+    "name": "work_catalog_test.py",
+    "code": 0,
+    "seconds": 14.7
+  },
+  {
+    "name": "workflow_reminders_v35_test.py",
+    "code": 0,
+    "seconds": 12.4
+  },
+  {
+    "name": "workforce_planning_v36_test.py",
+    "code": 0,
+    "seconds": 15.3
+  },
+  {
+    "name": "workspace_database_readiness_test.py",
+    "code": 0,
+    "seconds": 0.8
+  },
+  {
+    "name": "workspace_journey_test.py",
+    "code": 0,
+    "seconds": 12.9
+  },
+  {
+    "name": "workspace_sources_contract_test.py",
+    "code": 0,
+    "seconds": 12.0
+  },
+  {
+    "name": "workspace_v30_test.py",
+    "code": 0,
+    "seconds": 9.3
+  },
+  {
+    "name": "world_timezone_catalog_test.py",
+    "code": 0,
+    "seconds": 1.0
+  }
+]

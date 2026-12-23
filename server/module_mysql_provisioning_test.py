@@ -3,10 +3,10 @@ from module_mysql_provisioning import plan
 class ModuleProvisioningTests(unittest.TestCase):
     def test_offline(self):
         result=plan()
-        self.assertEqual(result['table_count'],380)
-        self.assertEqual(result['feature_count'],75)
+        self.assertEqual(result['table_count'],311)
+        self.assertEqual(result['feature_count'],74)
         self.assertFalse(result['live_verified'])
-        self.assertEqual(len({r['feature'] for r in result['features']}),75)
+        self.assertEqual(len({r['feature'] for r in result['features']}),74)
         self.assertTrue(next(r for r in result['features'] if r['feature']=='assistant')['tables'])
     def test_live_gaps(self):
         status=dict(missing_tables=['document_attachments'],missing_columns=['employees.id'],missing_indexes=[],missing_foreign_keys=[],table_access_failures=[],schema_complete=False)

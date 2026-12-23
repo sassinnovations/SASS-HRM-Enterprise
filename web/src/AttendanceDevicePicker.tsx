@@ -1,0 +1,8 @@
+import {useEffect,useState} from 'react';
+type Api=<T>(path:string,method?:string,body?:unknown)=>Promise<T>;
+type Device={id:number;device_code:string;display_name:string;status:string};
+export function AttendanceDevicePicker({api,value,onChange,disabled,activeOnly=false,revision=0}:{api:Api;value:string;onChange:(v:string)=>void;disabled:boolean;activeOnly?:boolean;revision?:number}){
+ const [query,Q]=useState(''),[page,P]=useState(0),[records,R]=useState<Device[]>([]),[error,E]=useState(''),[loading,L]=useState(true);
+ useEffect(()=>{let active=true;L(true);R([]);E('');api<Device[]>(`/attendance-device-operations/devices?q=${encodeURIComponent(query)}&offset=${page*100}`).then(v=>{if(active)R(v)}).catch(e=>{if(active)E(String(e))}).finally(()=>{if(active)L(false)});return()=>{active=false}},[api,query,page,revision]);
+ return <div className="cw-actions"><label>Find device <input maxLength={191} disabled={disabled} value={query} onChange={e=>{Q(e.target.value);P(0);onChange('')}}/></label><label>Select device <select required disabled={disabled||loading||!!error} value={value} onChange={e=>onChange(e.target.value)}><option value="">Choose registered device</option>{records.slice(0,100).filter(r=>!activeOnly||r.status==='Active').map(r=><option key={r.id} value={r.id}>{r.device_code} — {r.display_name} ({r.status})</option>)}</select></label><button type="button" disabled={disabled||loading||page===0} onClick={()=>{P(p=>p-1);onChange('')}}>Previous devices</button><button type="button" disabled={disabled||loading||records.length<=100} onClick={()=>{P(p=>p+1);onChange('')}}>Next devices</button>{error&&<span role="alert">{error}</span>}</div>
+}

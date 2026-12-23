@@ -1,0 +1,26 @@
+import {useEffect,useRef,useState} from 'react';
+type Api=<T>(path:string,method?:string,body?:unknown)=>Promise<T>;
+type Shift={id:number;name:string};
+type Row={id:number;employee_id:number;employee_name:string;current_shift:string;requested_shift:string;effective_on:string;reason:string;status:string;reviewer_id:number;shift_name:string;roster_day:string;location_code:string;publication_status:string;prepared_by:number;approved_by:number};
+export function ShiftRequestOperations({api,employeeId,isHR,shifts,onRosterChanged}:{api:Api;employeeId:number;isHR:boolean;shifts:Shift[];onRosterChanged:()=>void}){
+ const [mode,M]=useState('changes'),[page,P]=useState(0),[rev,V]=useState(0),[data,D]=useState<Row[]>([]),[ready,Q]=useState(false),[busy,B]=useState(false),[error,E]=useState(''),[notice,N]=useState('');
+ const [day,T]=useState(''),[shift,S]=useState(''),[reason,R]=useState(''),[selected,J]=useState<Row|null>(null),[action,A]=useState(''),[note,O]=useState('');
+ const path='/shift-operations/'+mode,lock=useRef(false);
+ useEffect(()=>{let live=true;Q(false);E('');api<Row[]>(path+'?offset='+page*100).then(v=>{if(live){D(v);Q(true)}}).catch(e=>{if(live)E(String(e))});return()=>{live=false}},[api,path,page,rev]);
+ function clear(){T('');S('');R('');J(null);A('');O('')}
+ function resetPage(n:number){Q(false);clear();P(n);V(v=>v+1)}
+ function pick(r:Row,a:string){clear();J(r);A(a)}
+ async function submit(){if(lock.current||!ready)return;lock.current=true;B(true);E('');N('');try{
+   if(selected){await api(path+'/'+selected.id,'PATCH',{status:action,note});if(mode==='changes'&&action==='Approved')onRosterChanged()}
+   else await api(path,'POST',mode==='changes'?{effective_on:day,requested_shift_id:Number(shift),reason}:{roster_day:day,shift_id:Number(shift),location_code:reason});
+   clear();Q(false);P(0);V(v=>v+1);N('Saved to the HRM database.');
+ }catch(e){E(String(e))}finally{B(false);lock.current=false}}
+ const cols=mode==='changes'?['ID','Employee','Date','Current shift','Requested shift','Reason','Status']:['ID','Shift','Date','Location reference','Status','Prepared by','Decision by'];
+ return <section className="cw cw-card" style={{marginTop:16}}><h2>Shift requests &amp; publication register</h2><p>Request a future assigned shift change. Independent HR approval updates the actual scheduled shift. Publication markers record a review decision only; they do not freeze or distribute rosters.</p>
+ {isHR&&<label>Workspace <select disabled={busy} value={mode} onChange={e=>{Q(false);clear();P(0);M(e.target.value);N('')}}><option value="changes">Shift changes</option><option value="publications">Roster publication markers</option></select></label>}
+ <form onSubmit={e=>{e.preventDefault();void submit()}}><fieldset disabled={!ready||busy}><legend>{selected?`${action} #${selected.id}`:mode==='changes'?'Request my shift change':'Prepare publication marker'}</legend>
+ {selected?<label>Decision note <textarea required minLength={3} maxLength={500} value={note} onChange={e=>O(e.target.value)}/></label>:<><label>Future work date <input required type="date" value={day} onChange={e=>T(e.target.value)}/></label><label>{mode==='changes'?'Requested shift':'Shift'} <select required value={shift} onChange={e=>S(e.target.value)}><option value="">Choose shift</option>{shifts.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><label>{mode==='changes'?'Reason':'Location reference (optional)'} <textarea required={mode==='changes'} minLength={mode==='changes'?3:0} maxLength={mode==='changes'?1000:100} value={reason} onChange={e=>R(e.target.value)}/></label></>}
+ <button>{selected?'Confirm decision':'Create record'}</button> <button type="button" onClick={clear}>Clear</button></fieldset></form>
+ <div style={{overflowX:'auto'}}><table><thead><tr>{cols.map(c=><th key={c}>{c}</th>)}<th>Actions</th></tr></thead><tbody>{data.slice(0,100).map(r=><tr key={r.id}>{(mode==='changes'?[r.id,r.employee_name,r.effective_on,r.current_shift,r.requested_shift,r.reason,r.status]:[r.id,r.shift_name,r.roster_day,r.location_code,r.publication_status,r.prepared_by,r.approved_by]).map((v,i)=><td key={i}>{String(v??'—')}</td>)}<td>{mode==='changes'&&r.status==='Pending'&&<>{r.employee_id===employeeId?<button disabled={busy||!ready} onClick={()=>pick(r,'Cancelled')}>Cancel</button>:isHR&&<><button disabled={busy||!ready} onClick={()=>pick(r,'Approved')}>Approve and update roster</button> <button disabled={busy||!ready} onClick={()=>pick(r,'Rejected')}>Reject</button></>}</>}{mode==='publications'&&r.publication_status==='Draft'&&<>{r.prepared_by===employeeId?<button disabled={busy||!ready} onClick={()=>pick(r,'Cancelled')}>Cancel draft</button>:<button disabled={busy||!ready} onClick={()=>pick(r,'Published')}>Record publication</button>}</>}</td></tr>)}</tbody></table></div>
+ {ready&&!data.length&&<p>No records.</p>}<button disabled={busy||page===0} onClick={()=>resetPage(page-1)}>Previous</button> <button disabled={busy||!ready||data.length<=100} onClick={()=>resetPage(page+1)}>Next</button> <button disabled={busy} onClick={()=>resetPage(page)}>Refresh</button>{error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}</section>
+}

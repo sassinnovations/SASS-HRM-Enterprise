@@ -1,10 +1,10 @@
 {
-  "table_count": 380,
-  "column_count": 2968,
-  "feature_count": 75,
-  "direct_sql_reference_count": 214,
-  "foundation_count": 167,
-  "mapped_table_count": 210,
+  "table_count": 311,
+  "column_count": 2394,
+  "feature_count": 74,
+  "direct_sql_reference_count": 238,
+  "foundation_count": 76,
+  "mapped_table_count": 221,
   "live_verified": false,
   "schema_complete": null,
   "features": [
@@ -52,13 +52,19 @@
       "name": "HR data quality center",
       "domain": "People & organization",
       "tables": [
+        "audit_events",
+        "data_access_review_cases",
+        "data_retention_rules",
+        "employee_data_export_requests",
+        "employee_hr_case_consents",
+        "employee_service_view_settings",
         "employees",
-        "hr_data_quality_rule_executions"
+        "hr_data_quality_rule_executions",
+        "privacy_data_correction_requests",
+        "retention_hold_requests"
       ],
-      "columns": 25,
-      "foundation_tables": [
-        "hr_data_quality_rule_executions"
-      ],
+      "columns": 89,
+      "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
     },
@@ -68,13 +74,11 @@
       "domain": "People & organization",
       "tables": [
         "employees",
-        "module_data_export_jobs",
-        "module_import_column_mappings"
+        "module_data_export_jobs"
       ],
-      "columns": 32,
+      "columns": 25,
       "foundation_tables": [
-        "module_data_export_jobs",
-        "module_import_column_mappings"
+        "module_data_export_jobs"
       ],
       "problems": [],
       "state": "declared_offline"
@@ -102,6 +106,8 @@
       "name": "Team leave planner",
       "domain": "Attendance & workforce scheduling",
       "tables": [
+        "audit_events",
+        "employee_service_view_settings",
         "holidays",
         "leave_coverage_handover_tasks",
         "leave_coverage_manual_plans",
@@ -111,10 +117,8 @@
         "leave_requests",
         "organization_profile"
       ],
-      "columns": 51,
-      "foundation_tables": [
-        "leave_coverage_handover_tasks"
-      ],
+      "columns": 59,
+      "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
     },
@@ -207,13 +211,9 @@
       "name": "Employee HRIS",
       "domain": "People & organization",
       "tables": [
-        "employee_certifications",
-        "employee_education_records",
-        "employee_license_renewals",
-        "employee_position_history",
         "employees"
       ],
-      "columns": 55,
+      "columns": 17,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
@@ -251,10 +251,9 @@
       "domain": "People & organization",
       "tables": [
         "employee_skills",
-        "skill_assessment_sessions",
         "skill_catalog"
       ],
-      "columns": 15,
+      "columns": 8,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
@@ -292,11 +291,9 @@
       "domain": "People & organization",
       "tables": [
         "departments",
-        "organization_cost_centers",
-        "organization_profile",
-        "organization_work_locations"
+        "organization_profile"
       ],
-      "columns": 26,
+      "columns": 13,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
@@ -306,11 +303,10 @@
       "name": "Organization settings",
       "domain": "People & organization",
       "tables": [
-        "organization_business_calendar_rules",
         "organization_offices",
         "organization_preferences"
       ],
-      "columns": 24,
+      "columns": 18,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
@@ -361,9 +357,12 @@
       "name": "Organization",
       "domain": "People & organization",
       "tables": [
-        "departments"
+        "announcements",
+        "departments",
+        "notifications",
+        "workforce_headcount_plans"
       ],
-      "columns": 4,
+      "columns": 25,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
@@ -373,10 +372,9 @@
       "name": "Policies & handbook",
       "domain": "Compliance, security & reporting",
       "tables": [
-        "policies",
-        "policy_revision_versions"
+        "policies"
       ],
-      "columns": 13,
+      "columns": 6,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
@@ -386,10 +384,11 @@
       "name": "Policy acknowledgements",
       "domain": "Compliance, security & reporting",
       "tables": [
+        "compliance_evidence_register",
         "policy_acknowledgement_campaigns",
         "policy_acknowledgements"
       ],
-      "columns": 13,
+      "columns": 23,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
@@ -399,17 +398,10 @@
       "name": "Reports & analytics",
       "domain": "Compliance, security & reporting",
       "tables": [
-        "employees",
-        "hr_report_delivery_schedules",
-        "hr_report_execution_runs",
-        "hr_saved_report_definitions"
+        "employees"
       ],
-      "columns": 39,
-      "foundation_tables": [
-        "hr_report_delivery_schedules",
-        "hr_report_execution_runs",
-        "hr_saved_report_definitions"
-      ],
+      "columns": 17,
+      "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
     },
@@ -431,12 +423,13 @@
       "domain": "Compliance, security & reporting",
       "tables": [
         "database_finding_remediation_actions",
-        "employees"
+        "employees",
+        "integration_connector_health_results",
+        "integration_sync_errors",
+        "integration_sync_runs"
       ],
-      "columns": 25,
-      "foundation_tables": [
-        "database_finding_remediation_actions"
-      ],
+      "columns": 51,
+      "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
     },
@@ -461,11 +454,17 @@
       "domain": "Hiring & talent operations",
       "tables": [
         "candidate_activity",
+        "candidate_assessment_results",
+        "candidate_duplicate_review_cases",
+        "candidate_offer_approvals",
+        "candidate_reference_check_reviews",
         "candidate_shortlist_decisions",
+        "candidate_stage_sla_cases",
         "candidates",
         "hiring_stage_settings",
         "jd_import_batches",
         "jobs",
+        "recruitment_candidate_talent_tags",
         "recruitment_jd_match_weight_profiles",
         "recruitment_job_descriptions",
         "recruitment_job_publication_channels",
@@ -473,9 +472,12 @@
         "recruitment_match_results",
         "recruitment_match_review_notes",
         "recruitment_match_runs",
-        "recruitment_match_score_components"
+        "recruitment_match_score_components",
+        "recruitment_offer_acceptance_events",
+        "recruitment_requisition_requests",
+        "recruitment_screening_templates"
       ],
-      "columns": 113,
+      "columns": 192,
       "foundation_tables": [
         "recruitment_jd_match_weight_profiles"
       ],
@@ -511,11 +513,14 @@
       "name": "Interview scheduling",
       "domain": "Hiring & talent operations",
       "tables": [
+        "candidate_interview_feedback",
         "interview_availability_slots",
         "interview_reschedule_proposals",
-        "interviews"
+        "interviews",
+        "recruitment_interview_panel_members",
+        "recruitment_interview_scorecards"
       ],
-      "columns": 25,
+      "columns": 51,
       "foundation_tables": [
         "interview_availability_slots"
       ],
@@ -528,11 +533,9 @@
       "domain": "Hiring & talent operations",
       "tables": [
         "onboarding",
-        "onboarding_equipment_requests",
-        "onboarding_orientation_sessions",
         "onboarding_templates"
       ],
-      "columns": 23,
+      "columns": 9,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
@@ -542,12 +545,11 @@
       "name": "HR Service Center",
       "domain": "Hiring & talent operations",
       "tables": [
-        "service_request_satisfaction_ratings",
-        "service_request_sla_pauses",
+        "hr_ticket_escalation_records",
         "service_requests",
         "tickets"
       ],
-      "columns": 29,
+      "columns": 27,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
@@ -557,10 +559,9 @@
       "name": "HR tasks",
       "domain": "Hiring & talent operations",
       "tables": [
-        "hr_task_dependency_links",
         "hr_tasks"
       ],
-      "columns": 13,
+      "columns": 8,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
@@ -584,11 +585,10 @@
       "name": "Offboarding",
       "domain": "Hiring & talent operations",
       "tables": [
-        "offboarding",
-        "offboarding_access_revocation_tasks",
-        "offboarding_knowledge_transfer_items"
+        "employee_exit_clearance_signoffs",
+        "offboarding"
       ],
-      "columns": 22,
+      "columns": 15,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
@@ -598,14 +598,17 @@
       "name": "Leave management",
       "domain": "Attendance & workforce scheduling",
       "tables": [
+        "leave_balance_reconciliations",
+        "leave_blackout_periods",
+        "leave_encashment_requests",
         "leave_entitlement_adjustment_requests",
         "leave_request_handover_items",
-        "leave_requests"
+        "leave_requests",
+        "leave_return_to_work_confirmations",
+        "leave_supporting_document_reviews"
       ],
-      "columns": 25,
-      "foundation_tables": [
-        "leave_entitlement_adjustment_requests"
-      ],
+      "columns": 73,
+      "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
     },
@@ -615,17 +618,23 @@
       "domain": "Attendance & workforce scheduling",
       "tables": [
         "attendance",
+        "attendance_break_logs",
         "attendance_capture_events",
+        "attendance_device_clock_drift_logs",
+        "attendance_device_employee_links",
         "attendance_device_ingestion_batches",
+        "attendance_device_maintenance_cases",
         "attendance_device_nonces",
+        "attendance_device_registry",
         "attendance_device_sync_checkpoints",
-        "attendance_photo_evidence"
+        "attendance_exception_reviews",
+        "attendance_location_exception_reviews",
+        "attendance_overtime_requests",
+        "attendance_photo_evidence",
+        "attendance_remote_work_reviews"
       ],
-      "columns": 37,
-      "foundation_tables": [
-        "attendance_device_ingestion_batches",
-        "attendance_device_sync_checkpoints"
-      ],
+      "columns": 121,
+      "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
     },
@@ -649,12 +658,13 @@
       "name": "Shifts & schedules",
       "domain": "Attendance & workforce scheduling",
       "tables": [
+        "attendance_roster_publications",
+        "attendance_shift_change_requests",
         "shift_assignments",
         "shift_coverage_requirements",
-        "shift_employee_availability_windows",
         "shifts"
       ],
-      "columns": 23,
+      "columns": 35,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
@@ -664,11 +674,10 @@
       "name": "Project timesheets",
       "domain": "Attendance & workforce scheduling",
       "tables": [
-        "project_timesheet_billing_codes",
         "timesheet_entries",
         "timesheet_entry_revision_history"
       ],
-      "columns": 24,
+      "columns": 17,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
@@ -700,9 +709,11 @@
       "name": "Compensation settings",
       "domain": "Payroll, compensation & benefits",
       "tables": [
-        "compensation_workflow_settings"
+        "compensation_workflow_settings",
+        "payroll_component_catalog",
+        "payroll_employee_components"
       ],
-      "columns": 4,
+      "columns": 21,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
@@ -713,13 +724,10 @@
       "domain": "Payroll, compensation & benefits",
       "tables": [
         "pay_items_v2",
-        "pay_runs_v2",
-        "payslip_employee_dispute_requests"
+        "pay_runs_v2"
       ],
-      "columns": 22,
-      "foundation_tables": [
-        "payslip_employee_dispute_requests"
-      ],
+      "columns": 15,
+      "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
     },
@@ -731,9 +739,7 @@
         "tax_rule_set_revisions"
       ],
       "columns": 9,
-      "foundation_tables": [
-        "tax_rule_set_revisions"
-      ],
+      "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
     },
@@ -742,12 +748,10 @@
       "name": "Benefits & programs",
       "domain": "Payroll, compensation & benefits",
       "tables": [
-        "benefit_enrollment_change_events",
         "benefit_enrollments",
-        "benefit_plan_eligibility_rules",
         "benefit_plans"
       ],
-      "columns": 24,
+      "columns": 10,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
@@ -762,11 +766,12 @@
         "expense_claim_line_items",
         "expense_line_receipt_links",
         "expense_policy_settings",
+        "expense_receipt_verification_cases",
         "expense_reimbursement_records",
         "expense_review_events",
         "expenses"
       ],
-      "columns": 53,
+      "columns": 61,
       "foundation_tables": [
         "expense_line_receipt_links"
       ],
@@ -778,10 +783,9 @@
       "name": "Performance & goals",
       "domain": "Performance & culture",
       "tables": [
-        "goal_dependency_links",
         "goals"
       ],
-      "columns": 12,
+      "columns": 7,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
@@ -791,10 +795,9 @@
       "name": "Performance review cycles",
       "domain": "Performance & culture",
       "tables": [
-        "performance_cycle_rating_scales",
         "performance_review_cycles"
       ],
-      "columns": 15,
+      "columns": 9,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
@@ -804,23 +807,9 @@
       "name": "Employee appraisals",
       "domain": "Performance & culture",
       "tables": [
-        "performance_appraisal_rating_breakdown",
         "performance_appraisals"
       ],
-      "columns": 21,
-      "foundation_tables": [],
-      "problems": [],
-      "state": "declared_offline"
-    },
-    {
-      "feature": "checkins",
-      "name": "1:1 check-ins",
-      "domain": "Performance & culture",
-      "tables": [
-        "performance_checkin_agenda_items",
-        "performance_checkins"
-      ],
-      "columns": 13,
+      "columns": 14,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
@@ -915,12 +904,9 @@
       "name": "Learning & training",
       "domain": "Performance & culture",
       "tables": [
-        "courses",
-        "training_course_learning_units",
-        "training_course_prerequisites",
-        "training_enrollment_unit_progress"
+        "courses"
       ],
-      "columns": 24,
+      "columns": 5,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
@@ -944,10 +930,9 @@
       "name": "Employee Voice",
       "domain": "Performance & culture",
       "tables": [
-        "employee_voice_cases",
-        "employee_voice_resolution_milestones"
+        "employee_voice_cases"
       ],
-      "columns": 16,
+      "columns": 9,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
@@ -1013,15 +998,20 @@
       "name": "Asset management",
       "domain": "Employee services & approvals",
       "tables": [
+        "asset_custody_acknowledgements",
+        "asset_disposal_approvals",
         "asset_inspections",
         "asset_maintenance_requests",
         "asset_profiles",
         "asset_reservation_requests",
+        "asset_return_confirmations",
+        "asset_stocktake_items",
+        "asset_stocktake_sessions",
         "asset_warranty_contracts",
         "assets",
         "employee_service_view_settings"
       ],
-      "columns": 60,
+      "columns": 101,
       "foundation_tables": [
         "asset_maintenance_requests"
       ],
@@ -1035,11 +1025,9 @@
       "tables": [
         "employee_service_view_settings",
         "hrm_work_catalog",
-        "hrm_work_catalog_settings",
-        "product_catalog_versions",
-        "product_version_release_checklists"
+        "hrm_work_catalog_settings"
       ],
-      "columns": 33,
+      "columns": 19,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"
@@ -1051,12 +1039,9 @@
       "tables": [
         "employee_service_view_settings",
         "hrm_work_catalog",
-        "hrm_work_catalog_settings",
-        "project_catalog_milestones",
-        "project_catalog_team_allocations",
-        "project_milestone_dependency_links"
+        "hrm_work_catalog_settings"
       ],
-      "columns": 40,
+      "columns": 19,
       "foundation_tables": [],
       "problems": [],
       "state": "declared_offline"

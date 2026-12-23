@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory() as temp:
   project=req('POST','/catalog/projects',{'code':'J1','name':'Project'},status=201)['id']
   second=req('POST','/catalog/projects',{'code':'J2','name':'Other project'},status=201)['id']
   base='/feature-records/'
-  cases=[('versions',product,{'version_label':'1.0','lifecycle_state':'planned','release_notes':'Initial'}),('milestones',project,{'milestone_name':'Design','status':'planned'}),('allocations',project,{'employee_id':eid,'role_name':'Engineer','starts_on':'2026-01-01','ends_on':'2026-03-01','allocation_percent':'40.25'}),('warranties',aid,{'provider_name':'Supplier','contract_reference':'W-1','start_date':'2026-01-01','expiry_date':'2027-01-01'})]
+  cases=[('warranties',aid,{'provider_name':'Supplier','contract_reference':'W-1','start_date':'2026-01-01','expiry_date':'2027-01-01'})]
   for kind,pid,body in cases:
    path=f'{base}{kind}/{pid}'
    req('GET',base+kind+'/parents',headers={},status=401)
@@ -65,8 +65,8 @@ with tempfile.TemporaryDirectory() as temp:
    assert all(x['id']!=rid for x in req('GET',path))
   req('GET','/admin/database/full-integration-audit',headers=staff,status=403)
   report=req('GET','/admin/database/full-integration-audit')
-  assert report['table_count']==380 and report['feature_count']==75 and report['representative_routes_registered']==75
-  assert report['implemented_extension_count']==54 and not report['live_verified']
+  assert report['table_count']==311 and report['feature_count']==74 and report['representative_routes_registered']==74
+  assert report['implemented_extension_count']==77 and not report['live_verified']
   with main.db() as c:
-   assert c.execute("SELECT COUNT(*) AS n FROM audit_events WHERE action LIKE 'feature_records.%'").fetchone()['n']>=12
-  print('PASS: 4 extension CRUD workflows, 75 representative routes, 380 table inventory, ownership, authorization, validation, audit and protected deletes (SQLite only).')
+   assert c.execute("SELECT COUNT(*) AS n FROM audit_events WHERE action LIKE 'feature_records.%'").fetchone()['n']>=3
+  print('PASS: Warranty CRUD, role and validation gates, duplicate protection, audit and schema inventory')

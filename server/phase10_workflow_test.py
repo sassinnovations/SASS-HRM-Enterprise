@@ -58,5 +58,5 @@ with tempfile.TemporaryDirectory() as tmp:
    c.execute("INSERT INTO recruitment_match_results(run_id,candidate_id,match_score,evidence_summary,reviewed_status,created_at) VALUES(?,?,?,?,?,?)",(old,candidate,70,'{}','NotReviewed','2026-01-01'))
   assert req('GET',f'/job-descriptions/match-runs/{old}',headers=manager)['items'][0]['components']==[]
   assert req('GET',f'/candidate-library/{candidate}',headers=manager)['stage']=='Applied'
-  assert req('GET','/admin/database/full-integration-audit')['implemented_extension_count']==54
+  assert req('GET','/admin/database/full-integration-audit')['implemented_extension_count']==77
   print('PASS phase 10:',engine,'structured skills, saved factors, weights, history, authorization and unchanged hiring stage')

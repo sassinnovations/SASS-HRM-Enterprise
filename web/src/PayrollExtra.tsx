@@ -29,7 +29,32 @@ const taxCountries:Record<TaxCountry,{name:string;code:string;regimes:{value:str
  AU:{name:'Australia',code:'AUD',year:'2026–27',regimes:[{value:'resident',label:'Full-year Australian resident'}],subtitle:'Full-year resident with tax-free threshold · Medicare levy excluded'},
  AE:{name:'United Arab Emirates',code:'AED',year:'2026',regimes:[{value:'salary',label:'Personal employment salary'}],subtitle:'UAE personal employment income tax only · foreign tax obligations excluded'}
 };
-export function TaxCalculator(){
+function TaxRuleHistory({country}:{country:TaxCountry}){
+ const [data,setData]=useState<Item|null>(null);
+ const [error,setError]=useState('');const [message,setMessage]=useState('');const [loading,setLoading]=useState(false);const [saving,setSaving]=useState(false);
+ const request=useRef(0);
+ const refresh=useCallback(async()=>{
+  const id=++request.current;setLoading(true);setError('');
+  try{const r=await api<Item>(`/payroll-v2/tax-rule-history?country=${country}`);if(id===request.current)setData(r)}
+  catch(e){if(id===request.current){setData(null);setError((e as Error).message)}}finally{if(id===request.current)setLoading(false)}
+ },[country]);
+ useEffect(()=>{setData(null);setMessage('');void refresh();return()=>{request.current++}},[refresh]);
+ useRefreshData(refresh);
+ async function record(){
+  setSaving(true);setError('');setMessage('');
+  try{const r=await api<Item>('/payroll-v2/tax-rule-history','POST',{country});setMessage(r.created?`Reference revision ${r.revision_number} recorded.`:`Revision ${r.revision_number} already matches the current reference.`);await refresh()}
+  catch(e){setError((e as Error).message)}finally{setSaving(false)}
+ }
+ const current=data?.current?.country===country?data.current:null;
+ return <section className="pay-card pay-tax-history"><div className="pay-tax-result-heading"><div><h2>Tax rule reference history · HR restricted</h2><p className="pay-hint">Record an immutable snapshot of the shipped fixed-year reference rules. This is not a legal approval or a change to payroll tax rates. No salary inputs are stored.</p></div></div>
+ <div className="pay-actions"><button className="pay-secondary" onClick={refresh} disabled={loading||saving}>Refresh history</button><button className="pay-primary" onClick={record} disabled={loading||saving||!current}>{saving?'Recording…':'Record current rule reference'}</button></div>
+ <Message value={error} error/><Message value={message}/>{loading&&<p role="status">Loading tax rule history…</p>}
+ {current&&data&&<><p className="pay-hint">Reference: {current.ruleset_version} · Effective from {current.effective_from} · <a href={current.source_url} target="_blank" rel="noopener noreferrer">Official reference ↗</a></p>
+ <details className="pay-details"><summary>View reference tax bands and assumptions</summary>{Object.entries(current.modes).map(([mode,raw])=>{const v=raw as Item;return <div key={mode}><h3>{taxCountries[country].regimes.find(r=>r.value===mode)?.label||mode}</h3><p className="pay-hint">Reference standard allowance: {money(v.reference_standard_allowance,current.currency)} (actual eligibility or taper may differ).</p><DataGrid items={v.bands.map((b:Item)=>({upper:b.upper===null?'No upper limit':money(b.upper,current.currency),rate:`${Number(b.rate)*100}%`}))} keys={['upper','rate']}/><ul>{v.limitations.map((l:string)=><li key={l}>{l}</li>)}</ul></div>})}</details>
+ <div className="pay-table" tabIndex={0} role="region" aria-label="Recorded tax rule revisions"><table><thead><tr><th>Tax year</th><th>Revision</th><th>Effective from</th><th>Recorded by</th><th>Recorded at (UTC)</th><th>Reference version</th></tr></thead><tbody>{data.items.map((r:Item)=><tr key={r.id}><td>{r.tax_year}</td><td>{r.revision_number}</td><td>{r.effective_from}</td><td>{r.recorded_by}</td><td>{String(r.created_at)}</td><td title={r.engine_sha256}>{r.ruleset_version}</td></tr>)}</tbody></table>{!data.items.length&&<div className="pay-empty">No recorded references for this jurisdiction.</div>}</div><p className="pay-hint">Shows up to {data.limit} most recently recorded revisions. Earlier records are preserved.</p></>}
+ </section>
+}
+export function TaxCalculator({isHR=false}:{isHR?:boolean}){
  const [country,setCountry]=useState<TaxCountry>('IN');
  const [regime,setRegime]=useState('new');
  const [payPeriod,setPayPeriod]=useState<'annual'|'monthly'>('annual');
@@ -37,16 +62,19 @@ export function TaxCalculator(){
  const [deductions,setDeductions]=useState('0');
  const [resident,setResident]=useState(true);
  const [result,setResult]=useState<Item|null>(null);
+ const [comparison,setComparison]=useState<Item|null>(null);
+ const calculationRequest=useRef(0);
+ useEffect(()=>()=>{calculationRequest.current++},[]);
  const [error,setError]=useState('');
  const [busy,setBusy]=useState(false);
  const option=taxCountries[country];
  const deductionsAllowed=(country==='IN'&&regime==='old') || country==='AU' || country==='GB';
- const clearResult=()=>{setResult(null);setError('')};
+ const clearResult=()=>{calculationRequest.current++;setResult(null);setComparison(null);setError('');setBusy(false)};
  const switchCountry=(next:TaxCountry)=>{
-  setCountry(next);setRegime(taxCountries[next].regimes[0].value);setDeductions('0');clearResult();
+  setCountry(next);setRegime(taxCountries[next].regimes[0].value);setIncome('');setDeductions('0');setResident(true);clearResult();
  };
- async function calculate(e:React.FormEvent){
-  e.preventDefault();clearResult();
+ async function calculate(e:React.SyntheticEvent,compare=false){
+  e.preventDefault();clearResult();const id=calculationRequest.current;
   const salary=Number(income);
   const annual=payPeriod==='monthly'?salary*12:salary;
   const other=deductionsAllowed?Number(deductions):0;
@@ -56,11 +84,12 @@ export function TaxCalculator(){
   }
   setBusy(true);
   try{
-   const r=await api<Item>('/payroll-v2/tax-estimate','POST',{
+   const r=await api<Item>(compare?'/payroll-v2/tax-compare':'/payroll-v2/tax-estimate','POST',{
     country,annual_gross:annual,deductions:other,regime,resident
    });
-   setResult(r);
-  }catch(err){setError((err as Error).message)}finally{setBusy(false)}
+   if(id!==calculationRequest.current)return;
+   if(compare)setComparison(r);else setResult(r);
+  }catch(err){if(id===calculationRequest.current)setError((err as Error).message)}finally{if(id===calculationRequest.current)setBusy(false)}
  }
  function downloadEstimate(){
   if(!result)return;
@@ -73,22 +102,23 @@ export function TaxCalculator(){
    ['Estimated annual tax',result.estimated_annual_tax],['Estimated monthly tax',result.estimated_monthly_tax],
    ['Estimated annual salary less income tax',result.estimated_annual_net],
    ['Effective income tax rate (%)',result.effective_tax_rate_percent],
+   ['Reference version',result.ruleset_version],['Sources',result.sources.join('; ')],['Limitations',result.limitations.join('; ')],
    ['Calculation type','Illustrative only — not payroll withholding or a tax return']
   ];
   const esc=(v:string|number)=>`"${String(v??'').replace(/"/g,'""')}"`;
   const csv='Field,Value\r\n'+fields.map(([key,val])=>`${esc(key)},${esc(val)}`).join('\r\n')+'\r\n';
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
-  const anchor=document.createElement('a');anchor.href=url;anchor.download=`sass-hrm-tax-estimate-${result.country}-${result.tax_year}.csv`;anchor.click();
+  const anchor=document.createElement('a');anchor.href=url;anchor.download=`sass-hrm-tax-estimate-${result.country}-${result.tax_year}.csv`;document.body.appendChild(anchor);anchor.click();anchor.remove();
   window.setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
- return <div className="pay-shell">
+ return <div className="pay-shell pay-tax-shell">
   <div className="pay-heading"><span className="pay-eyebrow">SASS HRM / COMPLIANCE WORKBENCH</span><h1><Calculator size={29}/> Country tax calculator</h1>
    <p>Compare illustrative 2026 salary income tax in five jurisdictions using country-specific tax bands. These estimates do not update payroll records or submit tax returns.</p>
   </div>
   <div className="pay-warning"><AlertTriangle size={20}/><span>Reference calculations only: exclude some credits, social contributions, exemptions and withholding rules. Consult local payroll specialists before paying employees or filing statutory returns.</span></div>
   <section className="pay-card pay-tax-card"><h2>Estimate income tax <span className="pay-period">{option.year}</span></h2>
    <p className="pay-hint">{option.subtitle}</p>
-   <form className="pay-tax-form" onSubmit={calculate}>
+   <form className="pay-tax-form" onSubmit={e=>calculate(e)}>
     <div className="pay-tax-input-grid">
      <label className="pay-tax-control">Country or jurisdiction
       <select value={country} onChange={e=>switchCountry(e.target.value as TaxCountry)}>
@@ -120,10 +150,11 @@ export function TaxCalculator(){
      </div>
      <div className="pay-tax-buttons">
       <button className="pay-primary" disabled={busy} type="submit">{busy?'Calculating…':'Calculate income tax'}</button>
-      <button type="button" className="pay-secondary" onClick={()=>{setIncome('');setDeductions('0');clearResult()}} disabled={busy}>Clear values</button>
+      {option.regimes.length>1&&<button type="button" className="pay-secondary" disabled={busy} onClick={e=>calculate(e,true)}>Compare {country==='US'?'filing scenarios':country==='GB'?'regions':'tax regimes'}</button>}
+      <button type="button" className="pay-secondary" onClick={()=>{setIncome('');setDeductions('0');clearResult()}}>Clear values</button>
      </div>
     </div>
-   </form><Message error value={error}/>
+   </form>{country==='IN'&&<p className="pay-hint">To compare with eligible old-regime deductions, select the old regime, enter annual deductions, then choose Compare tax regimes. The new-regime scenario uses zero extra deductions.</p>}<Message error value={error}/>
   </section>
   {result&&<section className="pay-card" aria-live="polite">
    <div className="pay-tax-result-heading"><div><h2>Estimated income tax <span className="pay-period">{result.tax_year}</span></h2><p className="pay-hint">{option.name} · {option.regimes.find(x=>x.value===result.regime)?.label||result.regime}</p></div>
@@ -135,6 +166,7 @@ export function TaxCalculator(){
     <div><span>Estimated annual income tax</span><strong>{money(result.estimated_annual_tax,result.currency)}</strong></div>
     <div><span>Illustrative monthly income tax</span><strong>{money(result.estimated_monthly_tax,result.currency)}</strong></div>
     <div><span>Annual salary less estimated income tax</span><strong>{money(result.estimated_annual_net,result.currency)}</strong></div>
+    <div><span>Monthly salary less estimated income tax</span><strong>{money(result.estimated_monthly_net,result.currency)}</strong></div>
     <div><span>Effective income tax rate</span><strong>{Number(result.effective_tax_rate_percent).toFixed(2)}%</strong></div>
    </div>
    <h3>Calculation components</h3>
@@ -155,6 +187,11 @@ export function TaxCalculator(){
    <h3>Limitations and verification</h3><ul>{result.limitations?.map((s:string)=><li key={s}>{s}</li>)}</ul>
    <p className="pay-hint">Official reference: {result.sources?.map((s:string)=><a href={s} target="_blank" rel="noopener noreferrer" key={s}>Tax authority guidance ↗</a>)}. Rule set: {result.ruleset_version}.</p>
   </section>}
+  {comparison&&<section className="pay-card" aria-live="polite"><h2>Tax scenario comparison <span className="pay-period">{comparison.tax_year}</span></h2><p className="pay-hint">Annual gross: {money(comparison.annual_gross,comparison.currency)}. {comparison.note}</p>
+   <div className="pay-table" role="region" aria-label="Tax scenario comparison" tabIndex={0}><table><thead><tr><th>Scenario</th><th>Eligible deductions used</th><th>Taxable income</th><th>Annual tax</th><th>Monthly tax</th><th>Annual salary less tax</th><th>Effective rate</th></tr></thead><tbody>{comparison.results.map((r:Item)=><tr key={r.regime}><td>{option.regimes.find(m=>m.value===r.regime)?.label||r.regime}</td><td>{money(r.other_deductions_used,r.currency)}</td><td>{money(r.taxable_income,r.currency)}</td><td>{money(r.estimated_annual_tax,r.currency)}</td><td>{money(r.estimated_monthly_tax,r.currency)}</td><td>{money(r.estimated_annual_net,r.currency)}</td><td>{Number(r.effective_tax_rate_percent).toFixed(2)}%</td></tr>)}</tbody></table></div>
+   {comparison.results.map((r:Item)=><details className="pay-details" key={r.regime}><summary>{option.regimes.find(m=>m.value===r.regime)?.label||r.regime} — assumptions</summary><ul>{r.limitations.map((l:string)=><li key={l}>{l}</li>)}</ul><p className="pay-hint">Reference: {r.ruleset_version} · <a href={r.sources[0]} target="_blank" rel="noopener noreferrer">Official reference ↗</a></p></details>)}
+  </section>}
+  {isHR&&<TaxRuleHistory key={country} country={country}/>}
  </div>;
 }
 
@@ -256,7 +293,14 @@ export function PayrollWorkbench({isHR}:{isHR:boolean}){
   // Bind confirmation to the exact snapshot (including edits), not only the run status.
   let runToken:string|undefined;
   if(kind==='run'){
-   try{const detail=selected?.run.id===record.id?selected:await api<Item>(`/payroll-v2/runs/${record.id}`);if(!detail||detail.run.status!==record.status||!detail.review_token)throw Error('Payroll run changed. Refresh and inspect it before deleting.');runToken=detail.review_token;}
+   try{
+    const detail=selected&&selected.run.id===record.id?selected:await api<Item>(`/payroll-v2/runs/${record.id}`);
+    if(!detail?.run||detail.run.id!==record.id||detail.run.status!==record.status||
+       typeof detail.review_token!=='string'||!detail.review_token){
+     throw Error('Payroll run changed or could not be verified. Refresh and inspect it before deleting.');
+    }
+    runToken=detail.review_token;
+   }
    catch(e){return setError((e as Error).message)}
   }
   const what=kind==='adjustment'?'monthly adjustment':'unpublished payroll run';
