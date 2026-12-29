@@ -104,7 +104,7 @@ CREATE TABLE IF NOT EXISTS offboarding (id BIGINT NOT NULL AUTO_INCREMENT PRIMAR
 
 CREATE TABLE IF NOT EXISTS expenses (id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,employee_id BIGINT NOT NULL,title VARCHAR(191) NOT NULL,amount DOUBLE NOT NULL,currency VARCHAR(191) NOT NULL DEFAULT 'INR',category VARCHAR(191) NOT NULL,status VARCHAR(191) NOT NULL DEFAULT 'Pending',created_at VARCHAR(191) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS notifications (id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,employee_id BIGINT NOT NULL,title VARCHAR(191) NOT NULL,body LONGTEXT NOT NULL,is_read BIGINT NOT NULL DEFAULT 0,created_at VARCHAR(191) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS notifications (id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,employee_id BIGINT NOT NULL,title VARCHAR(191) NOT NULL,body LONGTEXT NOT NULL,is_read BIGINT NOT NULL DEFAULT 0,created_at VARCHAR(191) NOT NULL,leave_request_id BIGINT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS benefit_plans (
             id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(191) NOT NULL UNIQUE, category VARCHAR(191) NOT NULL,
@@ -311,6 +311,7 @@ CREATE INDEX idx_goals_employee ON goals(employee_id);
 CREATE INDEX idx_onboarding_employee ON onboarding(employee_id);
 CREATE INDEX idx_expenses_employee ON expenses(employee_id);
 CREATE INDEX idx_notifications_employee ON notifications(employee_id);
+CREATE INDEX idx_notifications_leave ON notifications(leave_request_id);
 CREATE INDEX idx_benefit_emp ON benefit_enrollments(employee_id);
 CREATE INDEX idx_recipient_recognition ON recognitions(recipient_id);
 CREATE INDEX idx_timesheet_emp_date ON timesheet_entries(employee_id,work_day);

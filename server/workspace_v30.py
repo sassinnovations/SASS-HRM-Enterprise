@@ -364,9 +364,10 @@ def inbox_list(
             predicate+=" AND (LOWER(n.title) LIKE ? ESCAPE '!' OR LOWER(n.body) LIKE ? ESCAPE '!')"
             params.extend((pattern,pattern))
         direction='ASC' if order=='oldest' else 'DESC'
-        entries=rows(conn.execute(f'''SELECT n.id,n.title,n.body,n.is_read,n.created_at,
+        entries=rows(conn.execute(f'''SELECT n.id,n.title,n.body,n.is_read,n.created_at,n.leave_request_id,l.status AS leave_status,
             CASE WHEN a.notification_id IS NULL THEN 0 ELSE 1 END AS is_archived
             FROM notifications n LEFT JOIN archived_notifications a ON a.notification_id=n.id AND a.employee_id=n.employee_id
+            LEFT JOIN leave_requests l ON l.id=n.leave_request_id
             WHERE n.employee_id=? AND {predicate} ORDER BY n.created_at {direction},n.id {direction} LIMIT ? OFFSET ?''',(*params,limit+1,offset)))
         unread=conn.execute('''SELECT COUNT(*) AS total FROM notifications n
             LEFT JOIN archived_notifications a ON a.notification_id=n.id AND a.employee_id=n.employee_id

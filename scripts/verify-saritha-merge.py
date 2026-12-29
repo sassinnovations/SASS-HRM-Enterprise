@@ -57,7 +57,14 @@ updated={"documents":"1b753f57f59be3bb1997ff068e9b870eda80d5191c264f4804f735ed1c
 for row in old_hashes:
     assert row['table'] in ddl_by_table
     expected_hash=updated.get(row['table'],row['original_ddl_sha256'])
-    assert sha256(ddl_by_table[row['table']].encode()).hexdigest()==expected_hash, 'Retained baseline table changed: '+row['table']
+    definition=ddl_by_table[row['table']]
+    if row['table']=='notifications':
+        # Require the new leave reference, then check the entire original definition against its original hash.
+        added=',leave_request_id bigint null'
+        assert definition.count(added)==1 and added+') engine=' in definition
+        assert 'CREATE INDEX idx_notifications_leave ON notifications(leave_request_id);' in core_schema
+        definition=definition.replace(added,'')
+    assert sha256(definition.encode()).hexdigest()==expected_hash, 'Retained baseline table changed: '+row['table']
 assert len(set(ddl_by_table)-set(r['table'] for r in old_hashes))==207
 assert {'jd_import_batches','recruitment_job_descriptions'} <= set(ddl_by_table)
 for row in coverage:

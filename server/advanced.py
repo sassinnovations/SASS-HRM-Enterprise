@@ -110,6 +110,8 @@ def cancel_leave(leave_id:int,user=Depends(current_user)):
         needs(r['employee_id']==user['id'],'You can only cancel your own leave')
         needs(r['status']=='Pending','Only pending leave can be cancelled',409)
         c.execute("UPDATE leave_requests SET status='Cancelled' WHERE id=?",(leave_id,))
+        from leave_rules import clear_leave_review
+        clear_leave_review(c,leave_id)
         audit(c,user['id'],'leave.cancelled',f'leave:{leave_id}')
     return {'status':'Cancelled'}
 

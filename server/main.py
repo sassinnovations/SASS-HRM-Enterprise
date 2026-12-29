@@ -9,6 +9,7 @@ import re
 import secrets
 import sqlite3
 from contextlib import contextmanager
+from leave_rules import clear_leave_review, sync_leave_review
 from leave_rules import approved_leave_days, check_overlap, lock_clause, personal_leave_summary, request_for_write, validate_leave, write_lock
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -364,7 +365,12 @@ def add_employee(body:EmployeeCreate,user=Depends(require_hr)):
 
 @app.get('/api/leave')
 def leave(user=Depends(current_user)):
-    query='''SELECT l.*,e.name AS employee_name,e.code AS employee_code FROM leave_requests l JOIN employees e ON e.id=l.employee_id'''
+    query='''SELECT l.*,e.name AS employee_name,e.code AS employee_code,
+        reviewer.name AS decided_by_name, manager.name AS reporting_manager_name
+        FROM leave_requests l JOIN employees e ON e.id=l.employee_id
+        LEFT JOIN employees reviewer ON reviewer.id=l.decided_by
+        LEFT JOIN employees manager ON manager.id=e.manager_id AND manager.account_active=1
+            AND manager.account_deleted_at IS NULL AND manager.role IN ('manager','admin') AND manager.id<>e.id'''
     args=[]
     if user['role']=='employee':
         query+=' WHERE l.employee_id=?'
@@ -384,6 +390,7 @@ def submit_leave(body:LeaveCreate,user=Depends(current_user)):
         days, category = validate_leave(c, body, lock=lock)
         check_overlap(c, user['id'], body)
         cur=c.execute('''INSERT INTO leave_requests(employee_id,start_date,end_date,leave_type,reason,days,status,created_at) VALUES(?,?,?,?,?,?,?,?)''',(user['id'],body.start_date.isoformat(),body.end_date.isoformat(),category,body.reason,days,'Pending',datetime.now(timezone.utc).isoformat()))
+        sync_leave_review(c,cur.lastrowid,DB_ENGINE)
         audit(c,user['id'],'leave.requested',f'leave:{cur.lastrowid}')
         return {'id':cur.lastrowid,'status':'Pending'}
 
@@ -413,6 +420,7 @@ def edit_leave(leave_id:int, body:LeaveEdit, user=Depends(current_user)):
         check_overlap(c, leave['employee_id'], body, exclude_id=leave_id)
         c.execute('''UPDATE leave_requests SET leave_type=?,start_date=?,end_date=?,reason=?,days=?
             WHERE id=?''',(category,body.start_date.isoformat(),body.end_date.isoformat(),body.reason,days,leave_id))
+        sync_leave_review(c,leave_id,DB_ENGINE,renew=True)
         audit(c,user['id'],'leave.edited',f'leave:{leave_id}',reason)
         return {'id':leave_id,'status':'Pending'}
 
@@ -431,6 +439,7 @@ def delete_leave(leave_id:int, body:LeaveDelete, user=Depends(current_user)):
         if c.execute('SELECT id FROM leave_request_handover_items WHERE leave_request_id=? LIMIT 1',(leave_id,)).fetchone(): raise HTTPException(409,'Leave request has handover records')
         if c.execute('SELECT id FROM leave_supporting_document_reviews WHERE leave_request_id=? LIMIT 1',(leave_id,)).fetchone(): raise HTTPException(409,'Leave request has document review history; retain or cancel it instead')
         try:
+            clear_leave_review(c,leave_id)
             c.execute('DELETE FROM leave_requests WHERE id=?',(leave_id,))
         except sqlite3.IntegrityError as exc:
             raise HTTPException(409, 'This request has linked records; cancel a pending request instead') from exc
@@ -438,8 +447,12 @@ def delete_leave(leave_id:int, body:LeaveDelete, user=Depends(current_user)):
         return {'id':leave_id,'status':'Deleted'}
 
 
+class LeaveDecision(Decision):
+    notification_id: int | None = Field(default=None,gt=0)
+
+
 @app.post('/api/leave/{leave_id}/decision')
-def leave_decision(leave_id:int,body:Decision,user=Depends(require_manager)):
+def leave_decision(leave_id:int,body:LeaveDecision,user=Depends(require_manager)):
     with db() as c:
         leave, owner = request_for_write(c, DB_ENGINE, leave_id)
         if user['role']=='manager' and owner['manager_id']!=user['id']:
@@ -448,6 +461,11 @@ def leave_decision(leave_id:int,body:Decision,user=Depends(require_manager)):
             raise HTTPException(403,'You cannot approve your own leave')
         if leave['status']!='Pending':
             raise HTTPException(409,'Only pending requests can be decided')
+        notification_id=getattr(body,'notification_id',None)
+        if notification_id is not None and not c.execute(
+            'SELECT id FROM notifications WHERE id=? AND employee_id=? AND leave_request_id=?'+lock_clause(DB_ENGINE),
+            (notification_id,user['id'],leave_id)).fetchone():
+            raise HTTPException(409,'The request changed. Refresh your inbox and review the current dates.')
         if body.decision=='Approved':
             year=str(leave['start_date'])[:4]
             if str(leave['end_date'])[:4]!=year:
@@ -459,7 +477,13 @@ def leave_decision(leave_id:int,body:Decision,user=Depends(require_manager)):
             if used+leave['days']>entitlement['days']:
                 raise HTTPException(409,'Approval would exceed the configured annual leave entitlement')
         c.execute('UPDATE leave_requests SET status=?,decided_by=? WHERE id=?',(body.decision,user['id'],leave_id))
-        c.execute('INSERT INTO notifications(employee_id,title,body,created_at) VALUES(?,?,?,?)',(leave['employee_id'],'Leave request updated',f'Your leave request was {body.decision.lower()}.',datetime.now(timezone.utc).isoformat()))
+        role='reporting manager' if user['id']==owner['manager_id'] else 'HR administrator'
+        title=f"Leave request #{leave_id} {body.decision.lower()}"
+        message=(f"Your {leave['leave_type']} from {leave['start_date']} to {leave['end_date']} "
+                 f"was {body.decision.lower()} by {user['name']} ({role}).")
+        result=c.execute('INSERT INTO notifications(employee_id,title,body,created_at,leave_request_id) VALUES(?,?,?,?,?)',
+                         (leave['employee_id'],title,message,datetime.now(timezone.utc).isoformat(),leave_id))
+        clear_leave_review(c,leave_id,keep_id=result.lastrowid)
         audit(c,user['id'],'leave.decided',f'leave:{leave_id}',body.decision)
     return {'status':body.decision}
 
@@ -872,3 +896,13 @@ import workforce_hiring_management  # noqa: E402,F401
 import offer_management  # noqa: E402,F401
 import integration_operations  # noqa: E402,F401
 import full_integration_audit  # noqa: E402,F401
+
+
+@app.on_event('startup')
+def restore_pending_leave_notifications():
+    """Cover existing pending requests without resetting read or archived preferences."""
+    with db() as c:
+        write_lock(c, DB_ENGINE)
+        pending = c.execute("SELECT id FROM leave_requests WHERE status='Pending' ORDER BY id").fetchall()
+        for row in pending:
+            sync_leave_review(c,row['id'],DB_ENGINE)

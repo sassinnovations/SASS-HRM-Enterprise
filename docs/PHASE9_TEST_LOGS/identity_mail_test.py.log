@@ -1,1 +1,0 @@
-PASS: one fail-closed SMTP config for readiness, invites and recovery; TLS required, no network, rollback on failure.

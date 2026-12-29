@@ -1,1 +1,0 @@
-Set SASS_E2E_EMAIL and SASS_E2E_PASSWORD as environment variables. Do not add secrets to the source.

@@ -42,7 +42,11 @@ with tempfile.TemporaryDirectory() as folder:
         assert client.request("DELETE", delete_url, json=delete, headers=staff_hdr).status_code == 403
         assert client.request("DELETE", delete_url, json={**delete, 'confirm': 'yes'}, headers=hdr).status_code == 422
         assert client.request("DELETE", delete_url, json={**delete, 'reason': 'no'}, headers=hdr).status_code == 422
+        # The administrator was created with a city-only HRIS location.
+        assert client.get('/api/admin/organization/offices', headers=hdr).json()[0]['employee_count'] == 1
+        assert client.request('DELETE', delete_url, json=delete, headers=hdr).status_code == 409
         with main.db() as c:
+            c.execute('UPDATE employees SET location=? WHERE code=?', ('Pune', 'ADM002'))
             c.execute('UPDATE employees SET location=? WHERE id=?', ('Example Office', employee_id))
         assert client.request("DELETE", delete_url, json=delete, headers=hdr).status_code == 409
         with main.db() as c:

@@ -67,8 +67,8 @@ export function OrganizationWorkspace({isAdmin,departments,holidays,announcement
 
  const toolbar=(kind:Kind,label:string)=><button type="button" className="org-action org-add" onClick={()=>launch(kind)}><Plus size={15}/>{label}</button>;
  const controls=(kind:Kind,item:RecordData,label:string)=><div className="org-controls">
-  <button type="button" className="org-action" aria-label={`Edit ${label}`} onClick={()=>launch(kind,item)}><Pencil size={15}/> Edit</button>
-  <button type="button" className="org-action org-danger" aria-label={`Delete ${label}`} onClick={()=>{setEdit(null);setRemoval({kind,id:item.id,name:label});setConfirm('');setReason('');setNotice(null)}}><Trash2 size={15}/> Delete</button>
+  <button type="button" className="org-action" aria-label={`Edit ${label}`} onClick={()=>launch(kind,item)}><Pencil size={15}/><span>Edit</span></button>
+  <button type="button" className="org-action org-danger" aria-label={`Delete ${label}`} onClick={()=>{setEdit(null);setRemoval({kind,id:item.id,name:label});setConfirm('');setReason('');setNotice(null)}}><Trash2 size={15}/><span>Delete</span></button>
  </div>;
  const empty=(text:string)=><p className="org-empty">{text}</p>;
  return <div className="org-workspace">

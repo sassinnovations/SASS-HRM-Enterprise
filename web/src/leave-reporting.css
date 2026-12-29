@@ -1,1 +1,15 @@
 .leave-reporting{min-width:0;max-width:100%}.leave-report-filters{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px;margin:14px 0}.leave-report-filters .field{flex:1 1 180px;min-width:0}.leave-report-filters .button-pair{flex-wrap:wrap}.leave-report-table{overflow:auto;max-width:100%;border:1px solid #dce5f1;border-radius:10px}.leave-report-table table{border-collapse:collapse;width:100%;min-width:780px}.leave-report-table th,.leave-report-table td{padding:12px;text-align:left;border-bottom:1px solid #e4ebf4}.leave-report-table th{background:#f1f5fb;white-space:nowrap}.leave-report-table td:nth-child(n+4),.leave-report-table th:nth-child(n+4){text-align:right;font-variant-numeric:tabular-nums}.leave-report-table small{display:block;color:#65768d;margin-top:4px}.leave-report-warning{color:#a82b30;font-weight:600}.leave-report-actions{align-items:center;flex-wrap:wrap;margin:12px 0}.leave-report-actions span{margin-right:auto;font-size:.85rem}
+
+.leave-report-table td.leave-review-history{min-width:10rem;text-align:left;overflow-wrap:anywhere}
+.leave-review-history summary{color:#454bb5;cursor:pointer;font-weight:600}
+.leave-review-history div+div,.leave-review-history summary+div{margin-top:.6rem}
+.leave-alert-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
+.notification-popover .leave-alert-actions{margin:0 0 .75rem 1rem}
+.notification-popover .leave-alert-actions button,.wc-alert-actions .leave-alert-actions button{
+ width:auto;min-width:5rem;display:inline-flex;align-items:center;justify-content:center;
+ padding:.45rem .8rem;border:1px solid #cbd3f2;border-radius:.5rem;background:#f1f3ff;color:#383eaf;
+ font-size:.85rem;font-weight:600;cursor:pointer;white-space:nowrap
+}
+.notification-popover .leave-alert-actions button:last-child,.wc-alert-actions .leave-alert-actions button:last-child{border-color:#f3d3d5;background:#fff6f6;color:#ad313d}
+.leave-alert-actions button:disabled{opacity:.55;cursor:default}
+.leave-alert-actions button:hover:enabled{filter:brightness(.96)}

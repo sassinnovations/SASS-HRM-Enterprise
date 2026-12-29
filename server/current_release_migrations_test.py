@@ -6,7 +6,8 @@ from mysql_backend import split_ddl
 from schema_audit import split_top_level
 ROOT=Path(__file__).resolve().parents[1]
 required,indexes,fks=check_file_package()
-assert (len(required),sum(map(len,required.values())),len(indexes),len(fks))==(311,2394,376,500)
+assert 'leave_request_id' in required['notifications']
+assert (len(required),sum(map(len,required.values())),len(indexes),len(fks))==(311,2395,377,500)
 retired=set().union(*(json.loads(p.read_text()) for p in (ROOT/'database').glob('PHASE*_RETIRED_TABLES.json')))
 assert len(retired)==69 and not retired & set(required)
 tables,_,_,order=sql_objects(SCHEMA.read_text())

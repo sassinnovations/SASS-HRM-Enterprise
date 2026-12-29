@@ -14,7 +14,7 @@ ai_knowledge_articles,Existing HRM schema,Yes,ai_copilot.py,Not established by s
 ai_knowledge_ingestion_jobs,Database foundation only,No,,Not established by schema audit
 ai_knowledge_scopes,Existing HRM schema,Yes,ai_copilot.py,Not established by schema audit
 announcements,Existing HRM schema,Yes,enterprise.py,Not established by schema audit
-archived_notifications,Existing HRM schema,Yes,"enterprise.py, workspace_v30.py",Not established by schema audit
+archived_notifications,Existing HRM schema,Yes,"enterprise.py, leave_rules.py, workspace_v30.py",Not established by schema audit
 asset_custody_acknowledgements,Existing HRM schema,Yes,operational_evidence.py,Not established by schema audit
 asset_disposal_approvals,Existing HRM schema,Yes,asset_inventory_controls.py,Not established by schema audit
 asset_inspections,Existing HRM schema,Yes,asset_management.py,Not established by schema audit
@@ -189,13 +189,13 @@ leave_entitlement_adjustment_requests,Existing HRM schema,Yes,lifecycle_complian
 leave_entitlements,Existing HRM schema,Yes,"ai_copilot.py, leave_reporting.py, leave_rules.py, main.py, mysql_backend.py, platform_plus.py",Not established by schema audit
 leave_request_approval_steps,Database foundation only,No,,Not established by schema audit
 leave_request_handover_items,Existing HRM schema,Yes,"feature_records.py, main.py",Not established by schema audit
-leave_requests,Existing HRM schema,Yes,"advanced.py, ai_copilot.py, data_quality_v38.py, enterprise.py, feature_records.py, followup_review_workflows.py, leave_reporting.py, leave_rules.py, main.py, operational_lifecycle.py, payroll_plus.py, platform_plus.py, report_quality_workflows.py, workflows_v07.py, workforce_planning_v36.py",Not established by schema audit
+leave_requests,Existing HRM schema,Yes,"advanced.py, ai_copilot.py, data_quality_v38.py, enterprise.py, feature_records.py, followup_review_workflows.py, leave_reporting.py, leave_rules.py, main.py, operational_lifecycle.py, payroll_plus.py, platform_plus.py, report_quality_workflows.py, workflows_v07.py, workforce_planning_v36.py, workspace_v30.py",Not established by schema audit
 leave_return_to_work_confirmations,Existing HRM schema,Yes,followup_review_workflows.py,Not established by schema audit
 leave_supporting_document_reviews,Existing HRM schema,Yes,"main.py, operational_lifecycle.py",Not established by schema audit
 login_attempts,Existing HRM schema,Yes,main.py,Not established by schema audit
 module_data_export_jobs,Database foundation only,No,,Not established by schema audit
 notification_delivery_attempts,Existing HRM schema,Yes,workflow_reminders_v35.py,Not established by schema audit
-notifications,Existing HRM schema,Yes,"ai_copilot.py, compensation_ops.py, culture_ops.py, culture_suite.py, enterprise.py, expense_management.py, main.py, performance_actions_v41.py, performance_growth_v40.py, performance_journal_v42.py, performance_v39.py, workflow_reminders_v35.py, workspace_v30.py",Not established by schema audit
+notifications,Existing HRM schema,Yes,"ai_copilot.py, compensation_ops.py, culture_ops.py, culture_suite.py, enterprise.py, expense_management.py, leave_rules.py, main.py, mysql_backend.py, performance_actions_v41.py, performance_growth_v40.py, performance_journal_v42.py, performance_v39.py, workflow_reminders_v35.py, workspace_v30.py",Not established by schema audit
 offboarding,Existing HRM schema,Yes,"advanced.py, enterprise.py, financial_exit_reviews.py, operational_evidence.py, talent_ops.py",Not established by schema audit
 offboarding_clearance,Existing HRM schema,Yes,"enterprise.py, talent_ops.py",Not established by schema audit
 official_work_detail_requests,Existing HRM schema,Yes,profile_v29.py,Not established by schema audit
