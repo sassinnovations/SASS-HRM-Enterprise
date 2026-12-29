@@ -14,7 +14,7 @@ export function leaveOverlaps(row:{start_date:string;end_date:string}, from:stri
   return (!from||row.end_date>=from)&&(!to||row.start_date<=to);
 }
 
-export function LeaveBalances({zone,active,requestYears=[],api}:{zone:string;active:string[];requestYears?:number[];api:Api}) {
+export function LeaveBalances({zone,active,requestYears=[],api,refreshKey}:{refreshKey?:string;zone:string;active:string[];requestYears?:number[];api:Api}) {
   const current = Number(leaveDateInZone(zone).slice(0,4));
   const [selected,setSelected]=useState<number|null>(null);
   const year=selected??current;
@@ -29,7 +29,7 @@ export function LeaveBalances({zone,active,requestYears=[],api}:{zone:string;act
     } catch {
       if(id===seq.current)setLoad({year,error:'Could not load your leave balances.'});
     }
-  },[api,year]);
+  },[api,year,refreshKey]);
   useEffect(()=>{void refresh();return ()=>{seq.current++}},[refresh]);
   useRefreshData(refresh);
   const result=load?.year===year?load:undefined;

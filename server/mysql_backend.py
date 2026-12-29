@@ -75,6 +75,12 @@ def install_schema(connection):
                         if cur.fetchone()['n']:
                             continue
                     cur.execute(statement)
+                    # Upgrade existing installations before the leave inbox index is created.
+                    if re.match(r'CREATE TABLE IF NOT EXISTS notifications\s*\(',statement,re.I):
+                        cur.execute("SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() "
+                                    "AND table_name='notifications' AND column_name='leave_request_id'")
+                        if not cur.fetchone():
+                            cur.execute('ALTER TABLE notifications ADD COLUMN leave_request_id BIGINT NULL')
                 # Older installations retain the same names and allowances.
                 from leave_rules import CATEGORY_COLUMNS
                 cur.execute("SELECT column_name AS name FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='leave_entitlements'")

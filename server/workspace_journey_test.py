@@ -65,6 +65,11 @@ with tempfile.TemporaryDirectory() as temp:
         assert request('GET',history+'&status=active',employee).json()['total']==1
         assert request('GET',inbox,employee).json()['unread_count']==0
 
+        queue=request('GET',inbox,mgr).json()
+        assert queue['unread_count']==1 and len(queue['items'])==1
+        review=queue['items'][0]
+        assert review['leave_request_id']==leave_id and review['leave_status']=='Pending'
+        assert 'PRIVATE QA leave reason' not in review['body']
         request('POST',f'/leave/{leave_id}/decision',other,{'decision':'Approved'},403)
         request('POST',f'/leave/{leave_id}/decision',mgr,{'decision':'Approved'})
         assert request('GET',cal,employee).json()[0]['status']=='Approved'
@@ -82,7 +87,13 @@ with tempfile.TemporaryDirectory() as temp:
 
         notices=request('GET',inbox+'?filter=unread',employee).json()
         notice=notices['items'][0]
-        assert notices['unread_count']==1 and notice['title']=='Leave request updated'
+        assert notices['unread_count']==1 and len(notices['items'])==1
+        assert notice['title']==f'Leave request #{leave_id} approved'
+        assert notice['leave_request_id']==leave_id and notice['leave_status']=='Approved'
+        assert 'approved by Mgr (reporting manager)' in notice['body']
+        assert 'PRIVATE QA leave reason' not in notice['body']
+        handled=request('GET',inbox,mgr).json()
+        assert handled['items']==[] and handled['unread_count']==0
         assert request('GET',inbox,other).json()['items']==[]
         request('POST',f'{inbox}/{notice["id"]}/archive',employee)
         assert request('GET',inbox,employee).json()['unread_count']==0

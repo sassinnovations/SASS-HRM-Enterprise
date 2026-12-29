@@ -23,9 +23,11 @@ export const parseSettingNumber=(value:string)=>value.trim()===''?NaN:Number(val
 export const displaySettingNumber=(value:number)=>Number.isFinite(value)?value:'';
 
 type Options<T>={defaults:T;read:()=>Promise<SettingsSnapshot<T>>;write:(form:T)=>Promise<SettingsSnapshot<T>>;
- enabled?:boolean;canSave?:boolean;validate:(value:T)=>boolean;success:string};
+ enabled?:boolean;canSave?:boolean;validate:(value:T)=>boolean;success:string;
+ confirmUnchanged?:boolean;persistDefaults?:boolean};
 
-export function useModuleSettings<T extends Flat<T>>({defaults,read,write,enabled=true,canSave=true,validate,success}:Options<T>){
+export function useModuleSettings<T extends Flat<T>>({defaults,read,write,enabled=true,canSave=true,validate,success,
+ confirmUnchanged=false,persistDefaults=false}:Options<T>){
  const [saved,setSaved]=useState<SettingsSnapshot<T>|null>(null);
  const [base,setBase]=useState<T|null>(null);
  const [form,setForm]=useState(defaults);
@@ -61,7 +63,7 @@ export function useModuleSettings<T extends Flat<T>>({defaults,read,write,enable
   setForm(saved.settings);setBase(null);setNotice('');
  };
  const submit=async()=>{
-  if(!enabled||!canSave||!saved||!dirty||invalid||blocked||loading||conflicts.length||writeLock.current)return;
+  if(!enabled||!canSave||!saved||(!dirty&&!confirmUnchanged)||invalid||blocked||loading||conflicts.length||writeLock.current)return;
   const id=++version.current;writeLock.current=true;setSaving(true);setError('');setNotice('');
   try {
    const latest=await read(); // Compare with persisted values immediately before writing.
@@ -70,9 +72,15 @@ export function useModuleSettings<T extends Flat<T>>({defaults,read,write,enable
    const merged=mergeSettings(draftBase,form,latest.settings);
    if(merged.conflicts.length){setError('Settings changed on the server. Discard or reconcile your draft before saving.');return;}
    if(!validate(merged.settings)){setError('Review the current values before saving.');return;}
-   const persisted=changedSettings(latest.settings,merged.settings).length?await write(merged.settings):latest;
+   // A displayed default may have no stored row yet. Re-check before the first save.
+   const needsWrite=changedSettings(latest.settings,merged.settings).length>0||
+    (persistDefaults&&latest.source==='defaults');
+   const persisted=needsWrite?await write(merged.settings):latest;
    if(version.current!==id)return;
-   setSaved(persisted);setForm(persisted.settings);setBase(null);setBlocked(false);setNotice(success);
+   setSaved(persisted);setForm(persisted.settings);setBase(null);setBlocked(false);
+   if(confirmUnchanged&&!dirty&&!needsWrite){
+    setNotice(changedSettings(form,latest.settings).length?'Newer saved values loaded. Review the updated fields.':'All changes are already saved.');
+   }else setNotice(success);
   }catch(e){if(version.current===id){setBlocked(true);setError(`${(e as Error).message} Refresh data before retrying; the server may have saved the change.`)}}
   finally{writeLock.current=false;setSaving(false)}
  };

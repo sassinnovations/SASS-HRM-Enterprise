@@ -67,13 +67,19 @@ def init_enterprise():
         CREATE TABLE IF NOT EXISTS documents (id INTEGER PRIMARY KEY,employee_id INTEGER NOT NULL,title TEXT NOT NULL,document_type TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Pending',created_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS offboarding (id INTEGER PRIMARY KEY,employee_id INTEGER NOT NULL,last_working_day TEXT NOT NULL,reason TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Requested',created_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS expenses (id INTEGER PRIMARY KEY,employee_id INTEGER NOT NULL,title TEXT NOT NULL,amount REAL NOT NULL,currency TEXT NOT NULL DEFAULT 'INR',category TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Pending',created_at TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY,employee_id INTEGER NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,is_read INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY,employee_id INTEGER NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,is_read INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL,leave_request_id INTEGER);
         CREATE INDEX IF NOT EXISTS idx_tickets_employee ON tickets(employee_id);
         CREATE INDEX IF NOT EXISTS idx_goals_employee ON goals(employee_id);
         CREATE INDEX IF NOT EXISTS idx_onboarding_employee ON onboarding(employee_id);
         CREATE INDEX IF NOT EXISTS idx_expenses_employee ON expenses(employee_id);
         CREATE INDEX IF NOT EXISTS idx_notifications_employee ON notifications(employee_id);
         ''')
+
+        if DB_ENGINE=='sqlite':
+            if 'leave_request_id' not in {r['name'] for r in c.execute('PRAGMA table_info(notifications)').fetchall()}:
+                c.execute('ALTER TABLE notifications ADD COLUMN leave_request_id INTEGER')
+            c.execute('CREATE INDEX IF NOT EXISTS idx_notifications_leave ON notifications(leave_request_id)')
+
 
 class DeptIn(BaseModel):
     name: str=Field(min_length=2,max_length=80)
@@ -569,6 +575,11 @@ def update_employee(employee_id:int,body:EmployeePatch,user=Depends(require_hr))
             # Also covers a competing edit after preflight duplicate checks. MySQL
             # adapter maps duplicate-key failures to sqlite3.IntegrityError.
             raise HTTPException(409,'Employee code or email already belongs to another account') from exc
+        if 'manager_id' in next_values or 'name' in next_values:
+            from leave_rules import sync_leave_review
+            pending=c.execute("SELECT id FROM leave_requests WHERE employee_id=? AND status='Pending'"+lock_clause(DB_ENGINE),(employee_id,)).fetchall()
+            for request in pending:
+                sync_leave_review(c,request['id'],DB_ENGINE)
         detail='Fields changed: '+','.join(next_values)
         if 'code' in next_values: detail+=f'; Staff code: {old["code"]} -> {next_values["code"]}'
         if reason: detail+='; Reason: '+reason

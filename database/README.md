@@ -1,4 +1,4 @@
-# Current schema: Phase 66 — 311 tables, 2,394 columns
+# Current schema: Phase 66 — 311 tables, 2,395 columns
 
 For existing installations, follow [the targeted cleanup and backup instructions](../docs/PHASE66_CLEANUP.md). New installations use the current cleaned schema. All descriptions below are historical; counts and retired-feature additions may differ from the current source.
 

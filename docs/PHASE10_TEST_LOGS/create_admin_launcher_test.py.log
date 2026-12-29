@@ -1,3 +1,0 @@
-Target database: test_database
-Target database: test_database
-PASS Docker launcher: readiness command, terminal safety, engine/scope, lock, and input handling.

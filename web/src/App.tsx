@@ -760,6 +760,33 @@ function App(){
   document.addEventListener('visibilitychange',refreshVisible);
   return()=>{window.clearInterval(timer);window.removeEventListener('focus',refreshVisible);document.removeEventListener('visibilitychange',refreshVisible)};
  },[signedInAccount,refreshInboxBell]);
+ // Refresh open leave views on the same focus and visibility cycle as the inbox.
+ useEffect(()=>{
+  if(!signedInAccount||(page!=='leave'&&!(page==='approvals'&&management)))return;
+  const source=page;
+  let sequence=0;
+  const sync=async()=>{
+   const token=sessionStorage.getItem('sass_token');
+   if(!token||writeInFlight.current||document.visibilityState==='hidden')return;
+   const version=dataRefreshSequence.current, request=++sequence;
+   const current=()=>request===sequence&&version===dataRefreshSequence.current&&
+    token===sessionStorage.getItem('sass_token')&&!writeInFlight.current;
+   try{
+    const rows=await req<Rec[]>(entities[source]);
+    if(!current())return;
+    if(!isExpectedWorkspacePayload(source,rows))throw new Error('Unexpected leave response');
+    setData(prev=>({...prev,[source]:rows}));
+    setLoadFailures(prev=>prev.includes(source)?prev.filter(key=>key!==source):prev);
+   }catch(error){
+    if(!current())return;
+    if(shouldDiscardWorkspaceSource(error))setData(prev=>({...prev,[source]:[]}));
+    setLoadFailures(prev=>prev.includes(source)?prev:[...prev,source]);
+   }
+  };
+  void sync();
+  window.addEventListener(INBOX_CHANGED_EVENT,sync);
+  return()=>{sequence++;window.removeEventListener(INBOX_CHANGED_EVENT,sync)};
+ },[signedInAccount,page,management]);
  const rowsFor=(key:string)=>{const value=data[key];return Array.isArray(value)?value.filter((row):row is Rec=>!!row&&typeof row==='object'):[]};
  const scoped=(arr:Rec[])=>{const rows=Array.isArray(arr)?arr.filter(row=>!!row&&typeof row==='object'):[];return !search?rows:rows.filter(r=>Object.values(r).some(v=>String(v??'').toLowerCase().includes(search.toLowerCase())))};
  const notify=(text:string,type:'success'|'error'='success')=>setToast({type,text});
@@ -798,6 +825,20 @@ function App(){
    }
   }
   finally{if(writeInFlight.current===transaction){writeInFlight.current=null;setBusy(false)}}
+ };
+ const leaveNoticeActions=(item:Rec,disabled:boolean)=>{
+  if(!management||item.leave_status!=='Pending'||!item.leave_request_id||item.is_archived)return null;
+  const review=(decision:'Approved'|'Rejected')=>{
+   const label=decision==='Approved'?'Approve':'Reject';
+   setNotificationsOpen(false);
+   setDialog({title:label+' leave request #'+item.leave_request_id,description:item.body,
+    path:`/leave/${item.leave_request_id}/decision`,method:'POST',fields:[],
+    fixed:{decision,notification_id:item.id},submitLabel:label,success:'Leave '+decision.toLowerCase()+'. Employee notified.'});
+  };
+  return <div className="leave-alert-actions">
+   <button type="button" disabled={busy||disabled} onClick={()=>review('Approved')}>Approve</button>
+   <button type="button" disabled={busy||disabled} onClick={()=>review('Rejected')}>Reject</button>
+  </div>;
  };
  const open=(title:string,path:string,fields:Field[],description='',method='POST',fixed?:Rec)=>setDialog({title,path,fields,description,method,fixed});
  const askUpdate=(path:string,key:string,value:string|number,msg='Updated successfully')=>action(path,'PATCH',{[key]:value},msg);
@@ -1080,7 +1121,7 @@ function App(){
   <div className="side-bottom"><div className="side-profile"><AccountAvatar name={person.name} color={person.avatar_color}/><div><strong>{person.name}</strong><small>{person.role==='admin'?'HR Administrator':titleCase(person.role)}</small></div><button aria-label="Sign out" title="Sign out" onClick={signOut}><LogOut size={17}/></button></div></div>
  </aside>
  {mobileMenu&&<button aria-label="Close navigation" className="mobile-backdrop" onClick={()=>setMobileMenu(false)}/>}
- <div className="main-area"><header className="topbar"><div className="breadcrumb"><button className="mobile-toggle" aria-label="Open menu" onClick={()=>setMobileMenu(true)}><Menu size={21}/></button><a href={pageUrl('dashboard')} className="sass-breadcrumb-link" onClick={e=>{if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();setActive('dashboard')}}>Workspace</a><ChevronRight size={15}/><strong>{title}</strong></div><div className="top-actions"><button type="button" className="sass-search-top-link" title="Find HR records" onClick={()=>setActive('globalsearch')}><Search size={16}/><span>Find records</span></button><button type="button" className="sass-refresh-workspace" aria-label="Refresh data" aria-busy={loadingData} title="Refresh data for this page and the workspace" onClick={()=>void refreshCurrentPage()} disabled={loadingData}><Activity size={16}/><span>Refresh data</span></button><span className="top-date"><CalendarDays size={16}/>{new Date().toLocaleDateString('en-IN',{month:'short',day:'numeric',year:'numeric'})}</span><div className="notifications-wrap"><button className="icon-button notification-button" aria-label="Notifications" aria-expanded={notificationsOpen} aria-controls="sass-notification-popover" onClick={()=>{if(!notificationsOpen)void refreshInboxBell();setNotificationsOpen(!notificationsOpen)}}><Bell size={19}/>{unread>0&&<span className="notification-indicator"/>}</button>{notificationsOpen&&<div id="sass-notification-popover" className="notification-popover" aria-label="Recent notifications"><h3>Notifications</h3><button type="button" onClick={()=>setActive('inbox')}><span><strong>Open notification inbox →</strong><small>Manage all, unread and archived alerts</small></span></button>{bellState==='failed'&&<><p role="alert">Could not refresh notifications.</p><button type="button" onClick={()=>void refreshInboxBell()}>Retry notifications</button></>}{rowsFor('notifications').length?rowsFor('notifications').map(n=><button key={n.id} disabled={busy||bellState==='failed'} onClick={()=>action(`/notifications/${n.id}/read`,'PATCH',undefined,'Notification marked read')}><span className={`notification-dot ${n.is_read?'read':''}`}/><span><strong>{n.title}</strong><small>{n.body}</small></span></button>):bellState==='ready'?<p>You're all caught up.</p>:bellState==='loading'?<p role="status">Loading notifications…</p>:null}</div>}</div><div className="top-divider"/><button type="button" className="profile-top-button" title="Open my profile" aria-label="Open my profile" onClick={()=>setActive('profile')}><AccountAvatar name={person.name} color={person.avatar_color}/></button></div></header>
+ <div className="main-area"><header className="topbar"><div className="breadcrumb"><button className="mobile-toggle" aria-label="Open menu" onClick={()=>setMobileMenu(true)}><Menu size={21}/></button><a href={pageUrl('dashboard')} className="sass-breadcrumb-link" onClick={e=>{if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();setActive('dashboard')}}>Workspace</a><ChevronRight size={15}/><strong>{title}</strong></div><div className="top-actions"><button type="button" className="sass-search-top-link" title="Find HR records" onClick={()=>setActive('globalsearch')}><Search size={16}/><span>Find records</span></button><button type="button" className="sass-refresh-workspace" aria-label="Refresh data" aria-busy={loadingData} title="Refresh data for this page and the workspace" onClick={()=>void refreshCurrentPage()} disabled={loadingData}><Activity size={16}/><span>Refresh data</span></button><span className="top-date"><CalendarDays size={16}/>{new Date().toLocaleDateString('en-IN',{month:'short',day:'numeric',year:'numeric'})}</span><div className="notifications-wrap"><button className="icon-button notification-button" aria-label="Notifications" aria-expanded={notificationsOpen} aria-controls="sass-notification-popover" onClick={()=>{if(!notificationsOpen)void refreshInboxBell();setNotificationsOpen(!notificationsOpen)}}><Bell size={19}/>{unread>0&&<span className="notification-indicator"/>}</button>{notificationsOpen&&<div id="sass-notification-popover" className="notification-popover" aria-label="Recent notifications"><h3>Notifications</h3><button type="button" onClick={()=>setActive('inbox')}><span><strong>Open notification inbox →</strong><small>Manage all, unread and archived alerts</small></span></button>{bellState==='failed'&&<><p role="alert">Could not refresh notifications.</p><button type="button" onClick={()=>void refreshInboxBell()}>Retry notifications</button></>}{rowsFor('notifications').length?rowsFor('notifications').map(n=><div key={n.id}><button disabled={busy||bellState==='failed'} onClick={()=>action(`/notifications/${n.id}/read`,'PATCH',undefined,'Notification marked read')}><span className={`notification-dot ${n.is_read?'read':''}`}/><span><strong>{n.title}</strong><small>{n.body}</small></span></button>{leaveNoticeActions(n,bellState==='failed')}</div>):bellState==='ready'?<p>You're all caught up.</p>:bellState==='loading'?<p role="status">Loading notifications…</p>:null}</div>}</div><div className="top-divider"/><button type="button" className="profile-top-button" title="Open my profile" aria-label="Open my profile" onClick={()=>setActive('profile')}><AccountAvatar name={person.name} color={person.avatar_color}/></button></div></header>
  <main className="content" ref={contentRef} id="hrm-main-content"><div className="page-content" key={page} data-hrm-page={page}>
  {connectionIssue&&<div className="data-error-banner sass-connectivity-warning" role="alert"><CircleHelp size={18}/><span>Cannot reach the API reliably. Saved records may be out of date. Verify Docker and MySQL are running; use the single Refresh data button when the connection returns. Do not re-submit a form until its previous result is confirmed.</span></div>}
  {lastSync&&<div className="sass-sync-note" role="status">Workspace last checked at {lastSync}{loadFailures.length>0?' · Some sources need attention':''}</div>}
@@ -1102,7 +1143,7 @@ function App(){
  {page==='reminders'&&<WorkflowReminders isHR={isHR} navigate={setActive}/>}
  {page==='coverage'&&<LeaveCoveragePlanner isHR={isHR} zone={leaveZone??'UTC'}/>}
  {page==='tasktemplates'&&management&&<HRTaskTemplates isHR={isHR} userId={Number(person.id)} employees={rowsFor('employees').map(e=>({id:Number(e.id),name:String(e.name),department:String(e.department||''),manager_id:e.manager_id?Number(e.manager_id):undefined,account_active:e.account_active}))}/>} 
- {(['workcenter','inbox','workflowsettings'] as const).includes(page as any)&&<WorkspaceControl key={'workspacecontrol-'+page} mode={page as 'workcenter'|'inbox'|'workflowsettings'} isHR={isHR} navigate={setActive} onInboxChanged={refreshInboxBell}/>}
+ {(['workcenter','inbox','workflowsettings'] as const).includes(page as any)&&<WorkspaceControl key={'workspacecontrol-'+page} mode={page as 'workcenter'|'inbox'|'workflowsettings'} isHR={isHR} navigate={setActive} onInboxChanged={refreshInboxBell} leaveActions={leaveNoticeActions}/>}
  {(['growthplans','feedbackrequests'] as const).includes(page as any)&&<PerformanceGrowth page={page as 'growthplans'|'feedbackrequests'} userId={Number(person.id)} role={String(person.role)} employees={rowsFor('employees').map(e=>({id:Number(e.id),name:String(e.name),manager_id:e.manager_id?Number(e.manager_id):undefined,account_active:e.account_active}))} navigate={setActive}/>}
  {(['evidence','goaljournal'] as const).includes(page as any)&&<PerformanceJournal page={page as 'evidence'|'goaljournal'} userId={Number(person.id)} role={String(person.role)} navigate={setActive}/>}
  {(['followups','reviewprogress'] as const).includes(page as any)&&<PerformanceFollowups page={page as 'followups'|'reviewprogress'} userId={Number(person.id)} role={String(person.role)} employees={rowsFor('employees').map(e=>({id:Number(e.id),name:String(e.name),manager_id:e.manager_id?Number(e.manager_id):undefined,account_active:e.account_active}))} navigate={setActive}/>}
@@ -1121,8 +1162,8 @@ function App(){
    right={<Button onClick={makeLeave} disabled={!activeLeaveCategories.length||!leaveZone||loadFailures.includes('entitlements')}><Plus size={16}/> Request leave</Button>}/>
   <p className="helper-note">{leaveZone?`Leave dates use ${leaveZone}. Leave is counted in calendar days.`:'Organization time zone not available yet. Use Refresh data if it does not load.'}</p>
   {loadFailures.includes('entitlements')?<p role="alert">Leave categories could not be refreshed. Use Refresh data before submitting.</p>:!loadingData&&!activeLeaveCategories.length&&<p className="helper-note">No active leave categories. {isHR?'Add or restore a category in Leave settings below.':'Ask HR to configure a leave category.'}</p>}
-  {leaveZone&&!loadFailures.includes('entitlements')&&<LeaveBalances key={person.id} zone={leaveZone} active={activeLeaveCategories.map(r=>String(r.leave_type))} requestYears={rowsFor('leave').filter(r=>r.employee_id===person.id).map(r=>Number(String(r.start_date).slice(0,4)))} api={req}/>}
-  {management&&leaveZone&&<LeaveReporting api={req} zone={leaveZone} categories={rowsFor('entitlements').map(r=>String(r.leave_type))} download={downloadProtectedCSV} refreshKey={JSON.stringify([rowsFor('leave').map(r=>[r.id,r.status,r.days,r.leave_type,r.start_date,r.end_date]),rowsFor('entitlements').map(r=>[r.leave_type,r.days,r.active])])}/>}
+  {leaveZone&&!loadFailures.includes('entitlements')&&<LeaveBalances key={person.id} refreshKey={JSON.stringify(rowsFor('leave').filter(r=>r.employee_id===person.id&&r.status==='Approved').map(r=>[r.id,r.days,r.leave_type,r.start_date]))} zone={leaveZone} active={activeLeaveCategories.map(r=>String(r.leave_type))} requestYears={rowsFor('leave').filter(r=>r.employee_id===person.id).map(r=>Number(String(r.start_date).slice(0,4)))} api={req}/>}
+  {management&&leaveZone&&<LeaveReporting requests={rowsFor('leave')} api={req} zone={leaveZone} categories={rowsFor('entitlements').map(r=>String(r.leave_type))} download={downloadProtectedCSV} refreshKey={JSON.stringify([rowsFor('leave').map(r=>[r.id,r.status,r.days,r.leave_type,r.start_date,r.end_date]),rowsFor('entitlements').map(r=>[r.leave_type,r.days,r.active])])}/>}
   {activeLeaveCategories.length>0&&<details className="leave-rule-summary"><summary>View available leave categories and rules</summary><ul>
    {activeLeaveCategories.map(r=><li key={r.leave_type}><strong>{r.leave_type}</strong> · {r.days} days per year · up to {r.max_days??30} days per request{r.notice_days?` · ${r.notice_days} days’ notice`:''}{r.description&&<div>{r.description}</div>}</li>)}
   </ul></details>}
@@ -1134,7 +1175,9 @@ function App(){
     <label className="field">Overlaps dates to<input type="date" min={leaveAfter||undefined} value={leaveBefore} onChange={e=>setLeaveBefore(e.target.value)}/></label>
     <Button variant="outline" onClick={()=>{setLeaveStatus('All statuses');setLeaveFilterCategory('');setLeaveAfter('');setLeaveBefore('')}}>Reset filters</Button>
    </div>
-   {leaveAfter&&leaveBefore&&leaveAfter>leaveBefore?<p role="alert">The end of the filter window cannot be before its start.</p>:<Table rows={scoped(filteredLeaveRows)} allCount={rowsFor('leave').length} emptyLabel={rowsFor('leave').length?'No matching leave requests':'No leave requests yet'} cols={[col('employee_name','Employee',r=><strong>{r.employee_name}</strong>),col('leave_type','Category'),col('start_date','From',r=>fmt(r.start_date)),col('end_date','To',r=>fmt(r.end_date)),col('days','Days'),col('status','Status',r=><Badge value={r.status}/>)]}
+   {leaveAfter&&leaveBefore&&leaveAfter>leaveBefore?<p role="alert">The end of the filter window cannot be before its start.</p>:<Table rows={scoped(filteredLeaveRows)} allCount={rowsFor('leave').length} emptyLabel={rowsFor('leave').length?'No matching leave requests':'No leave requests yet'} cols={[col('employee_name','Employee',r=><strong>{r.employee_name}</strong>),col('leave_type','Category'),col('start_date','From',r=>fmt(r.start_date)),col('end_date','To',r=>fmt(r.end_date)),col('days','Days'),col('status','Status',r=><Badge value={r.status}/>),col('decided_by_name','Reviewer',r=>r.status==='Pending'?
+     'Awaiting '+(r.reporting_manager_name||'HR review'):r.decided_by_name?
+     r.status+' by '+r.decided_by_name:'—')]}
     actions={r=>{
      const own=r.employee_id===person.id;
      const canManage=own||isHR;

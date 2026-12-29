@@ -8,7 +8,7 @@ import re
 import mysql_backend
 
 expected, indexes, relations = check_file_package()
-assert len(expected) == 311 and sum(map(len, expected.values())) == 2394
+assert len(expected) == 311 and sum(map(len, expected.values())) == 2395
 assert 'deleted_at' in expected['documents']
 schema_tables, schema_indexes, schema_relations, order = sql_objects(SCHEMA.read_text())
 assert set(schema_tables) == set(expected)

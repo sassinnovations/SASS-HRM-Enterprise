@@ -1,4 +1,5 @@
-import {useId, useMemo, useState} from 'react';
+import {useId, useMemo, useRef, useState} from 'react';
+import {Search, X} from 'lucide-react';
 import type {CSSProperties} from 'react';
 import catalog from './iana-timezones.json';
 import './timezone-picker.css';
@@ -11,11 +12,19 @@ const entries = catalog.zones.map(id => {
 });
 const known = new Set(catalog.zones);
 
-export function TimezonePicker({label='Timezone (IANA)', value, onChange, controlStyle, className='', includeBrowserTime=false,disabled=false}: {
- label?:string; value:string; onChange:(value:string)=>void; controlStyle?:CSSProperties; className?:string; includeBrowserTime?:boolean; disabled?:boolean;
+export function TimezonePicker({label='Timezone (IANA)', value, onChange, controlStyle, className='', includeBrowserTime=false,disabled=false,compact=false}: {
+ label?:string; value:string; onChange:(value:string)=>void; controlStyle?:CSSProperties; className?:string; includeBrowserTime?:boolean; disabled?:boolean; compact?:boolean;
 }) {
  const id = useId();
  const [query, setQuery] = useState('');
+ const [searchOpen,setSearchOpen]=useState(false);
+ const trigger=useRef<HTMLButtonElement>(null);
+ const showSearch=!compact||searchOpen;
+ function closeSearch(){
+  setQuery('');
+  setSearchOpen(false);
+  trigger.current?.focus();
+ }
  const words = normalize(query).split(/\s+/).filter(Boolean);
  const groups = useMemo(() => {
   const parts = normalize(query).split(/\s+/).filter(Boolean);
@@ -30,13 +39,19 @@ export function TimezonePicker({label='Timezone (IANA)', value, onChange, contro
  }, [query]);
  const matches = [...groups.values()].reduce((count, ids)=>count+ids.length,0);
  const extra = value && !(includeBrowserTime && value==='local') && (!known.has(value) || !words.every(word => normalize(value).includes(word)));
- return <div className={`timezone-picker ${className}`.trim()}>
+ const search=showSearch&&<input disabled={disabled} type="search" aria-label={`Search ${label.toLowerCase()}`} placeholder="Search by region or city"
+   value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{
+    if(compact&&e.key==='Escape'){e.preventDefault();closeSearch()}
+    if(e.key==='Enter'){
+     e.preventDefault();
+     if(compact&&matches===1){onChange([...groups.values()][0][0]);closeSearch()}
+    }
+   }} aria-describedby={`${id}-matches`} autoFocus={compact} autoComplete="off" style={controlStyle}/>;
+ return <div className={`timezone-picker ${compact?'timezone-compact':''} ${className}`.trim()}>
   <label htmlFor={id} className="timezone-picker-label">{label}</label>
-  <input disabled={disabled} type="search" aria-label={`Search ${label.toLowerCase()}`} placeholder="Search by region or city"
-   value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')e.preventDefault()}}
-   autoComplete="off" style={controlStyle}/>
-  <select disabled={disabled} id={id} value={value} required aria-describedby={`${id}-matches`} style={controlStyle}
-   onChange={e=>{onChange(e.target.value);setQuery('')}}>
+  {!compact&&search}
+  <select disabled={disabled} id={id} value={value} required aria-describedby={showSearch?`${id}-matches`:undefined} style={controlStyle}
+   onChange={e=>{onChange(e.target.value);setQuery('');setSearchOpen(false)}}>
    <option value="" disabled>Select a time zone</option>
    {includeBrowserTime&&<option value="local">Browser time zone</option>}
    {extra&&<option value={value}>{value} (current)</option>}
@@ -44,6 +59,10 @@ export function TimezonePicker({label='Timezone (IANA)', value, onChange, contro
     {zones.map(zone=><option value={zone} key={zone}>{zone}</option>)}
    </optgroup>)}
   </select>
-  <small id={`${id}-matches`} role="status">{!matches?'No time zones match your search.':`${matches} time zones available`}</small>
+  {compact&&<button type="button" className="icon-button" ref={trigger} aria-expanded={searchOpen} disabled={disabled}
+   aria-label={searchOpen?'Close time zone search':'Search time zones'} title={searchOpen?'Close time zone search':'Search time zones'}
+   onClick={()=>searchOpen?closeSearch():setSearchOpen(true)}>{searchOpen?<X size={16}/>:<Search size={16}/>}</button>}
+  {compact&&search}
+  {showSearch&&<small id={`${id}-matches`} role="status">{!matches?'No time zones match your search.':compact&&matches===1?'Press Enter to select '+[...groups.values()][0][0]:`${matches} time zones available`}</small>}
  </div>;
 }

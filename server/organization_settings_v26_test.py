@@ -40,6 +40,10 @@ with tempfile.TemporaryDirectory() as folder:
         offices=c.get(office_url,headers=hdr).json()
         assert len(offices)==1 and offices[0]['name']==office['name']
         office_id=offices[0]['id']
+        # The admin has only the city in HRIS. A sole active office matches it.
+        assert offices[0]['employee_count']==1
+        assert c.put(f'{office_url}/{office_id}',headers=hdr,json={**office,'city':'Dover'}).status_code==409
+        assert c.put(f'{office_url}/{office_id}',headers=hdr,json={**office,'is_active':False}).status_code==409
         update=c.put(f'{office_url}/{office_id}',headers=hdr,json={**office,'address':'Kondapur'})
         assert update.status_code==200,update.text
         assert c.put(f'{office_url}/9999',headers=hdr,json=office).status_code==404
@@ -62,3 +66,30 @@ with tempfile.TemporaryDirectory() as folder:
         assert 'organization.preferences.updated' in actions
         assert 'organization.office.created' in actions and 'organization.office.updated' in actions
         print('PASS: persisted preferences, office CRUD, validation, no duplicate codes/names, employee protection, role restrictions, auditing')
+
+        def offices_by_code():
+            return {o['code']:o for o in c.get(office_url,headers=hdr).json()}
+
+        # One name and one city reference. Inactive offices never capture a city.
+        assert offices_by_code()['HYD-01']['employee_count']==2
+        second={**office,'code':'HYD-02','name':'Other campus','is_active':False}
+        assert c.post(office_url,headers=hdr,json=second).status_code==201
+        current=offices_by_code()
+        assert current['HYD-01']['employee_count']==2 and current['HYD-02']['employee_count']==0
+        other_id=current['HYD-02']['id']
+        second['is_active']=True
+        assert c.put(f'{office_url}/{other_id}',headers=hdr,json=second).status_code==200
+        current=offices_by_code()
+        assert current['HYD-01']['employee_count']==1 and current['HYD-02']['employee_count']==0
+        assert all(row['unresolved_city_count']==1 for row in current.values())
+        with main.db() as db:
+            db.execute("UPDATE employees SET location='  hyd-02 ' WHERE code='HR002'")
+        current=offices_by_code()
+        assert all(row['employee_count']==1 and row['unresolved_city_count']==0 for row in current.values())
+        assert c.put(f'{office_url}/{other_id}',headers=hdr,json={**second,'code':'HYD-03'}).status_code==409
+        assert c.request('DELETE',f'{office_url}/{other_id}',headers=hdr,
+                         json={'confirm':'DELETE','reason':'Testing code protection'}).status_code==409
+        with main.db() as db:
+            db.execute("UPDATE employees SET location='Hyderabad North' WHERE code='HR002'")
+        assert sum(row['employee_count'] for row in offices_by_code().values())==1
+        print('PASS: city fallback, multiple offices, exact name and code, no partial matches, occupied office guards')

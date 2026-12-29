@@ -1,5 +1,5 @@
 """Shared validation and write locking for the existing leave workflow."""
-from datetime import datetime
+from datetime import datetime, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from types import MappingProxyType
 
@@ -112,3 +112,42 @@ def check_overlap(conn, employee_id, body, exclude_id=0):
         AND status IN ('Pending','Approved') AND start_date<=? AND end_date>=? LIMIT 1''',
         (employee_id, exclude_id, body.end_date.isoformat(), body.start_date.isoformat())).fetchone():
         raise HTTPException(409, 'Overlapping leave request exists')
+
+
+def clear_leave_review(conn, leave_id, keep_id=None):
+    """Remove only this request's old inbox items, including any archive links."""
+    query = 'SELECT id FROM notifications WHERE leave_request_id=?'
+    params = [leave_id]
+    if keep_id is not None:
+        query += ' AND id<>?'
+        params.append(keep_id)
+    conn.execute('DELETE FROM archived_notifications WHERE notification_id IN (' + query + ')', params)
+    conn.execute(query.replace('SELECT id FROM', 'DELETE FROM'), params)
+
+
+def sync_leave_review(conn, leave_id, engine, renew=False):
+    """Link one pending alert to the current direct manager in the leave transaction."""
+    row = conn.execute("""SELECT l.start_date,l.end_date,l.leave_type,l.days,e.name,e.code,
+            m.id AS recipient FROM leave_requests l JOIN employees e ON e.id=l.employee_id
+            LEFT JOIN employees m ON m.id=e.manager_id AND m.id<>e.id
+            AND m.account_active=1 AND m.account_deleted_at IS NULL AND m.role IN ('manager','admin')
+            WHERE l.id=? AND l.status='Pending'""" + lock_clause(engine), (leave_id,)).fetchone()
+    if not row:
+        return
+    if row['recipient'] is None:
+        # Requests without an eligible manager remain in the existing HR approval queue.
+        clear_leave_review(conn, leave_id)
+        return
+    title = f"Leave approval requested · #{leave_id}"
+    message = (f"{row['name']} ({row['code']}) requested {row['leave_type']} "
+               f"from {row['start_date']} to {row['end_date']} "
+               f"({row['days']} {'day' if row['days']==1 else 'days'}).")
+    if not renew:
+        current = conn.execute('SELECT employee_id,body FROM notifications WHERE leave_request_id=?'
+                               + lock_clause(engine), (leave_id,)).fetchall()
+        if len(current)==1 and current[0]['employee_id']==row['recipient'] and current[0]['body']==message:
+            return
+    alert = conn.execute('''INSERT INTO notifications(employee_id,title,body,created_at,leave_request_id)
+                            VALUES(?,?,?,?,?)''',
+                         (row['recipient'], title, message, datetime.now(timezone.utc).isoformat(), leave_id))
+    clear_leave_review(conn, leave_id, keep_id=alert.lastrowid)

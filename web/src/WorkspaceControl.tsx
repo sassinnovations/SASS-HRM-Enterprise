@@ -9,7 +9,7 @@ import {InboxReminders,reminderViews,type ReminderView} from './InboxReminders';
 import './workspace-control.css';
 
 type Mode='workcenter'|'inbox'|'workflowsettings';
-type Alert={id:number;title:string;body:string;is_read:number;is_archived:number;created_at:string};
+type Alert={id:number;leave_request_id?:number|null;leave_status?:string|null;title:string;body:string;is_read:number;is_archived:number;created_at:string};
 type Settings={helpdesk_target_days:number;task_warning_days:number;onboarding_warning_days:number;organization_notice:string;updated_at:string};
 type Summary={scope:'organization'|'personal';tasks:{active:number;overdue:number};onboarding:{pending:number;overdue:number};helpdesk:{open:number;high_priority:number};settings:Settings};
 type BulkAction='read'|'unread'|'archive'|'restore';
@@ -42,7 +42,7 @@ async function workflowRequest(method='GET',body?:WorkflowValues){
 }
 const dateFmt=(v:string)=>{const d=new Date(v);return Number.isNaN(d.valueOf())?v:d.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})};
 function Metric({label,value,sub}:{label:string;value:number;sub:string}){return <div className="wc-metric"><span>{label}</span><strong>{value}</strong><small>{sub}</small></div>}
-export function WorkspaceControl({mode,isHR,navigate,onInboxChanged}:{mode:Mode;isHR:boolean;navigate:(page:string)=>void;onInboxChanged?:()=>void}){
+export function WorkspaceControl({mode,isHR,navigate,onInboxChanged,leaveActions}:{leaveActions?:(item:Alert,disabled:boolean)=>React.ReactNode;mode:Mode;isHR:boolean;navigate:(page:string)=>void;onInboxChanged?:()=>void}){
  const [summary,setSummary]=useState<Summary|null>(null);
  const workflow=useModuleSettings({
   enabled:mode==='workflowsettings'&&isHR,canSave:isHR,defaults:workflowDefaults,
@@ -213,7 +213,7 @@ export function WorkspaceControl({mode,isHR,navigate,onInboxChanged}:{mode:Mode;
       </>}
      </div>
      <div className={`wc-alerts ${inboxSettings.compact_view?'compact':''}`}>{alerts.length?alerts.map(item=><article key={item.id} className={`wc-alert ${item.is_read?'read':''} ${selected.includes(item.id)?'wc-alert-selected':''}`}><span className="wc-alert-icon">{bulkMode?<input className="wc-alert-checkbox" type="checkbox" aria-label={`Select notification: ${item.title}`} checked={selected.includes(item.id)} disabled={saving||!canAct||!!pendingBulk} onChange={e=>setSelected(e.target.checked?[...visibleSelection,item.id]:visibleSelection.filter(id=>id!==item.id))}/>:<Bell size={17} aria-hidden/>}</span><div><strong>{item.title}</strong><p>{item.body}</p><small>{item.is_read?'Read':'Unread'} · {dateFmt(item.created_at)}</small></div>
-      {!bulkMode&&<div className="wc-alert-actions">{!item.is_archived&&<button className="wc-outline" disabled={saving||!canAct} onClick={()=>run(()=>item.is_read?api(`/workspace/inbox/${item.id}/unread`,'POST'):api(`/notifications/${item.id}/read`,'PATCH'),item.is_read?'Notification marked as unread.':'Notification marked as read.',true)}>{item.is_read?'Mark unread':'Mark read'}</button>}
+      {!bulkMode&&<div className="wc-alert-actions">{leaveActions?.(item,saving||!canAct)}{!item.is_archived&&<button className="wc-outline" disabled={saving||!canAct} onClick={()=>run(()=>item.is_read?api(`/workspace/inbox/${item.id}/unread`,'POST'):api(`/notifications/${item.id}/read`,'PATCH'),item.is_read?'Notification marked as unread.':'Notification marked as read.',true)}>{item.is_read?'Mark unread':'Mark read'}</button>}
       <button className="wc-outline" disabled={saving||!canAct} onClick={()=>run(()=>api(`/workspace/inbox/${item.id}/${item.is_archived?'restore':'archive'}`,'POST'),item.is_archived?'Notification restored.':'Notification archived.',true)}>{item.is_archived?<RotateCcw size={15}/>:<Archive size={15}/>} {item.is_archived?'Restore':'Archive'}</button></div>}</article>):<div className="wc-empty">{error?'Notifications could not be loaded.':loading||!viewReady?'Loading notifications…':search?'No notifications match your search.':'No notifications in this view.'}</div>}</div>
      {(page>0||(viewReady&&hasMore))&&<div className="wc-alert-actions wc-pagination"><button className="wc-outline" disabled={saving||!canAct||page===0} onClick={()=>{touchView();setPage(page-1);clearSelection()}}>Previous notifications</button><small>Page {page+1}</small><button className="wc-outline" disabled={saving||!canAct||!hasMore} onClick={()=>{touchView();setPage(page+1);clearSelection()}}>Next notifications</button></div>}
     </div>
